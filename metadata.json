@@ -1,0 +1,6 @@
+{
+  "name": "OvidSi",
+  "description": "OvidSi — Wedding Invitation Pages Maker with interactive templates, AdMob rewarded exports, and Firebase Companion Account sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">OvidSi</string>
+    <string name="app_tagline">Wedding Invitation Pages Maker</string>
+    <string name="auth_welcome_title">OvidSi</string>
+    <string name="auth_welcome_subtitle">Bespoke interactive wedding invitation pages, crafted to share across every celebration.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_sync_caption">Sign in with your Google account to save wedding pages and sync your OvidSi account status.</string>
+    <string name="nav_gallery">Templates</string>
+    <string name="nav_projects">My Pages</string>
+    <string name="nav_account">Account</string>
+    <string name="tier_free">Free</string>
+    <string name="tier_pro">Pro</string>
+    <string name="tier_unlocked">Unlocked</string>
+    <string name="action_preview">Live Preview</string>
+    <string name="action_customize">Customize</string>
+    <string name="action_save">Save Invitation</string>
+    <string name="action_export">Export &amp; Share</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_refresh_status">Refresh Account Status</string>
+    <string name="companion_pro_title">OvidSi Pro Template</string>
+    <string name="companion_pro_body">This royal design is available for OvidSi Pro accounts. Once active on your signed-in account, it unlocks here automatically.</string>
+    <string name="reward_ad_title">Unlock Free Export</string>
+    <string name="reward_ad_body">Watch a short rewarded ad to export your interactive OvidSi wedding invitation page and WhatsApp card.</string>
+    <string name="reward_ad_watch">Watch Ad &amp; Export</string>
+</resources>

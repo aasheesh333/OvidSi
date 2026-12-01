@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated OvidSi user account and server-managed Pro entitlement state synced from external Razorpay web purchases.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address matching the companion web account."
+        },
+        "proActive": {
+          "type": "boolean",
+          "description": "Server-managed flag set to true by external Razorpay webhook via Firebase Admin SDK when user unlocks OvidSi Pro."
+        },
+        "unlockedTemplateIds": {
+          "type": "array",
+          "description": "Server-managed list of individually unlocked Pro template IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last account update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "proActive",
+        "unlockedTemplateIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeddingInvitation": {
+      "title": "WeddingInvitation",
+      "description": "A customizable OvidSi interactive wedding invitation page project owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "templateId": {
+          "type": "string",
+          "description": "Identifier of the chosen OvidSi wedding template."
+        },
+        "templateTier": {
+          "type": "string",
+          "enum": ["free", "pro"],
+          "description": "Template tier: free (AdMob rewarded export) or pro (unlocked via companion web account)."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Server-managed payment flag set to true by external Razorpay web backend via Admin SDK."
+        },
+        "brideName": {
+          "type": "string",
+          "description": "Bride display name."
+        },
+        "groomName": {
+          "type": "string",
+          "description": "Groom display name."
+        },
+        "familyBlessing": {
+          "type": "string",
+          "description": "Parents or family blessing header line."
+        },
+        "weddingDateMillis": {
+          "type": "integer",
+          "description": "Wedding date epoch timestamp in milliseconds for the live countdown timer."
+        },
+        "weddingDateLabel": {
+          "type": "string",
+          "description": "Formatted wedding date string shown on the invitation."
+        },
+        "openingStyle": {
+          "type": "string",
+          "enum": ["doors", "envelope", "curtain"],
+          "description": "Interactive reveal animation style."
+        },
+        "primaryVenueName": {
+          "type": "string",
+          "description": "Primary wedding venue title."
+        },
+        "primaryVenueMapQuery": {
+          "type": "string",
+          "description": "Google Maps address query or URL for venue directions."
+        },
+        "welcomeMessage": {
+          "type": "string",
+          "description": "Personal couple invitation message."
+        },
+        "coverPhotoUri": {
+          "type": "string",
+          "description": "Optional local photo URI picked via Android Photo Picker."
+        },
+        "showCountdown": {
+          "type": "boolean",
+          "description": "Toggle live wedding countdown section."
+        },
+        "showScratchDate": {
+          "type": "boolean",
+          "description": "Toggle interactive scratch-to-reveal save-the-date card."
+        },
+        "showRsvpSection": {
+          "type": "boolean",
+          "description": "Toggle guest RSVP and wishes section."
+        },
+        "events": {
+          "type": "array",
+          "description": "Bounded list (max 8) of ceremony schedules such as Haldi, Mehendi, Sangeet, Nikah, Wedding, and Reception."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "templateId",
+        "templateTier",
+        "paid",
+        "brideName",
+        "groomName",
+        "familyBlessing",
+        "weddingDateMillis",
+        "weddingDateLabel",
+        "openingStyle",
+        "primaryVenueName",
+        "primaryVenueMapQuery",
+        "welcomeMessage",
+        "showCountdown",
+        "showScratchDate",
+        "showRsvpSection",
+        "events",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuestRsvp": {
+      "title": "GuestRsvp",
+      "description": "Guest RSVP entry and wedding blessing attached to a user's OvidSi invitation project.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Invitation owner Firebase Auth UID."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Name of the guest or family."
+        },
+        "attending": {
+          "type": "boolean",
+          "description": "Whether the guest confirmed attendance."
+        },
+        "guestCount": {
+          "type": "integer",
+          "description": "Number of guests in the party (1 to 20)."
+        },
+        "message": {
+          "type": "string",
+          "description": "Warm wedding wish or blessing message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Submission server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "guestName",
+        "attending",
+        "guestCount",
+        "message",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Per-user OvidSi companion account document storing Google profile info and server-managed Pro entitlements."
+    },
+    "/users/{userId}/invitations/{invitationId}": {
+      "schema": {
+        "$ref": "#/entities/WeddingInvitation"
+      },
+      "description": "Wedding invitation page projects belonging exclusively to the authenticated user."
+    },
+    "/users/{userId}/invitations/{invitationId}/rsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/GuestRsvp"
+      },
+      "description": "Guest RSVPs and wishes associated with a specific wedding invitation project."
+    }
+  }
+}

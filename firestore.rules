@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Helpers ---
+
+    function isValidUserAccount(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.proActive is bool &&
+             data.unlockedTemplateIds is list &&
+             data.unlockedTemplateIds.size() <= 50 &&
+             (data.unlockedTemplateIds.size() == 0 || data.unlockedTemplateIds[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWeddingInvitation(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 &&
+             data.templateTier is string && data.templateTier in ['free', 'pro'] &&
+             data.paid is bool &&
+             data.brideName is string && data.brideName.size() >= 1 && data.brideName.size() <= 60 &&
+             data.groomName is string && data.groomName.size() >= 1 && data.groomName.size() <= 60 &&
+             data.familyBlessing is string && data.familyBlessing.size() <= 220 &&
+             data.weddingDateMillis is int && data.weddingDateMillis > 0 &&
+             data.weddingDateLabel is string && data.weddingDateLabel.size() >= 1 && data.weddingDateLabel.size() <= 64 &&
+             data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain'] &&
+             data.primaryVenueName is string && data.primaryVenueName.size() >= 1 && data.primaryVenueName.size() <= 140 &&
+             data.primaryVenueMapQuery is string && data.primaryVenueMapQuery.size() <= 250 &&
+             data.welcomeMessage is string && data.welcomeMessage.size() <= 500 &&
+             (!('coverPhotoUri' in data) || (data.coverPhotoUri is string && data.coverPhotoUri.size() <= 500)) &&
+             data.showCountdown is bool &&
+             data.showScratchDate is bool &&
+             data.showRsvpSection is bool &&
+             data.events is list &&
+             data.events.size() <= 8 &&
+             (data.events.size() == 0 || data.events[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGuestRsvp(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80 &&
+             data.attending is bool &&
+             data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 20 &&
+             data.message is string && data.message.size() <= 400 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Account & Server-Managed Companion Entitlements
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      // Client can initialize their own profile with proActive = false and empty unlockedTemplateIds only.
+      // External Razorpay web backend updates proActive / unlockedTemplateIds via Firebase Admin SDK.
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'proActive',
+                         'unlockedTemplateIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'proActive',
+                         'unlockedTemplateIds', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().proActive == false &&
+                       incoming().unlockedTemplateIds.size() == 0 &&
+                       isValidUserAccount(incoming(), userId);
+
+      // Client may only update profile metadata; proActive and unlockedTemplateIds are strictly server-owned.
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserAccount(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().proActive == existing().proActive &&
+                       incoming().unlockedTemplateIds == existing().unlockedTemplateIds &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      allow delete: if false;
+
+      // 2. User-Scoped Wedding Invitation Projects
+      match /invitations/{invitationId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(invitationId);
+        allow list: if isOwner(userId);
+
+        // Client can create invitation drafts only with paid = false.
+        // External Razorpay web backend marks paid = true via Firebase Admin SDK.
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(invitationId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'templateId', 'templateTier', 'paid',
+                           'brideName', 'groomName', 'familyBlessing',
+                           'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
+                           'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                           'showCountdown', 'showScratchDate', 'showRsvpSection',
+                           'events', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'templateId', 'templateTier', 'paid',
+                           'brideName', 'groomName', 'familyBlessing',
+                           'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
+                           'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                           'coverPhotoUri', 'showCountdown', 'showScratchDate',
+                           'showRsvpSection', 'events', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().paid == false &&
+                         isValidWeddingInvitation(incoming(), userId);
+
+        // Client may edit invitation content; paid flag, userId, and createdAt are immutable by client.
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(invitationId) &&
+                         isValidWeddingInvitation(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().paid == existing().paid &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'templateId', 'templateTier',
+                           'brideName', 'groomName', 'familyBlessing',
+                           'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
+                           'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                           'coverPhotoUri', 'showCountdown', 'showScratchDate',
+                           'showRsvpSection', 'events', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(invitationId);
+
+        // 3. Guest RSVPs & Wishes Subcollection
+        match /rsvps/{rsvpId} {
+          allow get: if isOwner(userId) && isValidId(userId) && isValidId(invitationId) && isValidId(rsvpId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(invitationId) &&
+                           isValidId(rsvpId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'guestName', 'attending', 'guestCount', 'message', 'createdAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'guestName', 'attending', 'guestCount', 'message', 'createdAt'
+                           ]) &&
+                           isValidGuestRsvp(incoming(), userId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/invitations/$(invitationId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(invitationId) && isValidId(rsvpId);
+        }
+      }
+    }
+  }
+}
