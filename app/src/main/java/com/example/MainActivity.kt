@@ -7,13 +7,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Person
@@ -59,7 +62,6 @@ import androidx.navigation.compose.rememberNavController
 import com.example.ads.RewardedAdManager
 import com.example.auth.GoogleAuthHelper
 import com.example.data.OvidSiRepository
-import com.example.data.OvidSiTemplateCatalog
 import com.example.data.UserAccount
 import com.example.data.WeddingInvitation
 import com.example.data.WeddingTemplate
@@ -67,7 +69,9 @@ import com.example.export.ExportFormat
 import com.example.export.InvitationExportEngine
 import com.example.ui.components.CompanionProNoticeSheet
 import com.example.ui.components.ExportInvitationDialog
+import com.example.ui.components.LiveSiteDeployedDialog
 import com.example.ui.screens.AccountSyncScreen
+import com.example.ui.screens.AdminStudioScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.InvitationPreviewScreen
 import com.example.ui.screens.InvitationStudioScreen
@@ -84,6 +88,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 const val ROUTE_GALLERY = "gallery"
 const val ROUTE_PROJECTS = "projects"
 const val ROUTE_ACCOUNT = "account"
+const val ROUTE_ADMIN = "admin"
 const val ROUTE_STUDIO = "studio"
 const val ROUTE_PREVIEW = "preview"
 
@@ -94,10 +99,17 @@ private data class TopLevelDestination(
     val unselectedIcon: ImageVector
 )
 
-private val TOP_LEVEL_DESTINATIONS = listOf(
+private val BASE_TOP_LEVEL_DESTINATIONS = listOf(
     TopLevelDestination(ROUTE_GALLERY, R.string.nav_gallery, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
     TopLevelDestination(ROUTE_PROJECTS, R.string.nav_projects, Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark),
     TopLevelDestination(ROUTE_ACCOUNT, R.string.nav_account, Icons.Filled.Person, Icons.Outlined.Person)
+)
+
+private val ADMIN_DESTINATION = TopLevelDestination(
+    ROUTE_ADMIN,
+    R.string.nav_admin,
+    Icons.Filled.AdminPanelSettings,
+    Icons.Outlined.AdminPanelSettings
 )
 
 class MainActivity : ComponentActivity() {
@@ -180,11 +192,18 @@ private fun OvidSiAuthenticatedShell(
     )
 
     val accountState by viewModel.userAccountState.collectAsStateWithLifecycle()
+    val allTemplates by viewModel.allTemplates.collectAsStateWithLifecycle()
+    val dynamicTemplates by viewModel.dynamicTemplates.collectAsStateWithLifecycle()
     val invitationsState by viewModel.invitationsState.collectAsStateWithLifecycle()
+    val publishedSitesState by viewModel.publishedSitesState.collectAsStateWithLifecycle()
     val activeDraft by viewModel.activeDraft.collectAsStateWithLifecycle()
+    val hasCustomizedProfile by viewModel.hasCustomizedProfile.collectAsStateWithLifecycle()
     val activeRsvpsState by viewModel.activeRsvpsState.collectAsStateWithLifecycle()
+    val slugCheckState by viewModel.slugCheckState.collectAsStateWithLifecycle()
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+    val isDeploying by viewModel.isDeploying.collectAsStateWithLifecycle()
     val isRefreshingAccount by viewModel.isRefreshingAccount.collectAsStateWithLifecycle()
+    val latestDeployedSite by viewModel.latestDeployedSite.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val adStatus by rewardedAdManager.status.collectAsStateWithLifecycle()
 
@@ -206,17 +225,23 @@ private fun OvidSiAuthenticatedShell(
     val savedInvitations = (invitationsState as? UiState.Success)?.data ?: emptyList()
     val activeRsvps = (activeRsvpsState as? UiState.Success)?.data ?: emptyList()
 
+    val destinations = remember(viewModel.isAdminUser) {
+        if (viewModel.isAdminUser) BASE_TOP_LEVEL_DESTINATIONS + ADMIN_DESTINATION
+        else BASE_TOP_LEVEL_DESTINATIONS
+    }
+    val topLevelRoutes = remember(destinations) { destinations.map { it.route }.toSet() }
+
     var lockedTemplateNotice by remember { mutableStateOf<WeddingTemplate?>(null) }
     var exportTargetInvitation by remember { mutableStateOf<WeddingInvitation?>(null) }
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: ROUTE_GALLERY
-    val isTopLevel = currentRoute in setOf(ROUTE_GALLERY, ROUTE_PROJECTS, ROUTE_ACCOUNT)
+    val isTopLevel = currentRoute in topLevelRoutes
 
-    fun triggerExport(invitation: WeddingInvitation, format: ExportFormat) {
+    fun triggerExportOrDeploy(invitation: WeddingInvitation, format: ExportFormat) {
         val isWatermarkFreePro = viewModel.isInvitationWatermarkFree(invitation)
-        val template = OvidSiTemplateCatalog.byId(invitation.templateId)
+        val template = viewModel.templateById(invitation.templateId)
         val isUnlocked = viewModel.isTemplateUnlocked(template, invitation)
 
         if (!isUnlocked) {
@@ -225,22 +250,27 @@ private fun OvidSiAuthenticatedShell(
             return
         }
 
-        val executeShare: () -> Unit = {
-            InvitationExportEngine.exportAndShare(
-                context = context,
-                invitation = invitation,
-                format = format,
-                isWatermarkFreePro = isWatermarkFreePro
-            ).onSuccess { fileName ->
-                viewModel.postMessage("Ready to share: $fileName")
-            }.onFailure { err ->
-                viewModel.postMessage(err.localizedMessage ?: "Export failed. Please try again.")
+        val executeAction: () -> Unit = {
+            if (format == ExportFormat.DEPLOY_SUBDOMAIN) {
+                viewModel.deployActiveToSubdomain(invitation)
+            } else {
+                InvitationExportEngine.exportAndShare(
+                    context = context,
+                    invitation = invitation,
+                    template = template,
+                    format = format,
+                    isWatermarkFreePro = isWatermarkFreePro
+                ).onSuccess { fileName ->
+                    viewModel.postMessage("Ready to share: $fileName")
+                }.onFailure { err ->
+                    viewModel.postMessage(err.localizedMessage ?: "Export failed. Please try again.")
+                }
             }
         }
 
         if (isWatermarkFreePro) {
             exportTargetInvitation = null
-            executeShare()
+            executeAction()
         } else {
             val activity = context as? Activity
             if (activity == null) {
@@ -250,9 +280,9 @@ private fun OvidSiAuthenticatedShell(
             exportTargetInvitation = null
             rewardedAdManager.showRewardedAd(
                 activity = activity,
-                onRewardEarned = { executeShare() },
+                onRewardEarned = { executeAction() },
                 onDismissedWithoutReward = {
-                    viewModel.postMessage("Finish watching the short ad to unlock your free OvidSi export.")
+                    viewModel.postMessage("Finish watching the short ad to publish or export your free OvidSi page.")
                 },
                 onAdUnavailable = { reason ->
                     viewModel.postMessage(reason)
@@ -285,7 +315,7 @@ private fun OvidSiAuthenticatedShell(
             bottomBar = {
                 if (isTopLevel && !useNavRail) {
                     NavigationBar {
-                        TOP_LEVEL_DESTINATIONS.forEach { dest ->
+                        destinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationBarItem(
                                 selected = selected,
@@ -315,11 +345,11 @@ private fun OvidSiAuthenticatedShell(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(if (isTopLevel) innerPadding else androidx.compose.foundation.layout.PaddingValues(0.dp))
+                    .padding(if (isTopLevel) innerPadding else PaddingValues(0.dp))
             ) {
                 if (isTopLevel && useNavRail) {
                     NavigationRail {
-                        TOP_LEVEL_DESTINATIONS.forEach { dest ->
+                        destinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationRailItem(
                                 selected = selected,
@@ -352,14 +382,20 @@ private fun OvidSiAuthenticatedShell(
                     ) {
                         composable(ROUTE_GALLERY) {
                             TemplateGalleryScreen(
+                                templates = allTemplates,
+                                activeProfile = activeDraft,
+                                hasCustomizedProfile = hasCustomizedProfile,
                                 account = currentAccount,
                                 isTemplateUnlocked = { tpl -> viewModel.isTemplateUnlocked(tpl) },
+                                onEditWeddingProfileOnce = {
+                                    navController.navigate(ROUTE_STUDIO)
+                                },
                                 onPreviewTemplate = { tpl ->
-                                    viewModel.startNewFromTemplate(tpl)
+                                    viewModel.openTemplateWithPrefill(tpl)
                                     navController.navigate(ROUTE_PREVIEW)
                                 },
                                 onCustomizeTemplate = { tpl ->
-                                    viewModel.startNewFromTemplate(tpl)
+                                    viewModel.openTemplateWithPrefill(tpl)
                                     navController.navigate(ROUTE_STUDIO)
                                 },
                                 onLockedTemplateClick = { tpl ->
@@ -371,6 +407,8 @@ private fun OvidSiAuthenticatedShell(
                         composable(ROUTE_PROJECTS) {
                             MyInvitationsScreen(
                                 invitationsState = invitationsState,
+                                publishedSitesState = publishedSitesState,
+                                resolveTemplate = { id -> viewModel.templateById(id) },
                                 isWatermarkFree = { inv -> viewModel.isInvitationWatermarkFree(inv) },
                                 onCreateNew = {
                                     navController.navigate(ROUTE_GALLERY) {
@@ -389,14 +427,21 @@ private fun OvidSiAuthenticatedShell(
                                     navController.navigate(ROUTE_STUDIO)
                                 },
                                 onExport = { inv ->
-                                    val tpl = OvidSiTemplateCatalog.byId(inv.templateId)
+                                    val tpl = viewModel.templateById(inv.templateId)
                                     if (viewModel.isTemplateUnlocked(tpl, inv)) {
                                         exportTargetInvitation = inv
                                     } else {
                                         lockedTemplateNotice = tpl
                                     }
                                 },
-                                onDelete = { id -> viewModel.deleteInvitation(id) }
+                                onDelete = { id -> viewModel.deleteInvitation(id) },
+                                onCopyLiveUrl = { site ->
+                                    InvitationExportEngine.copyToClipboard(context, "OvidSi URL", site.liveUrl)
+                                    viewModel.postMessage("Copied ${site.liveUrl}")
+                                },
+                                onShareLiveUrl = { site ->
+                                    InvitationExportEngine.sharePublishedLiveUrl(context, site)
+                                }
                             )
                         }
 
@@ -416,17 +461,50 @@ private fun OvidSiAuthenticatedShell(
                             )
                         }
 
+                        if (viewModel.isAdminUser) {
+                            composable(ROUTE_ADMIN) {
+                                AdminStudioScreen(
+                                    dynamicTemplates = dynamicTemplates,
+                                    isSaving = isSaving,
+                                    onPublishTemplate = { name, subtitle, culture, tier, artworkKey, pHex, aHex, sHex, opening, ambient, font, onDone ->
+                                        viewModel.publishAdminTemplate(
+                                            name = name,
+                                            subtitle = subtitle,
+                                            culture = culture,
+                                            tier = tier,
+                                            artworkKey = artworkKey,
+                                            primaryHex = pHex,
+                                            accentHex = aHex,
+                                            surfaceHex = sHex,
+                                            openingStyle = opening,
+                                            ambientEffect = ambient,
+                                            fontStyle = font,
+                                            onPublished = onDone
+                                        )
+                                    },
+                                    onPreviewTemplate = { tpl ->
+                                        viewModel.openTemplateWithPrefill(tpl)
+                                        navController.navigate(ROUTE_PREVIEW)
+                                    },
+                                    onDeleteTemplate = { id -> viewModel.deleteAdminTemplate(id) }
+                                )
+                            }
+                        }
+
                         composable(ROUTE_STUDIO) {
+                            val tpl = viewModel.templateById(activeDraft.templateId)
                             InvitationStudioScreen(
                                 draft = activeDraft,
+                                template = tpl,
+                                slugCheckState = slugCheckState,
                                 isSaving = isSaving,
                                 onDraftChange = { transform -> viewModel.updateDraft(transform) },
+                                onCheckSlug = { raw -> viewModel.checkSlugAvailability(raw) },
                                 onAddEvent = { event -> viewModel.addCeremonyEvent(event) },
                                 onRemoveEvent = { index -> viewModel.removeCeremonyEvent(index) },
                                 onSave = { viewModel.saveActiveDraft() },
                                 onPreview = { navController.navigate(ROUTE_PREVIEW) },
                                 onExport = {
-                                    val tpl = OvidSiTemplateCatalog.byId(activeDraft.templateId)
                                     if (viewModel.isTemplateUnlocked(tpl, activeDraft)) {
                                         exportTargetInvitation = activeDraft
                                     } else {
@@ -438,10 +516,11 @@ private fun OvidSiAuthenticatedShell(
                         }
 
                         composable(ROUTE_PREVIEW) {
-                            val tpl = OvidSiTemplateCatalog.byId(activeDraft.templateId)
+                            val tpl = viewModel.templateById(activeDraft.templateId)
                             val unlocked = viewModel.isTemplateUnlocked(tpl, activeDraft)
                             InvitationPreviewScreen(
                                 invitation = activeDraft,
+                                template = tpl,
                                 isUnlockedForEditing = unlocked,
                                 isWatermarkFreePro = viewModel.isInvitationWatermarkFree(activeDraft),
                                 rsvps = activeRsvps,
@@ -479,7 +558,7 @@ private fun OvidSiAuthenticatedShell(
             isRefreshing = isRefreshingAccount,
             onPreviewDemo = {
                 lockedTemplateNotice = null
-                viewModel.startNewFromTemplate(tpl)
+                viewModel.openTemplateWithPrefill(tpl)
                 navController.navigate(ROUTE_PREVIEW)
             },
             onRefreshStatus = { viewModel.refreshCompanionAccountStatus() },
@@ -487,14 +566,31 @@ private fun OvidSiAuthenticatedShell(
         )
     }
 
-    // Export Format & AdMob Rewarded Gate / Instant Pro Export Dialog
+    // Deploy Live URL (<slug>.ovidsi.com) & Export Sheet
     exportTargetInvitation?.let { invitation ->
         ExportInvitationDialog(
+            invitation = invitation,
             isWatermarkFreePro = viewModel.isInvitationWatermarkFree(invitation),
+            isDeploying = isDeploying,
             adStatus = adStatus,
             onRetryAdLoad = { rewardedAdManager.loadRewardedAd() },
-            onExportRequested = { format -> triggerExport(invitation, format) },
+            onExportRequested = { format -> triggerExportOrDeploy(invitation, format) },
             onDismiss = { exportTargetInvitation = null }
+        )
+    }
+
+    // Celebratory Deployed Live Subdomain Dialog
+    latestDeployedSite?.let { site ->
+        LiveSiteDeployedDialog(
+            site = site,
+            onCopyUrl = {
+                InvitationExportEngine.copyToClipboard(context, "OvidSi URL", site.liveUrl)
+                viewModel.postMessage("Copied ${site.liveUrl}")
+            },
+            onShareUrl = {
+                InvitationExportEngine.sharePublishedLiveUrl(context, site)
+            },
+            onDismiss = { viewModel.clearDeployedBanner() }
         )
     }
 }

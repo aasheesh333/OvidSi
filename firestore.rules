@@ -16,8 +16,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'aasheesh333@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 3 && slug.size() <= 48 && slug.matches('^[a-z0-9][a-z0-9\\-]*[a-z0-9]$');
     }
 
     function incoming() {
@@ -26,6 +37,11 @@ service cloud.firestore {
 
     function existing() {
       return resource.data;
+    }
+
+    function isUserProAccount(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+             get(/databases/$(database)/documents/users/$(userId)).data.proActive == true;
     }
 
     // --- Entity Validation Helpers ---
@@ -44,6 +60,22 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isValidDynamicTemplate(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 64 &&
+             data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160 &&
+             data.culture is string && data.culture in ['SACRED_TEMPLE', 'ROYAL_INDIAN', 'NIKAH_WALIMA', 'CLASSIC_FLORAL', 'DESTINATION'] &&
+             data.tier is string && data.tier in ['free', 'pro'] &&
+             data.artworkKey is string && data.artworkKey in ['royal_indian', 'nikah_heritage', 'ivory_floral', 'destination_sunset'] &&
+             data.primaryHex is string && data.primaryHex.size() == 7 && data.primaryHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.accentHex is string && data.accentHex.size() == 7 && data.accentHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.surfaceHex is string && data.surfaceHex.size() == 7 && data.surfaceHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain', 'arch'] &&
+             data.ambientEffect is string && data.ambientEffect in ['petals', 'gold_dust', 'starlight', 'none'] &&
+             data.fontStyle is string && data.fontStyle in ['playfair', 'cinzel', 'great_vibes', 'cormorant'] &&
+             data.createdBy is string && data.createdBy == request.auth.uid &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
     function isValidWeddingInvitation(data, userId) {
       return data.userId is string &&
              data.userId == userId &&
@@ -51,15 +83,20 @@ service cloud.firestore {
              data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 &&
              data.templateTier is string && data.templateTier in ['free', 'pro'] &&
              data.paid is bool &&
+             (!('slug' in data) || (data.slug is string && data.slug.size() <= 48)) &&
+             (!('hostSide' in data) || (data.hostSide is string && data.hostSide in ['both', 'bride', 'groom'])) &&
              data.brideName is string && data.brideName.size() >= 1 && data.brideName.size() <= 60 &&
              data.groomName is string && data.groomName.size() >= 1 && data.groomName.size() <= 60 &&
              data.familyBlessing is string && data.familyBlessing.size() <= 220 &&
              data.weddingDateMillis is int && data.weddingDateMillis > 0 &&
              data.weddingDateLabel is string && data.weddingDateLabel.size() >= 1 && data.weddingDateLabel.size() <= 64 &&
-             data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain'] &&
+             data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain', 'arch'] &&
              data.primaryVenueName is string && data.primaryVenueName.size() >= 1 && data.primaryVenueName.size() <= 140 &&
              data.primaryVenueMapQuery is string && data.primaryVenueMapQuery.size() <= 250 &&
              data.welcomeMessage is string && data.welcomeMessage.size() <= 500 &&
+             (!('wardrobeGuide' in data) || (data.wardrobeGuide is string && data.wardrobeGuide.size() <= 300)) &&
+             (!('nearbyPlaces' in data) || (data.nearbyPlaces is string && data.nearbyPlaces.size() <= 300)) &&
+             (!('videoLink' in data) || (data.videoLink is string && data.videoLink.size() <= 300)) &&
              (!('coverPhotoUri' in data) || (data.coverPhotoUri is string && data.coverPhotoUri.size() <= 500)) &&
              data.showCountdown is bool &&
              data.showScratchDate is bool &&
@@ -69,6 +106,22 @@ service cloud.firestore {
              (data.events.size() == 0 || data.events[0] is map) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPublishedSite(data, slug) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.slug is string && data.slug == slug && isValidSlug(data.slug) &&
+             data.liveUrl is string && data.liveUrl == ('https://' + slug + '.ovidsi.com') &&
+             data.invitationId is string && data.invitationId.size() <= 128 &&
+             data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 &&
+             data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 80 &&
+             data.brideName is string && data.brideName.size() >= 1 && data.brideName.size() <= 60 &&
+             data.groomName is string && data.groomName.size() >= 1 && data.groomName.size() <= 60 &&
+             data.weddingDateLabel is string && data.weddingDateLabel.size() >= 1 && data.weddingDateLabel.size() <= 64 &&
+             data.primaryVenueName is string && data.primaryVenueName.size() >= 1 && data.primaryVenueName.size() <= 140 &&
+             data.watermarkEnabled is bool &&
+             data.deployedAt is timestamp && data.deployedAt <= request.time;
     }
 
     function isValidGuestRsvp(data, userId) {
@@ -84,13 +137,96 @@ service cloud.firestore {
 
     // --- Collection Rules ---
 
-    // 1. User Account & Server-Managed Companion Entitlements
+    // 1. Dynamic Admin-Published Wedding Templates
+    match /templates/{templateId} {
+      allow get: if isSignedIn() && isValidId(templateId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(templateId) &&
+                       incoming().keys().hasAll([
+                         'name', 'subtitle', 'culture', 'tier', 'artworkKey',
+                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
+                         'ambientEffect', 'fontStyle', 'createdBy', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'name', 'subtitle', 'culture', 'tier', 'artworkKey',
+                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
+                         'ambientEffect', 'fontStyle', 'createdBy', 'createdAt'
+                       ]) &&
+                       isValidDynamicTemplate(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(templateId) &&
+                       isValidDynamicTemplate(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'subtitle', 'culture', 'tier', 'artworkKey',
+                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
+                         'ambientEffect', 'fontStyle'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(templateId);
+    }
+
+    // 2. Deployed Subdomain Sites (<slug>.ovidsi.com)
+    match /published_sites/{slug} {
+      allow get: if isSignedIn() && isValidSlug(slug);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      // Watermark removal (watermarkEnabled == false) is permitted ONLY when user has server-verified Pro or paid invitation.
+      allow create: if isSignedIn() &&
+                       isValidSlug(slug) &&
+                       incoming().keys().hasAll([
+                         'userId', 'slug', 'liveUrl', 'invitationId', 'templateId',
+                         'templateName', 'brideName', 'groomName', 'weddingDateLabel',
+                         'primaryVenueName', 'watermarkEnabled', 'deployedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'slug', 'liveUrl', 'invitationId', 'templateId',
+                         'templateName', 'brideName', 'groomName', 'weddingDateLabel',
+                         'primaryVenueName', 'watermarkEnabled', 'deployedAt'
+                       ]) &&
+                       isValidPublishedSite(incoming(), slug) &&
+                       (
+                         incoming().watermarkEnabled == true ||
+                         isUserProAccount(request.auth.uid) ||
+                         (
+                           incoming().invitationId.size() > 0 &&
+                           exists(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)) &&
+                           get(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)).data.paid == true
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidSlug(slug) &&
+                       existing().userId == request.auth.uid &&
+                       isValidPublishedSite(incoming(), slug) &&
+                       incoming().userId == existing().userId &&
+                       incoming().slug == existing().slug &&
+                       (
+                         incoming().watermarkEnabled == true ||
+                         isUserProAccount(request.auth.uid) ||
+                         (
+                           incoming().invitationId.size() > 0 &&
+                           exists(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)) &&
+                           get(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)).data.paid == true
+                         )
+                       ) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'invitationId', 'templateId', 'templateName', 'brideName', 'groomName',
+                         'weddingDateLabel', 'primaryVenueName', 'watermarkEnabled', 'deployedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidSlug(slug) && existing().userId == request.auth.uid;
+    }
+
+    // 3. User Account & Server-Managed Companion Entitlements
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if false;
 
-      // Client can initialize their own profile with proActive = false and empty unlockedTemplateIds only.
-      // External Razorpay web backend updates proActive / unlockedTemplateIds via Firebase Admin SDK.
       allow create: if isOwner(userId) &&
                        isValidId(userId) &&
                        incoming().keys().hasAll([
@@ -105,7 +241,6 @@ service cloud.firestore {
                        incoming().unlockedTemplateIds.size() == 0 &&
                        isValidUserAccount(incoming(), userId);
 
-      // Client may only update profile metadata; proActive and unlockedTemplateIds are strictly server-owned.
       allow update: if isOwner(userId) &&
                        isValidId(userId) &&
                        isValidUserAccount(incoming(), userId) &&
@@ -117,13 +252,11 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // 2. User-Scoped Wedding Invitation Projects
+      // 4. User-Scoped Wedding Invitation Projects
       match /invitations/{invitationId} {
         allow get: if isOwner(userId) && isValidId(userId) && isValidId(invitationId);
         allow list: if isOwner(userId);
 
-        // Client can create invitation drafts only with paid = false.
-        // External Razorpay web backend marks paid = true via Firebase Admin SDK.
         allow create: if isOwner(userId) &&
                          isValidId(userId) &&
                          isValidId(invitationId) &&
@@ -137,16 +270,17 @@ service cloud.firestore {
                          ]) &&
                          incoming().keys().hasOnly([
                            'userId', 'templateId', 'templateTier', 'paid',
+                           'slug', 'hostSide',
                            'brideName', 'groomName', 'familyBlessing',
                            'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
                            'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                           'wardrobeGuide', 'nearbyPlaces', 'videoLink',
                            'coverPhotoUri', 'showCountdown', 'showScratchDate',
                            'showRsvpSection', 'events', 'createdAt', 'updatedAt'
                          ]) &&
                          incoming().paid == false &&
                          isValidWeddingInvitation(incoming(), userId);
 
-        // Client may edit invitation content; paid flag, userId, and createdAt are immutable by client.
         allow update: if isOwner(userId) &&
                          isValidId(userId) &&
                          isValidId(invitationId) &&
@@ -155,17 +289,18 @@ service cloud.firestore {
                          incoming().createdAt == existing().createdAt &&
                          incoming().paid == existing().paid &&
                          incoming().diff(existing()).affectedKeys().hasOnly([
-                           'templateId', 'templateTier',
+                           'templateId', 'templateTier', 'slug', 'hostSide',
                            'brideName', 'groomName', 'familyBlessing',
                            'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
                            'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                           'wardrobeGuide', 'nearbyPlaces', 'videoLink',
                            'coverPhotoUri', 'showCountdown', 'showScratchDate',
                            'showRsvpSection', 'events', 'updatedAt'
                          ]);
 
         allow delete: if isOwner(userId) && isValidId(userId) && isValidId(invitationId);
 
-        // 3. Guest RSVPs & Wishes Subcollection
+        // 5. Guest RSVPs & Wishes Subcollection
         match /rsvps/{rsvpId} {
           allow get: if isOwner(userId) && isValidId(userId) && isValidId(invitationId) && isValidId(rsvpId);
           allow list: if isOwner(userId);

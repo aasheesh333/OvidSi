@@ -22,6 +22,31 @@ val PlusJakartaSansFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Bold),
 )
 
+val CinzelFontFamily = FontFamily(
+    Font(R.font.cinzel, FontWeight.Normal),
+    Font(R.font.cinzel, FontWeight.Medium),
+    Font(R.font.cinzel, FontWeight.SemiBold),
+    Font(R.font.cinzel, FontWeight.Bold),
+)
+
+val GreatVibesFontFamily = FontFamily(
+    Font(R.font.great_vibes, FontWeight.Normal),
+)
+
+val CormorantGaramondFontFamily = FontFamily(
+    Font(R.font.cormorant_garamond, FontWeight.Normal),
+    Font(R.font.cormorant_garamond, FontWeight.Medium),
+    Font(R.font.cormorant_garamond, FontWeight.SemiBold),
+    Font(R.font.cormorant_garamond, FontWeight.Bold),
+)
+
+fun templateDisplayFont(fontStyle: String): FontFamily = when (fontStyle) {
+    "cinzel" -> CinzelFontFamily
+    "great_vibes" -> GreatVibesFontFamily
+    "cormorant" -> CormorantGaramondFontFamily
+    else -> PlayfairDisplayFontFamily
+}
+
 val OvidSiTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = PlayfairDisplayFontFamily,

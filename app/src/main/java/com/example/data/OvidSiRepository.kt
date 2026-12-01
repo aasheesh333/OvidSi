@@ -135,6 +135,216 @@ class OvidSiRepository(
         }
     }
 
+    // --- Admin Dynamic Templates ---
+
+    fun observeDynamicTemplates(): Flow<List<WeddingTemplate>> = flow {
+        val path = "templates"
+        emitAll(
+            db.collection("templates")
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        DynamicTemplate::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt }
+                        .map { it.toWeddingTemplate() }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser != null) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun publishDynamicTemplate(
+        name: String,
+        subtitle: String,
+        culture: TemplateCulture,
+        tier: String,
+        artworkKey: String,
+        primaryHex: String,
+        accentHex: String,
+        surfaceHex: String,
+        openingStyle: String,
+        ambientEffect: String,
+        fontStyle: String
+    ): Result<String> {
+        var path = "templates"
+        return try {
+            val uid = requireUserId()
+            require(name.trim().length in 2..64) { "Template name must be 2 to 64 characters." }
+            require(subtitle.trim().length in 2..160) { "Subtitle must be 2 to 160 characters." }
+            val docId = "tpl_${name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(36)}_${System.currentTimeMillis() % 10000}"
+            val docRef = db.collection("templates").document(docId)
+            path = docRef.path
+            val payload = mapOf(
+                "name" to name.trim().take(64),
+                "subtitle" to subtitle.trim().take(160),
+                "culture" to culture.name,
+                "tier" to if (tier == "pro") "pro" else "free",
+                "artworkKey" to artworkKey,
+                "primaryHex" to primaryHex,
+                "accentHex" to accentHex,
+                "surfaceHex" to surfaceHex,
+                "openingStyle" to WeddingInvitation.sanitizeOpeningStyle(openingStyle),
+                "ambientEffect" to ambientEffect,
+                "fontStyle" to fontStyle,
+                "createdBy" to uid,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteDynamicTemplate(templateId: String): Result<Unit> {
+        val path = "templates/$templateId"
+        return try {
+            requireUserId()
+            db.collection("templates").document(templateId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    // --- Subdomain Publishing (<slug>.ovidsi.com) ---
+
+    fun observePublishedSites(userId: String): Flow<List<PublishedSite>> = flow {
+        check(userId.isNotBlank()) { "User ID must not be blank" }
+        val path = "published_sites"
+        emitAll(
+            db.collection("published_sites")
+                .whereEqualTo("userId", userId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        PublishedSite::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.deployedAt }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun checkSlugAvailable(rawSlug: String): Result<Boolean> {
+        val slug = WeddingInvitation.sanitizeSlug(rawSlug)
+        if (slug.length < 3) return Result.success(false)
+        val path = "published_sites/$slug"
+        return try {
+            val uid = requireUserId()
+            val snap = db.collection("published_sites").document(slug).get().await()
+            val available = !snap.exists() || snap.getString("userId") == uid
+            Result.success(available)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deploySubdomainSite(
+        invitation: WeddingInvitation,
+        templateName: String,
+        watermarkEnabled: Boolean
+    ): Result<PublishedSite> {
+        val slug = WeddingInvitation.sanitizeSlug(invitation.slug)
+        val path = "published_sites/$slug"
+        return try {
+            val uid = requireUserId()
+            require(slug.length in 3..48) { "Wedding URL slug must be at least 3 lowercase letters/numbers (e.g. ananya-rohan)." }
+            val liveUrl = "https://$slug.ovidsi.com"
+            val docRef = db.collection("published_sites").document(slug)
+            val existing = docRef.get().await()
+            if (existing.exists() && existing.getString("userId") != uid) {
+                return Result.failure(IllegalStateException("'$slug.ovidsi.com' is already claimed. Try another wedding URL."))
+            }
+
+            val payload = mapOf(
+                "userId" to uid,
+                "slug" to slug,
+                "liveUrl" to liveUrl,
+                "invitationId" to invitation.id.take(128),
+                "templateId" to invitation.templateId.take(64),
+                "templateName" to templateName.take(80),
+                "brideName" to invitation.brideName.trim().take(60),
+                "groomName" to invitation.groomName.trim().take(60),
+                "weddingDateLabel" to invitation.weddingDateLabel.trim().take(64),
+                "primaryVenueName" to invitation.primaryVenueName.trim().take(140),
+                "watermarkEnabled" to watermarkEnabled,
+                "deployedAt" to FieldValue.serverTimestamp()
+            )
+
+            if (existing.exists()) {
+                docRef.update(
+                    mapOf(
+                        "invitationId" to invitation.id.take(128),
+                        "templateId" to invitation.templateId.take(64),
+                        "templateName" to templateName.take(80),
+                        "brideName" to invitation.brideName.trim().take(60),
+                        "groomName" to invitation.groomName.trim().take(60),
+                        "weddingDateLabel" to invitation.weddingDateLabel.trim().take(64),
+                        "primaryVenueName" to invitation.primaryVenueName.trim().take(140),
+                        "watermarkEnabled" to watermarkEnabled,
+                        "deployedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                docRef.set(payload).await()
+            }
+
+            Result.success(
+                PublishedSite(
+                    id = slug,
+                    userId = uid,
+                    slug = slug,
+                    liveUrl = liveUrl,
+                    invitationId = invitation.id,
+                    templateId = invitation.templateId,
+                    templateName = templateName,
+                    brideName = invitation.brideName,
+                    groomName = invitation.groomName,
+                    weddingDateLabel = invitation.weddingDateLabel,
+                    primaryVenueName = invitation.primaryVenueName,
+                    watermarkEnabled = watermarkEnabled
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    // --- User Invitations & RSVPs ---
+
     fun observeInvitations(userId: String): Flow<List<WeddingInvitation>> = flow {
         check(userId.isNotBlank()) { "User ID must not be blank" }
         val path = "users/$userId/invitations"
@@ -277,25 +487,6 @@ class OvidSiRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun deleteRsvp(invitationId: String, rsvpId: String): Result<Unit> {
-        var path = "users/${auth.currentUser?.uid ?: "unauthenticated"}/invitations/$invitationId/rsvps/$rsvpId"
-        return try {
-            val uid = requireUserId()
-            require(invitationId.isNotBlank() && rsvpId.isNotBlank()) { "IDs must not be blank" }
-            val docRef = db.collection("users").document(uid)
-                .collection("invitations").document(invitationId)
-                .collection("rsvps").document(rsvpId)
-            path = docRef.path
-            docRef.delete().await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }
