@@ -1,0 +1,16 @@
+{
+  "name": "ovidsi-subdomain-host",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker edge SSR host for *.ovidsi.com interactive wedding invitation pages",
+  "scripts": {
+    "login": "wrangler login",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secret:email": "wrangler secret put FIREBASE_CLIENT_EMAIL",
+    "secret:key": "wrangler secret put FIREBASE_PRIVATE_KEY"
+  },
+  "devDependencies": {
+    "wrangler": "^3.109.0"
+  }
+}

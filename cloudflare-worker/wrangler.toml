@@ -1,0 +1,19 @@
+name = "ovidsi-subdomain-host"
+main = "src/index.js"
+compatibility_date = "2026-03-01"
+workers_dev = true
+
+# Wildcard & root routes for ovidsi.com (ensure *.ovidsi.com & ovidsi.com are proxied DNS records in Cloudflare)
+routes = [
+  { pattern = "*.ovidsi.com/*", zone_name = "ovidsi.com" },
+  { pattern = "ovidsi.com/*", zone_name = "ovidsi.com" }
+]
+
+[vars]
+ROOT_DOMAIN = "ovidsi.com"
+FIREBASE_PROJECT_ID = "gen-lang-client-0233069115"
+FIRESTORE_DATABASE_ID = "ai-studio-android-ovidsi-061abf5d-590c-4870-ba2f-a8d1a9790fbb"
+
+# Required Cloudflare Encrypted Secrets (never commit these to git):
+#   npx wrangler secret put FIREBASE_CLIENT_EMAIL
+#   npx wrangler secret put FIREBASE_PRIVATE_KEY

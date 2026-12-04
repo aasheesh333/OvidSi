@@ -174,14 +174,16 @@ class OvidSiRepository(
         surfaceHex: String,
         openingStyle: String,
         ambientEffect: String,
-        fontStyle: String
+        fontStyle: String,
+        explicitDocId: String? = null
     ): Result<String> {
         var path = "templates"
         return try {
             val uid = requireUserId()
             require(name.trim().length in 2..64) { "Template name must be 2 to 64 characters." }
             require(subtitle.trim().length in 2..160) { "Subtitle must be 2 to 160 characters." }
-            val docId = "tpl_${name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(36)}_${System.currentTimeMillis() % 10000}"
+            val docId = explicitDocId?.takeIf { it.isNotBlank() }
+                ?: "tpl_${name.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').take(36)}_${System.currentTimeMillis() % 10000}"
             val docRef = db.collection("templates").document(docId)
             path = docRef.path
             val payload = mapOf(
@@ -205,6 +207,41 @@ class OvidSiRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun publishCuratedTemplatePack(presets: List<AdminTemplatePreset>): Result<Int> {
+        val path = "templates"
+        return try {
+            val uid = requireUserId()
+            if (presets.isEmpty()) return Result.success(0)
+            val batch = db.batch()
+            presets.forEach { preset ->
+                val docRef = db.collection("templates").document(preset.docId)
+                val payload = mapOf(
+                    "name" to preset.name.trim().take(64),
+                    "subtitle" to preset.subtitle.trim().take(160),
+                    "culture" to preset.culture.name,
+                    "tier" to if (preset.tier == "pro") "pro" else "free",
+                    "artworkKey" to preset.artworkKey,
+                    "primaryHex" to preset.primaryHex,
+                    "accentHex" to preset.accentHex,
+                    "surfaceHex" to preset.surfaceHex,
+                    "openingStyle" to WeddingInvitation.sanitizeOpeningStyle(preset.openingStyle),
+                    "ambientEffect" to preset.ambientEffect,
+                    "fontStyle" to preset.fontStyle,
+                    "createdBy" to uid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                batch.set(docRef, payload)
+            }
+            batch.commit().await()
+            Result.success(presets.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
             Result.failure(e)
         }
     }
@@ -271,7 +308,7 @@ class OvidSiRepository(
 
     suspend fun deploySubdomainSite(
         invitation: WeddingInvitation,
-        templateName: String,
+        template: WeddingTemplate,
         watermarkEnabled: Boolean
     ): Result<PublishedSite> {
         val slug = WeddingInvitation.sanitizeSlug(invitation.slug)
@@ -286,37 +323,45 @@ class OvidSiRepository(
                 return Result.failure(IllegalStateException("'$slug.ovidsi.com' is already claimed. Try another wedding URL."))
             }
 
-            val payload = mapOf(
-                "userId" to uid,
-                "slug" to slug,
-                "liveUrl" to liveUrl,
+            val sharedFields = mapOf(
                 "invitationId" to invitation.id.take(128),
                 "templateId" to invitation.templateId.take(64),
-                "templateName" to templateName.take(80),
+                "templateName" to template.name.take(80),
                 "brideName" to invitation.brideName.trim().take(60),
                 "groomName" to invitation.groomName.trim().take(60),
+                "hostSide" to WeddingInvitation.sanitizeHostSide(invitation.hostSide),
+                "familyBlessing" to invitation.familyBlessing.trim().take(220),
+                "weddingDateMillis" to invitation.weddingDateMillis.coerceAtLeast(1L),
                 "weddingDateLabel" to invitation.weddingDateLabel.trim().take(64),
                 "primaryVenueName" to invitation.primaryVenueName.trim().take(140),
+                "primaryVenueMapQuery" to invitation.primaryVenueMapQuery.trim().take(250),
+                "welcomeMessage" to invitation.welcomeMessage.trim().take(500),
+                "wardrobeGuide" to invitation.wardrobeGuide.trim().take(300),
+                "nearbyPlaces" to invitation.nearbyPlaces.trim().take(300),
+                "videoLink" to invitation.videoLink.trim().take(300),
+                "primaryHex" to template.primaryHex,
+                "accentHex" to template.accentHex,
+                "surfaceHex" to template.surfaceHex,
+                "openingStyle" to WeddingInvitation.sanitizeOpeningStyle(invitation.openingStyle),
+                "ambientEffect" to template.ambientEffect,
+                "fontStyle" to template.fontStyle,
+                "showCountdown" to invitation.showCountdown,
+                "showScratchDate" to invitation.showScratchDate,
+                "showRsvpSection" to invitation.showRsvpSection,
+                "events" to invitation.events.take(8).map { it.toMap() },
                 "watermarkEnabled" to watermarkEnabled,
                 "deployedAt" to FieldValue.serverTimestamp()
             )
 
             if (existing.exists()) {
-                docRef.update(
-                    mapOf(
-                        "invitationId" to invitation.id.take(128),
-                        "templateId" to invitation.templateId.take(64),
-                        "templateName" to templateName.take(80),
-                        "brideName" to invitation.brideName.trim().take(60),
-                        "groomName" to invitation.groomName.trim().take(60),
-                        "weddingDateLabel" to invitation.weddingDateLabel.trim().take(64),
-                        "primaryVenueName" to invitation.primaryVenueName.trim().take(140),
-                        "watermarkEnabled" to watermarkEnabled,
-                        "deployedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                docRef.update(sharedFields).await()
             } else {
-                docRef.set(payload).await()
+                val createPayload = sharedFields + mapOf(
+                    "userId" to uid,
+                    "slug" to slug,
+                    "liveUrl" to liveUrl
+                )
+                docRef.set(createPayload).await()
             }
 
             Result.success(
@@ -327,7 +372,7 @@ class OvidSiRepository(
                     liveUrl = liveUrl,
                     invitationId = invitation.id,
                     templateId = invitation.templateId,
-                    templateName = templateName,
+                    templateName = template.name,
                     brideName = invitation.brideName,
                     groomName = invitation.groomName,
                     weddingDateLabel = invitation.weddingDateLabel,

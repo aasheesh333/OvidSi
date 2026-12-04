@@ -118,8 +118,26 @@ service cloud.firestore {
              data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 80 &&
              data.brideName is string && data.brideName.size() >= 1 && data.brideName.size() <= 60 &&
              data.groomName is string && data.groomName.size() >= 1 && data.groomName.size() <= 60 &&
+             (!('hostSide' in data) || (data.hostSide is string && data.hostSide in ['both', 'bride', 'groom'])) &&
+             (!('familyBlessing' in data) || (data.familyBlessing is string && data.familyBlessing.size() <= 220)) &&
+             (!('weddingDateMillis' in data) || (data.weddingDateMillis is int && data.weddingDateMillis > 0)) &&
              data.weddingDateLabel is string && data.weddingDateLabel.size() >= 1 && data.weddingDateLabel.size() <= 64 &&
              data.primaryVenueName is string && data.primaryVenueName.size() >= 1 && data.primaryVenueName.size() <= 140 &&
+             (!('primaryVenueMapQuery' in data) || (data.primaryVenueMapQuery is string && data.primaryVenueMapQuery.size() <= 250)) &&
+             (!('welcomeMessage' in data) || (data.welcomeMessage is string && data.welcomeMessage.size() <= 500)) &&
+             (!('wardrobeGuide' in data) || (data.wardrobeGuide is string && data.wardrobeGuide.size() <= 300)) &&
+             (!('nearbyPlaces' in data) || (data.nearbyPlaces is string && data.nearbyPlaces.size() <= 300)) &&
+             (!('videoLink' in data) || (data.videoLink is string && data.videoLink.size() <= 300)) &&
+             (!('primaryHex' in data) || (data.primaryHex is string && data.primaryHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
+             (!('accentHex' in data) || (data.accentHex is string && data.accentHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
+             (!('surfaceHex' in data) || (data.surfaceHex is string && data.surfaceHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
+             (!('openingStyle' in data) || (data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain', 'arch'])) &&
+             (!('ambientEffect' in data) || (data.ambientEffect is string && data.ambientEffect in ['petals', 'gold_dust', 'starlight', 'none'])) &&
+             (!('fontStyle' in data) || (data.fontStyle is string && data.fontStyle in ['playfair', 'cinzel', 'great_vibes', 'cormorant'])) &&
+             (!('showCountdown' in data) || data.showCountdown is bool) &&
+             (!('showScratchDate' in data) || data.showScratchDate is bool) &&
+             (!('showRsvpSection' in data) || data.showRsvpSection is bool) &&
+             (!('events' in data) || (data.events is list && data.events.size() <= 8)) &&
              data.watermarkEnabled is bool &&
              data.deployedAt is timestamp && data.deployedAt <= request.time;
     }
@@ -185,8 +203,14 @@ service cloud.firestore {
                        ]) &&
                        incoming().keys().hasOnly([
                          'userId', 'slug', 'liveUrl', 'invitationId', 'templateId',
-                         'templateName', 'brideName', 'groomName', 'weddingDateLabel',
-                         'primaryVenueName', 'watermarkEnabled', 'deployedAt'
+                         'templateName', 'brideName', 'groomName', 'hostSide',
+                         'familyBlessing', 'weddingDateMillis', 'weddingDateLabel',
+                         'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                         'wardrobeGuide', 'nearbyPlaces', 'videoLink',
+                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
+                         'ambientEffect', 'fontStyle', 'showCountdown',
+                         'showScratchDate', 'showRsvpSection', 'events',
+                         'watermarkEnabled', 'deployedAt'
                        ]) &&
                        isValidPublishedSite(incoming(), slug) &&
                        (
@@ -216,7 +240,13 @@ service cloud.firestore {
                        ) &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'invitationId', 'templateId', 'templateName', 'brideName', 'groomName',
-                         'weddingDateLabel', 'primaryVenueName', 'watermarkEnabled', 'deployedAt'
+                         'hostSide', 'familyBlessing', 'weddingDateMillis', 'weddingDateLabel',
+                         'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
+                         'wardrobeGuide', 'nearbyPlaces', 'videoLink',
+                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
+                         'ambientEffect', 'fontStyle', 'showCountdown',
+                         'showScratchDate', 'showRsvpSection', 'events',
+                         'watermarkEnabled', 'deployedAt'
                        ]);
 
       allow delete: if isSignedIn() && isValidSlug(slug) && existing().userId == request.auth.uid;

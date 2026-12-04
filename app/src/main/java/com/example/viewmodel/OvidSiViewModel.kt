@@ -3,8 +3,10 @@ package com.example.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AdminTemplatePreset
 import com.example.data.CeremonyEvent
 import com.example.data.GuestRsvp
+import com.example.data.OvidSiAdminPresetPack
 import com.example.data.OvidSiRepository
 import com.example.data.OvidSiTemplateCatalog
 import com.example.data.PublishedSite
@@ -378,7 +380,7 @@ class OvidSiViewModel(
 
             val deployResult = repository.deploySubdomainSite(
                 invitation = savedInvite,
-                templateName = tpl.name,
+                template = tpl,
                 watermarkEnabled = !watermarkFree
             )
             _isDeploying.value = false
@@ -428,6 +430,55 @@ class OvidSiViewModel(
                 onPublished()
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Could not publish template."
+            }
+        }
+    }
+
+    fun publishAdminPreset(preset: AdminTemplatePreset) {
+        if (dynamicTemplates.value.any { it.id == preset.docId }) {
+            _statusMessage.value = "'${preset.name}' is already live in Firebase."
+            return
+        }
+        viewModelScope.launch {
+            _isSaving.value = true
+            val result = repository.publishDynamicTemplate(
+                name = preset.name,
+                subtitle = preset.subtitle,
+                culture = preset.culture,
+                tier = preset.tier,
+                artworkKey = preset.artworkKey,
+                primaryHex = preset.primaryHex,
+                accentHex = preset.accentHex,
+                surfaceHex = preset.surfaceHex,
+                openingStyle = preset.openingStyle,
+                ambientEffect = preset.ambientEffect,
+                fontStyle = preset.fontStyle,
+                explicitDocId = preset.docId
+            )
+            _isSaving.value = false
+            result.onSuccess {
+                _statusMessage.value = "'${preset.name}' published to Firebase — live for all users!"
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not publish preset template."
+            }
+        }
+    }
+
+    fun publishAllAdminPresets() {
+        val existingIds = dynamicTemplates.value.map { it.id }.toSet()
+        val remaining = OvidSiAdminPresetPack.presets.filterNot { it.docId in existingIds }
+        if (remaining.isEmpty()) {
+            _statusMessage.value = "All ${OvidSiAdminPresetPack.presets.size} curated cloud templates are already live!"
+            return
+        }
+        viewModelScope.launch {
+            _isSaving.value = true
+            val result = repository.publishCuratedTemplatePack(remaining)
+            _isSaving.value = false
+            result.onSuccess { count ->
+                _statusMessage.value = "Published $count wedding templates to Firebase! Now live across OvidSi."
+            }.onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Could not publish template pack."
             }
         }
     }

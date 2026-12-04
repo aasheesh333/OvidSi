@@ -466,6 +466,8 @@ private fun OvidSiAuthenticatedShell(
                                 AdminStudioScreen(
                                     dynamicTemplates = dynamicTemplates,
                                     isSaving = isSaving,
+                                    onPublishPreset = { preset -> viewModel.publishAdminPreset(preset) },
+                                    onPublishAllPresets = { viewModel.publishAllAdminPresets() },
                                     onPublishTemplate = { name, subtitle, culture, tier, artworkKey, pHex, aHex, sHex, opening, ambient, font, onDone ->
                                         viewModel.publishAdminTemplate(
                                             name = name,
