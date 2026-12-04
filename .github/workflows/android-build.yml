@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: android-build-${{ github.ref }}
   cancel-in-progress: true
@@ -27,9 +30,6 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK & install compileSdk 36.1
-        uses: android-actions/setup-android@v3
-
       - name: Cache Android SDK 36.1 platform
         id: sdk-cache
         uses: actions/cache@v4
@@ -42,8 +42,11 @@ jobs:
       - name: Ensure Android 36.1 SDK platform is installed
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-36.1" "build-tools;36.0.0" || sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -r | head -n 1)
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36.1" "build-tools;36.0.0" || "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle 9.3.1 with aggressive build caching
         uses: gradle/actions/setup-gradle@v4
@@ -113,8 +116,10 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
 
       - name: Rename output files with short commit SHA for easy identification
+        id: meta
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
           mkdir -p dist/debug-apk dist/release-apk dist/release-aab
           cp app/build/outputs/apk/debug/*.apk "dist/debug-apk/OvidSi-debug-${SHORT_SHA}.apk"
           cp app/build/outputs/apk/release/*.apk "dist/release-apk/OvidSi-release-demo-${SHORT_SHA}.apk"
@@ -143,6 +148,24 @@ jobs:
           path: dist/release-aab/*.aab
           retention-days: 14
           if-no-files-found: error
+
+      - name: Create GitHub Release with APK & AAB
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}-${{ steps.meta.outputs.short_sha }}
+          name: OvidSi Build #${{ github.run_number }} (${{ steps.meta.outputs.short_sha }})
+          generate_release_notes: true
+          make_latest: true
+          body: |
+            Automated build for commit `${{ steps.meta.outputs.short_sha }}`:
+            - **Debug APK:** `OvidSi-debug-${{ steps.meta.outputs.short_sha }}.apk`
+            - **Release Demo APK:** `OvidSi-release-demo-${{ steps.meta.outputs.short_sha }}.apk` (`${{ steps.signing.outputs.mode }}`)
+            - **Release AAB:** `OvidSi-release-${{ steps.meta.outputs.short_sha }}.aab` (`${{ steps.signing.outputs.mode }}`)
+          files: |
+            dist/debug-apk/*.apk
+            dist/release-apk/*.apk
+            dist/release-aab/*.aab
 
       - name: Publish Build Summary
         run: |
