@@ -54,6 +54,13 @@ test('without keys the page says that it is not available yet', async () => {
   await (await open('/unlock', { world: { config: { firebase: { apiKey: 'a', appId: 'b', projectId: 'c', authDomain: 'd' }, razorpayKeyId: '', price: {} } } })).sees('Not available yet');
 });
 
+test('a server that has no settings yet means the same', async () => {
+  const fail = { 'GET /v1/site-config': [404, 'not_found', 'There is nothing at this address.'] };
+  for (const [path, title] of [['/unlock', 'Not available yet'], ['/account', 'Not available yet'], ['/delete-account', 'Not available here yet']]) {
+    await (await open(path, { world: { fail } })).sees(title);
+  }
+});
+
 test('a wrong password is explained and can be corrected', async () => {
   const { page, tells, sees } = await open('/unlock');
   await signIn(page, 'wrong');

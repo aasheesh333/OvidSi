@@ -37,7 +37,7 @@
 .screen { position: relative; overflow: hidden; }
 .screen .stage { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
 .screen .stage.is-on { opacity: 1; }
-.screen iframe { border-radius: 53px; position: absolute; left: 0; top: 0; border: 0; opacity: 0; transition: opacity .6s ease; background: none; }
+.screen iframe { position: absolute; left: 0; top: 0; border: 0; opacity: 0; transition: opacity .6s ease; background: none; }
 .screen iframe.is-on { opacity: 1; }
 
 .picker { display: flex; gap: 10px; border: 0; padding: 0; min-width: 0; }
@@ -76,8 +76,10 @@
   .hero-words > p { max-width: 31em; margin-top: 26px; font-size: 18.5px; }
   .hero-do { flex-direction: row; align-items: center; gap: 26px; margin-top: 36px; }
   .hero-show { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto 150px; align-items: center; gap: 30px; animation: rise .85s var(--sheet) .12s backwards; }
-  .phone { --w: min(330px, 46vh); position: relative; width: calc(var(--w) + 18px); padding: 9px; border-radius: 54px; background: linear-gradient(150deg, #6d2a39, #2b0812 40%, #1a040b 70%, #5a2230); box-shadow: inset 0 0 0 1px rgb(255 226 190 / .4), inset 0 0 0 3px rgb(20 2 8 / .8), 0 50px 80px -30px rgb(8 1 4 / .9), 0 18px 30px -18px rgb(8 1 4 / .8); }
-  .screen { width: var(--w); height: calc(var(--w) * 2.06); clip-path: inset(0 round 45px); background: var(--deep); }
+  .phone { --w: min(330px, 46vh); --body: #2a0a14; position: relative; width: calc(var(--w) + 18px); padding: 9px; border-radius: 54px; background: var(--body); box-shadow: inset 0 0 0 1px rgb(255 226 190 / .42), inset 0 0 0 3px rgb(20 2 8 / .8), 0 50px 80px -30px rgb(8 1 4 / .9), 0 18px 30px -18px rgb(8 1 4 / .8); }
+  .screen { width: var(--w); height: calc(var(--w) * 2.06); background: var(--deep); }
+  /* The corners are painted over the invitation. A rounded clip around a page that blurs what is behind it leaves black corners in some browsers. */
+  .screen::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 45px; box-shadow: 0 0 0 40px var(--body), inset 0 0 0 1px rgb(255 226 190 / .16); pointer-events: none; }
   .screen .stage { inset: 0; aspect-ratio: auto; height: 100%; }
   .screen .stage .art { position: absolute; inset: 0 0 auto; aspect-ratio: 390 / 560; }
   .hero-side { display: flex; flex-direction: column; gap: 22px; }
@@ -112,7 +114,7 @@
 .wall li { flex: none; width: 204px; scroll-snap-align: start; }
 .wall .stage { border-radius: 34px; box-shadow: 0 0 0 1px rgb(255 236 210 / .26), 0 24px 36px -22px rgb(10 2 6 / .9); }
 .wall p { margin: 12px 0 0 6px; font-size: 14.5px; font-weight: 600; color: var(--soft); }
-@media (min-width: 900px) { .wall { margin-left: 0; padding-left: 6px; } .wall li { width: 222px; } }
+@media (min-width: 900px) { .wall { margin-left: 0; padding-left: 6px; padding-right: 96px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 96px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 96px), transparent); } .wall li { width: 222px; } }
 
 .sent { max-width: 520px; padding: 20px; border-radius: 36px; display: grid; gap: 14px; }
 .address { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 22px; border-radius: 30px; font-size: clamp(15px, 4.3vw, 18px); font-weight: 600; }

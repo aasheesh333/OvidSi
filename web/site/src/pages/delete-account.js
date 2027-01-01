@@ -20,7 +20,7 @@ export const deleteAccount = (files, owner) => ({
 <section><h2>What is kept</h2><ul>
 <li>If you ever paid us: the amount, the date and the payment number, for ${owner.say('paymentRecordYears')} years, because tax law asks for them. Your name and account are taken off.</li>
 <li>The addresses your pages had, without anything about you, so that an old link never opens a stranger's invitation.</li></ul>
-<p>A copy of a page may stay in Cloudflare's memory for about a minute. What Google AdMob knows about ads on your phone is not tied to your OvidSi account; you can reset it in the settings of your phone.</p></section>
+<p>Copies that Cloudflare holds to answer quickly run out by themselves: a page within about a minute, or within a day if our database cannot be reached just then, and a photo within seven days for somebody who still has its exact address. What Google AdMob knows about ads on your phone is not tied to your OvidSi account; you can reset it in the settings of your phone.</p></section>
 <section><h2>If you cannot sign in</h2><p>Write to ${owner.mail('contactEmail')} from the email address of your account and ask us to delete it. We may ask a question to be sure that it is yours.</p></section>
 <section><h2>Only one page or photo</h2><p>You do not have to delete the account for that. In the app, open My Pages, where you can take a page down or delete it.</p></section>
 </div>

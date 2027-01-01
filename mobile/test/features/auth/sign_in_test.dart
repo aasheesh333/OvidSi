@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ovidsi/app/routes.dart';
@@ -126,6 +127,44 @@ void main() {
     expect(find.text(AppFailure.offline.message), findsOneWidget);
     auth.fail = null;
     await press(t, 'Continue with Google');
+    expect(find.byType(GalleryScreen), findsOneWidget);
+  });
+
+  testWidgets('on a day when the server is full, that is said kindly and nothing typed is lost', (t) async {
+    auth.fail = AppFailure.dailyLimit;
+    await open(t);
+    await press(t, 'Use email');
+    await type(t, 'Email', 'farah@example.com');
+    await type(t, 'Password', 'mango-tree');
+    await press(t, 'Sign in');
+    expect(find.text(AppFailure.dailyLimit.message), findsOneWidget);
+    expect(typed(t, 'Email'), 'farah@example.com');
+    expect(typed(t, 'Password'), 'mango-tree');
+    expect(auth.asked, hasLength(1), reason: 'nothing tries again by itself');
+    await shoot(t, 'auth/daily_limit');
+    auth.fail = null;
+    await press(t, 'Sign in');
+    expect(find.byType(GalleryScreen), findsOneWidget);
+  });
+
+  testWidgets('with a keyboard alone: next leads from the address to the password, done sends', (t) async {
+    await open(t);
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pump();
+    expect(find.bySemanticsLabel('Use email'), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(t, 900);
+    expect(find.text('Welcome back'), findsOneWidget, reason: 'the second button was reached and pressed by keys');
+    expect(focused(t, 'Email'), isTrue);
+    t.testTextInput.enterText('farah@example.com');
+    await t.testTextInput.receiveAction(TextInputAction.next);
+    await settle(t, 200);
+    expect(focused(t, 'Password'), isTrue);
+    t.testTextInput.enterText('mango-tree');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await settle(t, 900);
+    expect(auth.asked, ['sign in farah@example.com mango-tree']);
     expect(find.byType(GalleryScreen), findsOneWidget);
   });
 
@@ -305,6 +344,20 @@ void main() {
     expect(find.text('Create your account'), findsOneWidget);
     expect(typed(t, 'Email'), 'farah@example.com');
     expect(typed(t, 'Password'), isEmpty);
+  });
+
+  testWidgets('Android closes the app after the link was sent: it can be sent again', (t) async {
+    await open(t);
+    await press(t, 'Use email');
+    await type(t, 'Email', 'farah@example.com');
+    await press(t, 'Forgot password?');
+    await press(t, 'Send the link');
+    await t.restartAndRestore();
+    await settle(t, 900);
+    expect(find.text('Check your email'), findsOneWidget);
+    await press(t, 'Send it again');
+    expect(auth.asked, ['reset farah@example.com', 'reset farah@example.com']);
+    await settle(t, 6000);
   });
 
   testWidgets('the eye shows and hides the password', (t) async {

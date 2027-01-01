@@ -32,3 +32,24 @@ class TierMark extends StatelessWidget {
     ],
   );
 }
+
+/// All the app ever says about a design the account cannot use yet: the crown and [TierMark.lockedSentence]. Show it
+/// in place of the button that would go on, and add nothing to it.
+class LockedNote extends StatelessWidget {
+  const LockedNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 2, right: 10),
+          child: OvIcon(OvIcons.crown, size: 18, weight: 2, color: OvColors.goldStrong),
+        ),
+        Expanded(child: Text(TierMark.lockedSentence, style: OvType.body)),
+      ],
+    ),
+  );
+}

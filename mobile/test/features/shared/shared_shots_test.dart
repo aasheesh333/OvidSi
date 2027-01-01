@@ -24,6 +24,7 @@ void main() {
               hosts: template.hosts,
               name1: template.hosts == Hosts.couple ? first : child,
               name2: template.hosts == Hosts.couple ? second : '',
+              language: name == 'hindi' ? InviteLanguage.hindi : InviteLanguage.english,
             );
       await openWidget(
         t,
@@ -88,6 +89,41 @@ void main() {
       await shoot(t, 'shared/cards_${scale == 1 ? 'normal' : 'large'}');
     });
   }
+
+  testWidgets('before the designs are known, and a design that is not unlocked', (t) async {
+    await openWidget(
+      t,
+      SkeletonGroup(
+        label: 'Loading the designs',
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 60, 20, 40),
+          children: [
+            const SizedBox(
+              height: 336,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(width: 266, child: TemplateCardSkeleton(hero: true)),
+              ),
+            ),
+            const SizedBox(height: 24),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 14,
+              childAspectRatio: TemplateCard.aspect,
+              children: const [TemplateCardSkeleton(), TemplateCardSkeleton()],
+            ),
+            const SizedBox(height: 24),
+            const GlassCard(child: LockedNote()),
+          ],
+        ),
+      ),
+    );
+    await shoot(t, 'shared/loading');
+  });
 
   testWidgets('a choice of designs', (t) async {
     final all = appCatalog.templates;

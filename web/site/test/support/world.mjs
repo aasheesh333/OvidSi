@@ -30,7 +30,7 @@ export function makeWorld(over = {}) {
       { orderId: 'order_Mz1Pq09aBc', invitationId: 'inv1', pageName: 'Ananya and Rohan', ...PRICE, status: 'created', paymentId: '', createdAt: '2027-10-30T18:40:00.000Z' },
     ],
     /** What POST /v1/payments/verify says, one after the other; the last one stays. */
-    verify: ['paid'], razorpay: 'paid', signedInAt: seconds(), deleted: false, providers: ['password'], ...over,
+    verify: ['paid'], razorpay: 'paid', signedInAt: seconds(), deleted: false, deleteSteps: 1, providers: ['password'], ...over,
   };
   const asked = [];
 
@@ -51,7 +51,12 @@ export function makeWorld(over = {}) {
       }
       return Response.json({ status, invitationId: 'inv1' }, { status: status === 'paid' ? 200 : 202 });
     },
-    'POST /v1/account/delete': () => { state.deleted = true; return { deleted: true }; },
+    'POST /v1/account/delete': () => {
+      state.deleteSteps -= 1;
+      if (state.deleteSteps > 0) return error(503, 'not_finished', 'Your account is being deleted, but there is more to remove. Please ask once more.');
+      state.deleted = true;
+      return { deleted: true };
+    },
   };
   async function api(request) {
     const { pathname, search } = new URL(request.url);
@@ -89,7 +94,10 @@ export function makeWorld(over = {}) {
       if (url.includes('sendOobCode')) return reply(route, { email: 'ananya@example.com' });
       return reply(route, {});
     });
-    await context.route('https://securetoken.googleapis.com/**', (route) => reply(route, { id_token: token(uid, state.signedInAt), refresh_token: 'refresh', expires_in: '3600', user_id: uid }));
+    await context.route('https://securetoken.googleapis.com/**', (route) => {
+      const pass = token(uid, state.signedInAt);
+      return reply(route, { access_token: pass, id_token: pass, refresh_token: 'refresh', expires_in: '3600', user_id: uid });
+    });
     await context.route('https://checkout.razorpay.com/**', (route) => (state.razorpay === 'missing' ? route.abort() : route.fulfill({ contentType: 'text/javascript', body: `(${fakeRazorpay})(${JSON.stringify(state.razorpay)})` })));
     await context.route(/^https:\/\/(?!checkout\.razorpay|identitytoolkit|securetoken)/, (route) => route.abort());
   }

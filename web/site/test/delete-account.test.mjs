@@ -44,3 +44,12 @@ test('the server asking for a fresh sign-in is understood, and a half finished d
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await sees('Please sign in once more');
 });
+
+test('a large account is deleted in steps without asking the person again', async () => {
+  const { page, sees, asked } = await open('/delete-account', { world: { deleteSteps: 3 } });
+  await signIn(page);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await sees('Your account is deleted');
+  assert.equal(asked.filter(({ key }) => key === 'POST /v1/account/delete').length, 3);
+});

@@ -168,3 +168,15 @@ class TemplateCard extends StatelessWidget {
     ),
   );
 }
+
+/// Holds the place of a [TemplateCard] until the designs are known. Put several in the grid or row the cards will
+/// fill, inside one [SkeletonGroup].
+class TemplateCardSkeleton extends StatelessWidget {
+  const TemplateCardSkeleton({super.key, this.hero = false});
+
+  /// The shape of [TemplateCard.hero].
+  final bool hero;
+
+  @override
+  Widget build(BuildContext context) => Skeleton(shape: GlassShape(hero ? 40 : 32));
+}

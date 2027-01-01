@@ -21,13 +21,15 @@ export const privacy = (files, owner) => textPage(files, {
 <p>To show and measure ads, AdMob collects your device's advertising ID and other device identifiers, its internet address (which gives a rough location), how you use the ad, and technical reports. Google uses this for ads, statistics and to prevent fraud, and may share it with its ad partners. We receive only a confirmation that an ad was watched.</p>
 <p>You can reset or delete the advertising ID in the settings of your phone, and turn off personalised ads in your Google account. Where the law asks for consent, the app asks you first. Invitation pages and this website carry no ads.</p>`],
     ['Who works for us', `<dl>
-<dt>Google Firebase</dt><dd>Sign-in, and the database that holds your invitations, photos and replies. The database is in Mumbai, India.</dd>
+<dt>Google Firebase</dt><dd>Sign-in, and the database that holds your invitations, photos and replies. The database is in Mumbai, India. Firebase also checks that a request really comes from our app, for which Google Play looks at the app and the device, not at you.</dd>
 <dt>Cloudflare</dt><dd>Delivers this website and every invitation page, from data centres near the visitor. It keeps short technical logs to find faults and stop attacks.</dd>
 <dt>Google AdMob</dt><dd>Ads in the app, as described above.</dd>
 <dt>Razorpay</dt><dd>Payments. Razorpay receives your email address and the payment details you enter with them, under its own privacy policy.</dd></dl>
 <p>These companies may process data outside India. We do not sell your data, and we give it to nobody else unless the law requires it.</p>`],
-    ['Cookies and storage', `<p>We set no advertising or tracking cookies. Our pages keep two things in the browser: your sign-in, if you sign in, and on an invitation page the fact that you have already replied.</p>`],
+    ['Cookies and storage', `<p>We set no advertising or tracking cookies. Our pages keep two things in the browser: your sign-in, if you sign in, and on an invitation page the fact that you have already replied.</p>
+<p>Signing in with Google opens a window that belongs to Google, and a payment is made in a window that belongs to Razorpay. Both keep what they need in the browser under their own policies.</p>`],
     ['How long we keep it', `<p>Your invitations, photos, pages and replies stay until you delete them or your account. Requests to publish and daily counters are removed by themselves within days.</p>
+<p>After you delete something, a copy that Cloudflare holds to answer quickly can remain for a short time: a page for about a minute, or up to a day if our database cannot be reached just then, and a photo for up to seven days for somebody who still has its exact address.</p>
 <p>Records of payments are kept for ${owner.say('paymentRecordYears')} years, because tax law asks for them. When you delete your account, your name is taken off these records.</p>`],
     ['What you can ask for', `<p>You can see and correct your details in the app at any time. You can delete a photo, a reply, an invitation or your whole account yourself; see <a href="/delete-account">Delete account</a>. You can also write to us to get a copy of your data, to have something corrected or removed, or to withdraw a consent you gave.</p>
 <p>A guest who wants a reply removed can ask the person who made the page, or us.</p>`],

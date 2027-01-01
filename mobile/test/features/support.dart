@@ -35,6 +35,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// `build/shots/features/` or in the folder named by the environment variable SHOTS.
 ///
 /// Movements are endless on some screens, so use [settle] instead of `pumpAndSettle`.
+///
+/// Also here: [openWidget] for one widget without the app, [setWindow] and [setKeyboard] while a screen is open,
+/// [showPictures] after new pictures came into view, [pressBack], [addressOf], [screenReadings], and [demoBackend]
+/// with [inHindi] to prepare the data first.
 
 /// Windows to try. Every screen has to work in all of them.
 abstract final class Window {
@@ -295,6 +299,23 @@ Future<void> shoot(WidgetTester t, String name) async {
       ..writeAsBytesSync(png!.buffer.asUint8List());
     image.dispose();
   });
+}
+
+/// How many times the picture in front reads what lies behind it. The limit for a screen is two; glass that shares
+/// one reading through a `GlassGroup` counts once. Kept-alive tabs and covered screens are not painted, so they do
+/// not count.
+int screenReadings(WidgetTester t) {
+  final readings = <Object>{};
+  void visit(Layer? layer) {
+    for (; layer != null; layer = layer.nextSibling) {
+      if (layer is BackdropFilterLayer) readings.add(layer.backdropKey ?? layer);
+      if (layer is ContainerLayer) visit(layer.firstChild);
+    }
+  }
+
+  // ignore: invalid_use_of_protected_member
+  visit(t.binding.renderViews.first.layer);
+  return readings.length;
 }
 
 /// The address the app is at, with query.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -133,6 +135,46 @@ class StateView extends StatelessWidget {
       },
     );
   }
+}
+
+/// A turning ring in the middle, for the moment before a screen knows what to show and a [Skeleton] of the content
+/// would say nothing. It waits a moment before it appears: most things are there sooner, and nothing should flash.
+class LoadingView extends StatefulWidget {
+  const LoadingView({super.key, this.label = 'Loading'});
+
+  /// Read out by a screen reader.
+  final String label;
+
+  @override
+  State<LoadingView> createState() => _LoadingViewState();
+}
+
+class _LoadingViewState extends State<LoadingView> {
+  bool _shown = false;
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    _wait = Timer(const Duration(milliseconds: 320), () => setState(() => _shown = true));
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AnimatedOpacity(
+      opacity: _shown ? 1 : 0,
+      // A screen reader says it at once.
+      alwaysIncludeSemantics: true,
+      duration: reducedMotionOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+      child: GlassProgressRing(label: widget.label),
+    ),
+  );
 }
 
 /// Shows a stream of the data layer in all its states. Once there is something to show it stays, also when a later

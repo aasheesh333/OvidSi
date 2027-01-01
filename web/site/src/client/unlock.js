@@ -19,7 +19,7 @@ const heading = (title, text) => [el('h1', {}, title), text && el('p', { class: 
 /** A page in one line: its design, then its address, which never breaks in the middle if it fits. */
 const describe = (page, otherwise = '') => {
   const end = page.url ? bare(page.url) : otherwise;
-  return [page.templateName + (end && ','), end && ' ', end && el('span', { class: 'whole' }, end)];
+  return [page.templateName && page.templateName + (end && ', '), end && el('span', { class: 'whole' }, end)];
 };
 const orb = (name, cls = '') => el('div', { class: `orb amber ${cls}`, 'aria-hidden': 'true' }, name ? glyph(name, 40, 2.2) : el('i', { class: 'spin' }));
 

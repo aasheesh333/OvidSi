@@ -50,11 +50,17 @@ void main() {
       );
     });
 
+    test('between two names stands what the finished page has there, in its language', () {
+      expect(PosterNames.ofDetails(wedding)!.joiner, '&');
+      expect(PosterNames.ofDetails(wedding.copyWith(language: InviteLanguage.hindi))!.joiner, 'और');
+    });
+
     test('any name fits the place the design has for it', () {
       const names = [
         PosterNames('Ananya', 'Rohan'),
         PosterNames('Venkatasubramanian', 'Maria Antonietta Fernandes'),
         PosterNames('अनन्या', 'विश्वनाथन'),
+        PosterNames('अनन्या', 'विश्वनाथन', 'और'),
         PosterNames('Jo', 'Ed'),
         PosterNames('Aarav'),
         PosterNames('The Chattopadhyay and Ramaswamy families'),
@@ -147,6 +153,43 @@ void main() {
     await openWidget(t, of(const AsyncData('the pages')));
     await settle(t, 400);
     expect(find.text('the pages'), findsOneWidget);
+  });
+
+  testWidgets('the ring waits a moment before it shows, so that a quick answer does not flash', (t) async {
+    final handle = t.ensureSemantics();
+    await openWidget(t, const LoadingView(label: 'Opening your page'), wait: false);
+    double shown() => t.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity;
+    await t.pump(const Duration(milliseconds: 200));
+    expect(shown(), 0);
+    expect(find.bySemanticsLabel('Opening your page'), findsOneWidget, reason: 'but it is said at once');
+    await t.pump(const Duration(milliseconds: 200));
+    expect(shown(), 1);
+    handle.dispose();
+  });
+
+  testWidgets('a design that is not unlocked says the approved sentence and nothing about money', (t) async {
+    await openWidget(t, const Center(child: Padding(padding: EdgeInsets.all(24), child: LockedNote())));
+    expect(
+      find.text('Available for OvidSi Pro accounts. Once active on your account, it unlocks here.'),
+      findsOneWidget,
+    );
+  });
+
+  test('no word about paying anywhere in the frame of the app', () {
+    final banned = RegExp(
+      r'\b(price|pricing|buy|purchase|upgrade|checkout|pay|payment|subscribe|subscription|our website|rupees|inr)\b|₹|\$\d',
+      caseSensitive: false,
+    );
+    final folders = ['lib/app', 'lib/shared', 'lib/features/auth', 'lib/features/shell'];
+    for (final folder in folders) {
+      for (final file in Directory(folder).listSync(recursive: true).whereType<File>()) {
+        // Only what can reach the screen or a screen reader: the text inside quotes.
+        final shown = RegExp(r"'((?:[^'\\\n]|\\.)*)'").allMatches(file.readAsStringSync()).map((m) => m[1]!);
+        for (final text in shown) {
+          expect(banned.hasMatch(text), isFalse, reason: '${file.path}: $text');
+        }
+      }
+    }
   });
 
   testWidgets('a failed save is a button, and nothing is called saved that is not', (t) async {

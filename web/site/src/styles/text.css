@@ -12,8 +12,8 @@
 .text h1 { font-size: clamp(40px, 7vw, 68px); line-height: 1.04; letter-spacing: -.02em; }
 .lead { margin-top: 18px; max-width: 34em; font-size: clamp(17px, 2vw, 19.5px); line-height: 1.55; color: var(--ink-soft); }
 .contents { margin: 36px 0 8px; }
-.contents ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; }
-.contents a { display: inline-flex; align-items: center; min-height: 36px; color: var(--ink-soft); text-decoration: none; }
+.contents ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 15px; }
+.contents a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-soft); text-decoration: none; }
 .contents a:hover { color: #7c1a30; text-decoration: underline; }
 .prose { max-width: 41em; }
 .prose section { padding-top: 44px; }

@@ -10,6 +10,9 @@ import { visits } from './support/visit.mjs';
 const DIST = join(import.meta.dirname, '../dist');
 const OPENED_BY_THE_APP = ['/privacy', '/terms', '/contact', '/help', '/delete-account'];
 const PRICE = /₹|\bRs\.?\s*\d|\bINR\b|\b\d+\s*rupees|\b149\b/i;
+/** An offer or a way to one, in words or as an address. Checked on what a person can read and on where a page can send them. */
+const OFFER = /\b(buy|upgrade|checkout|pricing|pay now|make it pro|unlock)\b|remove the (signature|ovidsi line)|without the ovidsi line/i;
+const CHECKOUT = /\/(unlock|account|refunds)\b|razorpay\.com/i;
 const open = visits();
 
 /** Full addresses, so that #main counts as the page it is on. */
@@ -43,7 +46,10 @@ test('no price and no way to a payment can be reached from the pages the app ope
   const found = new Set(OPENED_BY_THE_APP);
   for (const path of found) {
     await states(path, async (page, origin) => {
-      assert.doesNotMatch(await page.evaluate(() => document.documentElement.outerHTML), PRICE, `${path} shows a price`);
+      const html = await page.evaluate(() => document.documentElement.outerHTML);
+      assert.doesNotMatch(html, PRICE, `${path} shows a price`);
+      assert.doesNotMatch(await page.evaluate(() => document.body.innerText), OFFER, `${path} makes an offer`);
+      assert.doesNotMatch(html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ''), CHECKOUT, `${path} names the way to a payment`);
       for (const href of await linksOf(page)) {
         if (!/^(mailto|tel):/.test(href)) found.add(addressOf(href, origin));
       }

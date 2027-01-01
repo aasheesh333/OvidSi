@@ -23,23 +23,28 @@ class TheApp extends ConsumerStatefulWidget {
 class _TheAppState extends ConsumerState<TheApp> {
   final _changes = _Signal();
   late final GoRouter _router;
-  bool _keepPlace = true;
+  bool _leftHere = false;
 
   @override
   void initState() {
     super.initState();
     ref.listenManual(authUserProvider, (before, now) {
-      if (before?.value != null && now.value == null) _keepPlace = false;
+      if (before?.value != null && now.value == null) _leftHere = true;
       if (before?.value?.uid != now.value?.uid || before?.hasValue != now.hasValue) _changes.send();
     });
     _router = buildRouter(gate: _gate, changes: _changes, initialLocation: widget.initialLocation);
   }
 
-  AuthGate _gate() => AuthGate(
-    signedIn: ref.read(authUserProvider).value != null,
-    newAccount: ref.read(newAccountProvider),
-    keepPlace: _keepPlace,
-  );
+  AuthGate _gate() {
+    // The screens open at the moment of signing out belong to the one who left. A link that arrives later does not.
+    final left = _leftHere;
+    _leftHere = false;
+    return AuthGate(
+      signedIn: ref.read(authUserProvider).value != null,
+      newAccount: ref.read(newAccountProvider),
+      keepPlace: !left,
+    );
+  }
 
   @override
   void dispose() {
@@ -81,9 +86,12 @@ class _Opening extends StatelessWidget {
   const _Opening();
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
-    color: OvColors.ground,
-    child: Center(child: BrandMark(height: 178)),
+  Widget build(BuildContext context) => const AnnotatedRegion(
+    value: ArtPage.systemBars,
+    child: ColoredBox(
+      color: OvColors.ground,
+      child: Center(child: BrandMark(height: 178)),
+    ),
   );
 }
 

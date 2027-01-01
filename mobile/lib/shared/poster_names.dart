@@ -10,7 +10,7 @@ import '../data/data.dart' hide TemplateFonts;
 /// The names to write on a poster, in the order the hosts chose.
 @immutable
 class PosterNames {
-  const PosterNames(this.first, [this.second = '']);
+  const PosterNames(this.first, [this.second = '', this.joiner = '&']);
 
   /// What the finished page will show for these details. null while a name is missing.
   static PosterNames? ofDetails(Details details) {
@@ -18,7 +18,11 @@ class PosterNames {
     if (details.hosts == Hosts.single) return first.isEmpty ? null : PosterNames(first);
     final second = details.name2.trim();
     if (first.isEmpty || second.isEmpty) return null;
-    return details.hostSide == HostSide.second ? PosterNames(second, first) : PosterNames(first, second);
+    // As on the finished page, whose words follow the language of the invitation.
+    final joiner = details.language == InviteLanguage.hindi ? 'और' : '&';
+    return details.hostSide == HostSide.second
+        ? PosterNames(second, first, joiner)
+        : PosterNames(first, second, joiner);
   }
 
   /// The person's own names when the details they filled in once belong to this design, and otherwise the fictional
@@ -47,13 +51,17 @@ class PosterNames {
 
   final String first, second;
 
+  /// What stands between two names.
+  final String joiner;
+
   List<String> get all => [first, if (second.isNotEmpty) second];
 
   @override
-  bool operator ==(Object other) => other is PosterNames && other.first == first && other.second == second;
+  bool operator ==(Object other) =>
+      other is PosterNames && other.first == first && other.second == second && other.joiner == joiner;
 
   @override
-  int get hashCode => Object.hash(first, second);
+  int get hashCode => Object.hash(first, second, joiner);
 }
 
 /// The names set in the design's own lettering and fitted into its name box, as `web/engine/page/names.js` does for
@@ -118,8 +126,8 @@ class PosterLettering {
           TextSpan(text: lines.first.join('\n'), style: style(faces.first)),
           if (lines.length > 1) ...[
             TextSpan(
-              text: '\n&\n',
-              style: _Face.of(template.fonts.display, '&').style.copyWith(
+              text: '\n${names.joiner}\n',
+              style: _Face.of(template.fonts.display, names.joiner).style.copyWith(
                 fontSize: size * _joinerSize,
                 height: _joinerHeight,
                 color: accent,
@@ -178,7 +186,7 @@ class PosterLettering {
     canvas.restore();
   }
 
-  /// A fine line on both sides of the "&", fading outwards.
+  /// A fine line on both sides of the joiner, fading outwards.
   void _paintHairlines(Canvas canvas, Offset at, ui.LineMetrics line) {
     final y = at.dy + line.baseline - line.ascent + line.height / 2;
     final gap = line.width / 2 + size * .3;

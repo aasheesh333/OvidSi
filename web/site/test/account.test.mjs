@@ -109,7 +109,7 @@ test('a switch that could not be saved goes back', async () => {
 test('going between the tabs asks the server only once for each answer', async () => {
   const { page, sees, asked } = await enter();
   for (const tab of ['Pro', 'Payments', 'My pages', 'Pro', 'My pages']) {
-    await page.getByRole('navigation', { name: 'Account', exact: true }).getByRole('link', { name: tab }).click();
+    await page.getByRole('navigation', { name: 'Account', exact: true }).getByRole('link', { name: tab, exact: true }).click();
     await sees(tab === 'Pro' ? 'What Pro gives' : tab);
   }
   assert.equal(asked.filter(({ key }) => key === 'GET /v1/me/pages').length, 1);

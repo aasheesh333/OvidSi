@@ -1,12 +1,15 @@
 import 'dart:ui' show SemanticsRole;
 
+
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ovidsi/app/router.dart';
 import 'package:ovidsi/app/routes.dart';
 import 'package:ovidsi/core/core.dart';
+import 'package:ovidsi/data/data.dart' hide TemplateFonts;
 import 'package:ovidsi/features/account/account_screen.dart';
 import 'package:ovidsi/features/auth/sign_in_screen.dart';
 import 'package:ovidsi/features/gallery/design_screen.dart';
@@ -19,6 +22,7 @@ import 'package:ovidsi/features/shell/app_shell.dart';
 import 'package:ovidsi/features/shell/tab_stage.dart';
 import 'package:ovidsi/features/studio/details_screen.dart';
 import 'package:ovidsi/features/studio/studio_screen.dart';
+import 'package:ovidsi/shared/shared.dart';
 
 import '../support.dart';
 
@@ -192,10 +196,85 @@ void main() {
     expect(find.byType(StudioScreen), findsNothing);
   });
 
+  Future<void> linkFromOutside(WidgetTester t, String address) async {
+    await t.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/navigation',
+      const JSONMethodCodec().encodeMethodCall(
+        MethodCall('pushRouteInformation', {'location': address, 'state': null}),
+      ),
+      (_) {},
+    );
+    await settle(t, 1200);
+  }
+
+  testWidgets('a link that arrives after somebody signed out waits behind the door like any other', (t) async {
+    final demo = await openApp(t, at: AppRoutes.studio('demo-wedding'));
+    await demo.auth.signOut();
+    await settle(t, 1200);
+    expect(addressOf(t), AppRoutes.signIn, reason: 'the place of the one who left is forgotten');
+    await linkFromOutside(t, AppRoutes.guests('demo-wedding'));
+    expect(find.byType(SignInScreen), findsOneWidget);
+    await t.tap(find.text('Continue with Google'));
+    await settle(t, 1200);
+    expect(find.byType(GuestsScreen), findsOneWidget);
+  });
+
+  testWidgets('the glass follows the choice kept on this phone, and without one the server', (t) async {
+    GlassLevel level() => GlassSettings.levelOf(inside(t, GalleryScreen));
+    await openApp(t);
+    expect(level(), GlassLevel.balanced);
+    await t.pumpWidget(const SizedBox());
+
+    await openApp(
+      t,
+      overrides: [
+        configProvider.overrideWith((ref) => Stream.value(const AppConfig(glassAndroid: AndroidGlass.full))),
+      ],
+    );
+    expect(level(), GlassLevel.full);
+    final choice = ProviderScope.containerOf(inside(t, GalleryScreen)).read(glassLevelProvider.notifier);
+    choice.choose(GlassLevel.off);
+    await settle(t, 200);
+    expect(level(), GlassLevel.off);
+    expect(StoredChoices.read('glass'), 'off');
+    choice.choose(null);
+    await settle(t, 200);
+    expect(level(), GlassLevel.full);
+    await t.pumpWidget(const SizedBox());
+
+    await openApp(t, glass: GlassLevel.off);
+    expect(level(), GlassLevel.off, reason: 'read before the first frame');
+  });
+
+  testWidgets('the tab bar costs one reading of the screen, and none with high contrast', (t) async {
+    for (final glass in [GlassLevel.balanced, GlassLevel.full]) {
+      await openApp(t, glass: glass);
+      for (final tab in ['Designs', 'My pages', 'Account']) {
+        await press(t, tab);
+        expect(screenReadings(t), 1, reason: '$tab, $glass');
+      }
+      await t.pumpWidget(const SizedBox());
+    }
+    await openApp(t, highContrast: true);
+    expect(screenReadings(t), 0);
+    await t.pumpWidget(const SizedBox());
+    await openApp(t, glass: GlassLevel.off);
+    expect(screenReadings(t), 0);
+  });
+
   testWidgets('lists inside a tab end above the tab bar', (t) async {
     await openApp(t);
     final bar = t.getTopLeft(find.byType(DropletTabBar)).dy;
     expect(MediaQuery.paddingOf(inside(t, GalleryScreen)).bottom, closeTo(Window.phone.height - bar, .5));
+  });
+
+  testWidgets('an open keyboard covers the tab bar, and a tab then keeps no room for it', (t) async {
+    await openApp(t);
+    await setKeyboard(t, 300);
+    expect(MediaQuery.paddingOf(inside(t, GalleryScreen)).bottom, 0);
+    expect(MediaQuery.viewInsetsOf(inside(t, GalleryScreen)).bottom, 300);
+    await setKeyboard(t, 0);
+    expect(MediaQuery.paddingOf(inside(t, GalleryScreen)).bottom, greaterThan(70));
   });
 
   testWidgets('with reduced motion a tab is there at once', (t) async {
@@ -218,15 +297,10 @@ void main() {
 
   testWidgets('a link from outside opens over what is there', (t) async {
     await openApp(t, at: AppRoutes.account);
-    await t.binding.defaultBinaryMessenger.handlePlatformMessage(
-      'flutter/navigation',
-      const JSONMethodCodec().encodeMethodCall(
-        MethodCall('pushRouteInformation', {'location': AppRoutes.guests('demo-wedding'), 'state': null}),
-      ),
-      (_) {},
-    );
-    await settle(t, 1200);
+    await linkFromOutside(t, AppRoutes.guests('demo-wedding'));
     expect(find.byType(GuestsScreen), findsOneWidget);
+    expect(await pressBack(t), isTrue);
+    expect(find.byType(StudioScreen), findsOneWidget, reason: 'with the screens that lead to it below');
   });
 
   testWidgets('pressing the open tab again glides its list back to the start', (t) async {

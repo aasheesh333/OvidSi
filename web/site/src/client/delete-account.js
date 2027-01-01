@@ -8,6 +8,7 @@ import { signInForm } from './lib/sign-in.js';
 const view = document.getElementById('view');
 // The server wants a sign-in of the last five minutes. One minute is left for reading and pressing.
 const FRESH = 4 * 60;
+const MOST_STEPS = 40;
 
 let session;
 let gone = false;
@@ -32,6 +33,19 @@ async function begin(person) {
   if (proved || await session.auth.age().catch(() => Infinity) < FRESH) ask(person); else provePerson(person);
 }
 
+/** A large account is deleted in steps: the server says not_finished until nothing is left. */
+async function deleteAll() {
+  for (let step = 0; step < MOST_STEPS; step += 1) {
+    try {
+      await session.api('POST', '/v1/account/delete');
+      return;
+    } catch (error) {
+      if (error.code !== 'not_finished') throw error;
+    }
+  }
+  throw new Error('There is a lot to delete, and it is taking long.');
+}
+
 function ask(person) {
   const sure = el('input', { type: 'checkbox', required: true });
   const problem = el('p', { class: 'problem', role: 'alert' });
@@ -42,7 +56,7 @@ function ask(person) {
     busy(go, 'Deleting, please wait', async () => {
       try {
         gone = true;
-        await session.api('POST', '/v1/account/delete');
+        await deleteAll();
         await session.auth.signOut().catch(() => {});
         done();
       } catch (error) {

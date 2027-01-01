@@ -8,7 +8,8 @@ import '../../core/core.dart';
 /// The three tabs and the tab bar with its drop of water.
 ///
 /// Inside a tab, `MediaQuery.paddingOf(context).bottom` includes the bar, so lists that use it (or
-/// `ArtPage.bottomRoomOf`) end above it.
+/// `ArtPage.bottomRoomOf`) end above it. While the keyboard is open it covers the bar, and the padding shrinks to
+/// what the bar still needs above the keyboard, usually nothing.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
 
@@ -37,7 +38,10 @@ class AppShell extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           MediaQuery(
-            data: media.copyWith(padding: media.padding.copyWith(bottom: math.max(media.padding.bottom, room))),
+            // An open keyboard covers the bar, and then only what still shows above it needs room.
+            data: media.copyWith(
+              padding: media.padding.copyWith(bottom: math.max(media.padding.bottom, room - media.viewInsets.bottom)),
+            ),
             child: shell,
           ),
           Positioned(

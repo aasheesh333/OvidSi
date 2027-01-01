@@ -46,6 +46,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with RestorationMix
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
     registerForRestoration(_step, 'step');
     registerForRestoration(_email, 'email');
+    // Android closed the app a while ago, so the wait before a second message is over.
+    if (_step.value == SignInStep.resetSent) _mayResend = true;
   }
 
   @override
@@ -188,7 +190,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with RestorationMix
       },
       child: AuthScene(
         label: 'Sign in',
-        showBrand: step == SignInStep.welcome,
+        showBrand: step == SignInStep.welcome || step == SignInStep.resetSent,
         // Around all steps: the phone offers to keep the password once the person is in, not when a step closes.
         child: AutofillGroup(
           child: AuthStepSwitcher(

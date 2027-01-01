@@ -38,6 +38,9 @@ void main() {
 
   testWidgets('glass on this screen does not read the screen', (t) async {
     await openApp(t, signedIn: false);
-    expect(t.allRenderObjects.whereType<RenderBackdropFilter>(), isEmpty);
+    expect(screenReadings(t), 0);
+    await t.tap(find.text('Use email'));
+    await settle(t, 900);
+    expect(screenReadings(t), 0);
   });
 }
