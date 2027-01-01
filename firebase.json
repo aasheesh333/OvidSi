@@ -1,14 +1,20 @@
 {
-  "firestore": [
-    {
-      "database": "ai-studio-android-ovidsi-061abf5d-590c-4870-ba2f-a8d1a9790fbb",
-      "rules": "firestore.rules"
-    }
-  ],
+  "firestore": {
+    "database": "(default)",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "asia-south1",
+    "edition": "standard"
+  },
   "emulators": {
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9099
+    },
     "firestore": {
       "host": "127.0.0.1",
-      "port": 8085
+      "port": 8085,
+      "edition": "standard"
     },
     "ui": {
       "enabled": false

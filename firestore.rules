@@ -1,13 +1,13 @@
 rules_version = '2';
+
+// Anything not matched below is denied. The Worker uses a service account, which bypasses these rules,
+// so "server only" is written as "allow write: if false".
+// Who may do what is in docs/ARCHITECTURE.md, section 5. Tests are in tests/rules.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Global default-deny safety net
-    match /{document=**} {
-      allow read, write: if false;
-    }
+    // --- Who is asking ---
 
-    // --- Primitive Helpers ---
     function isSignedIn() {
       return request.auth != null;
     }
@@ -23,335 +23,406 @@ service cloud.firestore {
       );
     }
 
-    function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-
-    function isValidSlug(slug) {
-      return slug is string && slug.size() >= 3 && slug.size() <= 48 && slug.matches('^[a-z0-9][a-z0-9\\-]*[a-z0-9]$');
-    }
+    // --- What is being written ---
 
     function incoming() {
       return request.resource.data;
     }
 
-    function existing() {
-      return resource.data;
+    // On a create, every key counts as added.
+    function changes() {
+      return incoming().diff(resource == null ? {} : resource.data);
     }
 
-    function isUserProAccount(userId) {
-      return exists(/databases/$(database)/documents/users/$(userId)) &&
-             get(/databases/$(database)/documents/users/$(userId)).data.proActive == true;
+    // Keys the old app left behind may stay as they are or be removed, but not be added or edited.
+    function writesOnly(keys) {
+      let diff = changes();
+      return diff.addedKeys().hasOnly(keys) && diff.changedKeys().hasOnly(keys);
     }
 
-    // --- Entity Validation Helpers ---
-
-    function isValidUserAccount(data, userId) {
-      return data.userId is string &&
-             data.userId == userId &&
-             data.userId == request.auth.uid &&
-             data.displayName is string && data.displayName.size() <= 80 &&
-             data.email is string && data.email.size() <= 160 &&
-             data.proActive is bool &&
-             data.unlockedTemplateIds is list &&
-             data.unlockedTemplateIds.size() <= 50 &&
-             (data.unlockedTemplateIds.size() == 0 || data.unlockedTemplateIds[0] is string) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    function leaves(keys) {
+      return !changes().affectedKeys().hasAny(keys);
     }
 
-    function isValidDynamicTemplate(data) {
-      return data.name is string && data.name.size() >= 2 && data.name.size() <= 64 &&
-             data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160 &&
-             data.culture is string && data.culture in ['SACRED_TEMPLE', 'ROYAL_INDIAN', 'NIKAH_WALIMA', 'CLASSIC_FLORAL', 'DESTINATION'] &&
-             data.tier is string && data.tier in ['free', 'pro'] &&
-             data.artworkKey is string && data.artworkKey in ['royal_indian', 'nikah_heritage', 'ivory_floral', 'destination_sunset'] &&
-             data.primaryHex is string && data.primaryHex.size() == 7 && data.primaryHex.matches('^#[0-9A-Fa-f]{6}$') &&
-             data.accentHex is string && data.accentHex.size() == 7 && data.accentHex.matches('^#[0-9A-Fa-f]{6}$') &&
-             data.surfaceHex is string && data.surfaceHex.size() == 7 && data.surfaceHex.matches('^#[0-9A-Fa-f]{6}$') &&
-             data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain', 'arch'] &&
-             data.ambientEffect is string && data.ambientEffect in ['petals', 'gold_dust', 'starlight', 'none'] &&
-             data.fontStyle is string && data.fontStyle in ['playfair', 'cinzel', 'great_vibes', 'cormorant'] &&
-             data.createdBy is string && data.createdBy == request.auth.uid &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+    // --- Values ---
+    // A request may evaluate 1,000 expressions, and every name, dot, operator and literal is one. So:
+    // - Text is checked with matches(), which covers type and length in one step: it refuses anything that is not a
+    //   string, and '.' counts whole characters as the engine does, where size() counts an emoji as two.
+    // - Small maps are joined into one text with \u001f, which no value may contain. join() refuses lists and maps, but
+    //   lets a number, a boolean or null stand where a text belongs. The engine and the app read those safely.
+
+    // Categories and fields can be added without touching these rules, so their ids are checked by shape only.
+    function isId(value) {
+      return value.matches('^[A-Za-z][A-Za-z0-9_]{0,39}$');
     }
 
-    function isValidWeddingInvitation(data, userId) {
-      return data.userId is string &&
-             data.userId == userId &&
-             data.userId == request.auth.uid &&
-             data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 &&
-             data.templateTier is string && data.templateTier in ['free', 'pro'] &&
-             data.paid is bool &&
-             (!('slug' in data) || (data.slug is string && data.slug.size() <= 48)) &&
-             (!('hostSide' in data) || (data.hostSide is string && data.hostSide in ['both', 'bride', 'groom'])) &&
-             data.brideName is string && data.brideName.size() >= 1 && data.brideName.size() <= 60 &&
-             data.groomName is string && data.groomName.size() >= 1 && data.groomName.size() <= 60 &&
-             data.familyBlessing is string && data.familyBlessing.size() <= 220 &&
-             data.weddingDateMillis is int && data.weddingDateMillis > 0 &&
-             data.weddingDateLabel is string && data.weddingDateLabel.size() >= 1 && data.weddingDateLabel.size() <= 64 &&
-             data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain', 'arch'] &&
-             data.primaryVenueName is string && data.primaryVenueName.size() >= 1 && data.primaryVenueName.size() <= 140 &&
-             data.primaryVenueMapQuery is string && data.primaryVenueMapQuery.size() <= 250 &&
-             data.welcomeMessage is string && data.welcomeMessage.size() <= 500 &&
-             (!('wardrobeGuide' in data) || (data.wardrobeGuide is string && data.wardrobeGuide.size() <= 300)) &&
-             (!('nearbyPlaces' in data) || (data.nearbyPlaces is string && data.nearbyPlaces.size() <= 300)) &&
-             (!('videoLink' in data) || (data.videoLink is string && data.videoLink.size() <= 300)) &&
-             (!('coverPhotoUri' in data) || (data.coverPhotoUri is string && data.coverPhotoUri.size() <= 500)) &&
-             data.showCountdown is bool &&
-             data.showScratchDate is bool &&
-             data.showRsvpSection is bool &&
-             data.events is list &&
-             data.events.size() <= 8 &&
-             (data.events.size() == 0 || data.events[0] is map) &&
-             data.createdAt is timestamp && data.createdAt <= request.time &&
-             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    function areIds(list) {
+      return list.join('\u001f').matches('^([A-Za-z][A-Za-z0-9_]*(\\x1f[A-Za-z][A-Za-z0-9_]*){0,39})?$');
     }
 
-    function isValidPublishedSite(data, slug) {
-      return data.userId is string &&
-             data.userId == request.auth.uid &&
-             data.slug is string && data.slug == slug && isValidSlug(data.slug) &&
-             data.liveUrl is string && data.liveUrl == ('https://' + slug + '.ovidsi.com') &&
-             data.invitationId is string && data.invitationId.size() <= 128 &&
-             data.templateId is string && data.templateId.size() >= 1 && data.templateId.size() <= 64 &&
-             data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 80 &&
-             data.brideName is string && data.brideName.size() >= 1 && data.brideName.size() <= 60 &&
-             data.groomName is string && data.groomName.size() >= 1 && data.groomName.size() <= 60 &&
-             (!('hostSide' in data) || (data.hostSide is string && data.hostSide in ['both', 'bride', 'groom'])) &&
-             (!('familyBlessing' in data) || (data.familyBlessing is string && data.familyBlessing.size() <= 220)) &&
-             (!('weddingDateMillis' in data) || (data.weddingDateMillis is int && data.weddingDateMillis > 0)) &&
-             data.weddingDateLabel is string && data.weddingDateLabel.size() >= 1 && data.weddingDateLabel.size() <= 64 &&
-             data.primaryVenueName is string && data.primaryVenueName.size() >= 1 && data.primaryVenueName.size() <= 140 &&
-             (!('primaryVenueMapQuery' in data) || (data.primaryVenueMapQuery is string && data.primaryVenueMapQuery.size() <= 250)) &&
-             (!('welcomeMessage' in data) || (data.welcomeMessage is string && data.welcomeMessage.size() <= 500)) &&
-             (!('wardrobeGuide' in data) || (data.wardrobeGuide is string && data.wardrobeGuide.size() <= 300)) &&
-             (!('nearbyPlaces' in data) || (data.nearbyPlaces is string && data.nearbyPlaces.size() <= 300)) &&
-             (!('videoLink' in data) || (data.videoLink is string && data.videoLink.size() <= 300)) &&
-             (!('primaryHex' in data) || (data.primaryHex is string && data.primaryHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
-             (!('accentHex' in data) || (data.accentHex is string && data.accentHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
-             (!('surfaceHex' in data) || (data.surfaceHex is string && data.surfaceHex.matches('^#[0-9A-Fa-f]{6}$'))) &&
-             (!('openingStyle' in data) || (data.openingStyle is string && data.openingStyle in ['doors', 'envelope', 'curtain', 'arch'])) &&
-             (!('ambientEffect' in data) || (data.ambientEffect is string && data.ambientEffect in ['petals', 'gold_dust', 'starlight', 'none'])) &&
-             (!('fontStyle' in data) || (data.fontStyle is string && data.fontStyle in ['playfair', 'cinzel', 'great_vibes', 'cormorant'])) &&
-             (!('showCountdown' in data) || data.showCountdown is bool) &&
-             (!('showScratchDate' in data) || data.showScratchDate is bool) &&
-             (!('showRsvpSection' in data) || data.showRsvpSection is bool) &&
-             (!('events' in data) || (data.events is list && data.events.size() <= 8)) &&
-             data.watermarkEnabled is bool &&
-             data.deployedAt is timestamp && data.deployedAt <= request.time;
+    // --- Details, schema 2 ---
+
+    function detailKeys() {
+      return ['schema', 'occasion', 'hosts', 'name1', 'name2', 'hostSide', 'age', 'headline', 'family1', 'family2',
+              'blessing', 'welcome', 'story', 'date', 'time', 'tz', 'venueName', 'venueQuery', 'dressCode', 'nearby',
+              'film', 'hashtag', 'contactName', 'contactPhone', 'photos', 'cover', 'language', 'reveal', 'modules', 'events',
+              'extra'];
     }
 
-    function isValidGuestRsvp(data, userId) {
-      return data.userId is string &&
-             data.userId == userId &&
-             data.userId == request.auth.uid &&
-             data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80 &&
-             data.attending is bool &&
-             data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 20 &&
-             data.message is string && data.message.size() <= 400 &&
-             data.createdAt is timestamp && data.createdAt <= request.time;
+    function isDetails(d) {
+      return d.schema == 2
+          && isId(d.occasion)
+          && d.hosts.matches('^(couple|single)$')
+          && d.hostSide.matches('^(both|first|second)$')
+          && d.language.matches('^(en|hi)$')
+          && d.reveal.matches('^(doors|arch|envelope|curtain|lotus|jharokha|diya|scroll)?$')
+          && d.age is int && d.age >= 0 && d.age <= 120
+          && d.name1.matches('(?s)^.{1,60}$')
+          && d.name2.matches('(?s)^.{0,60}$')
+          && d.headline.matches('(?s)^.{0,80}$')
+          && d.family1.matches('(?s)^.{0,120}$')
+          && d.family2.matches('(?s)^.{0,120}$')
+          && d.blessing.matches('(?s)^.{0,220}$')
+          && d.welcome.matches('(?s)^.{0,500}$')
+          && d.story.matches('(?s)^.{0,800}$')
+          && d.date.matches('^([12][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))?$')
+          && d.time.matches('^(([01][0-9]|2[0-3]):[0-5][0-9])?$')
+          && d.tz.matches('^[A-Za-z0-9_+/-]{1,64}$')
+          && d.venueName.matches('(?s)^.{0,140}$')
+          && d.venueQuery.matches('(?s)^.{0,250}$')
+          && d.dressCode.matches('(?s)^.{0,300}$')
+          && d.nearby.matches('(?s)^.{0,300}$')
+          && d.film.matches('^(https://[^\\s]{1,292})?$')
+          && d.hashtag.matches('(?s)^.{0,40}$')
+          && d.contactName.matches('(?s)^.{0,60}$')
+          && d.contactPhone.matches('(?s)^.{0,20}$')
+          && d.photos.join('\u001f').matches('^([A-Za-z0-9_-]{1,128}(\\x1f[A-Za-z0-9_-]{1,128}){0,5})?$')
+          && d.cover.matches('^[A-Za-z0-9_-]{0,128}$')
+          && d.modules.keys().hasOnly(['countdown', 'scratch', 'rsvp', 'gallery', 'story', 'nearby'])
+          && d.modules.values().hasOnly([true, false])
+          && hasEvents(d.events)
+          && isExtra(d.get('extra', {}));
     }
 
-    // --- Collection Rules ---
-
-    // 1. Dynamic Admin-Published Wedding Templates
-    match /templates/{templateId} {
-      allow get: if isSignedIn() && isValidId(templateId);
-      allow list: if isSignedIn();
-
-      allow create: if isAdmin() &&
-                       isValidId(templateId) &&
-                       incoming().keys().hasAll([
-                         'name', 'subtitle', 'culture', 'tier', 'artworkKey',
-                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
-                         'ambientEffect', 'fontStyle', 'createdBy', 'createdAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'name', 'subtitle', 'culture', 'tier', 'artworkKey',
-                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
-                         'ambientEffect', 'fontStyle', 'createdBy', 'createdAt'
-                       ]) &&
-                       isValidDynamicTemplate(incoming());
-
-      allow update: if isAdmin() &&
-                       isValidId(templateId) &&
-                       isValidDynamicTemplate(incoming()) &&
-                       incoming().createdBy == existing().createdBy &&
-                       incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'name', 'subtitle', 'culture', 'tier', 'artworkKey',
-                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
-                         'ambientEffect', 'fontStyle'
-                       ]);
-
-      allow delete: if isAdmin() && isValidId(templateId);
+    // Answers to what a single design asks for (contract section 11.2).
+    function isExtra(extra) {
+      return extra.keys().join('\u001f').matches('^([A-Za-z][A-Za-z0-9_]{0,39}(\\x1f[A-Za-z][A-Za-z0-9_]{0,39}){0,19})?$')
+          && extra.values().join('').size() <= 20000;
     }
 
-    // 2. Deployed Subdomain Sites (<slug>.ovidsi.com)
-    match /published_sites/{slug} {
-      allow get: if isSignedIn() && isValidSlug(slug);
-      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
-
-      // Watermark removal (watermarkEnabled == false) is permitted ONLY when user has server-verified Pro or paid invitation.
-      allow create: if isSignedIn() &&
-                       isValidSlug(slug) &&
-                       incoming().keys().hasAll([
-                         'userId', 'slug', 'liveUrl', 'invitationId', 'templateId',
-                         'templateName', 'brideName', 'groomName', 'weddingDateLabel',
-                         'primaryVenueName', 'watermarkEnabled', 'deployedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'userId', 'slug', 'liveUrl', 'invitationId', 'templateId',
-                         'templateName', 'brideName', 'groomName', 'hostSide',
-                         'familyBlessing', 'weddingDateMillis', 'weddingDateLabel',
-                         'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
-                         'wardrobeGuide', 'nearbyPlaces', 'videoLink',
-                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
-                         'ambientEffect', 'fontStyle', 'showCountdown',
-                         'showScratchDate', 'showRsvpSection', 'events',
-                         'watermarkEnabled', 'deployedAt'
-                       ]) &&
-                       isValidPublishedSite(incoming(), slug) &&
-                       (
-                         incoming().watermarkEnabled == true ||
-                         isUserProAccount(request.auth.uid) ||
-                         (
-                           incoming().invitationId.size() > 0 &&
-                           exists(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)) &&
-                           get(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)).data.paid == true
-                         )
-                       );
-
-      allow update: if isSignedIn() &&
-                       isValidSlug(slug) &&
-                       existing().userId == request.auth.uid &&
-                       isValidPublishedSite(incoming(), slug) &&
-                       incoming().userId == existing().userId &&
-                       incoming().slug == existing().slug &&
-                       (
-                         incoming().watermarkEnabled == true ||
-                         isUserProAccount(request.auth.uid) ||
-                         (
-                           incoming().invitationId.size() > 0 &&
-                           exists(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)) &&
-                           get(/databases/$(database)/documents/users/$(request.auth.uid)/invitations/$(incoming().invitationId)).data.paid == true
-                         )
-                       ) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly([
-                         'invitationId', 'templateId', 'templateName', 'brideName', 'groomName',
-                         'hostSide', 'familyBlessing', 'weddingDateMillis', 'weddingDateLabel',
-                         'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
-                         'wardrobeGuide', 'nearbyPlaces', 'videoLink',
-                         'primaryHex', 'accentHex', 'surfaceHex', 'openingStyle',
-                         'ambientEffect', 'fontStyle', 'showCountdown',
-                         'showScratchDate', 'showRsvpSection', 'events',
-                         'watermarkEnabled', 'deployedAt'
-                       ]);
-
-      allow delete: if isSignedIn() && isValidSlug(slug) && existing().userId == request.auth.uid;
+    // Rules have no loops, so a list is checked place by place.
+    function hasEvents(list) {
+      let size = list.size();
+      return list is list && size <= 12
+          && (size <= 0 || isEvent(list[0]))
+          && (size <= 1 || isEvent(list[1]))
+          && (size <= 2 || isEvent(list[2]))
+          && (size <= 3 || isEvent(list[3]))
+          && (size <= 4 || isEvent(list[4]))
+          && (size <= 5 || isEvent(list[5]))
+          && (size <= 6 || isEvent(list[6]))
+          && (size <= 7 || isEvent(list[7]))
+          && (size <= 8 || isEvent(list[8]))
+          && (size <= 9 || isEvent(list[9]))
+          && (size <= 10 || isEvent(list[10]))
+          && (size <= 11 || isEvent(list[11]));
     }
 
-    // 3. User Account & Server-Managed Companion Entitlements
+    // Joined to save expressions. Six keys are named and the map holds six, so there are no others.
+    function isEvent(e) {
+      return [e.size(), e.date, e.time, e.title, e.venue, e.dress, e.query].join('\u001f').matches(
+          '^6\\x1f([12][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))?\\x1f(([01][0-9]|2[0-3]):[0-5][0-9])?\\x1f[^\\x1f]{1,80}\\x1f[^\\x1f]{0,120}\\x1f[^\\x1f]{0,60}\\x1f[^\\x1f]{0,200}$');
+    }
+
+    // --- Template spec ---
+
+    // The admin panel saves what normalizeTemplate() returns, which has every key of section 6. Numbers are
+    // checked for their type at most, because the engine brings them into range. Naming a missing key is a refusal.
+    // Layers, default events and extra fields are capped together as well, to keep the largest template far from the limit.
+    function isTemplate(t, templateId) {
+      let extraFields = t.get('extraFields', []);
+      return t.keys().hasOnly(['id', 'name', 'subtitle', 'occasions', 'hosts', 'style', 'tier', 'order', 'palette', 'fonts',
+                               'art', 'nameBox', 'card', 'reveal', 'ambient', 'defaults', 'specVersion', 'kind', 'layout',
+                               'needs', 'extraFields', 'hides', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+          && t.id == templateId
+          && t.name.matches('(?s)^.{1,64}$')
+          && t.subtitle.matches('(?s)^.{0,120}$')
+          && t.occasions.size() > 0 && areIds(t.occasions)
+          && t.order is number
+          && [t.hosts, t.tier, t.card, t.status, t.style, t.reveal, t.ambient].join(' ').matches(
+              '^(couple|single) (free|pro) (ivory|night) (draft|live) (temple|palace|nikah|sikh|south|textile|floral|modern|destination|kids|glam|festive) (doors|arch|envelope|curtain|lotus|jharokha|diya|scroll) (petals|marigold|gold_dust|starlight|fireflies|snow|confetti|bubbles|none)$')
+          && t.art.layers.size() + t.defaults.events.size() + extraFields.size() <= 16
+          && isPalette(t.palette)
+          && isFonts(t.fonts)
+          && isArt(t.art)
+          && isNameBox(t.nameBox)
+          && isDefaults(t.defaults)
+          && t.get('specVersion', 1) is int
+          && isLayout(t.get('kind', 'scene'), t.get('layout', {}))
+          && areIds(t.get('needs', []))
+          && t.get('hides', []) is list && t.get('hides', []).size() <= 40
+          && hasExtraFields(extraFields);
+    }
+
+    // The engine cleans the code of a custom layout every time it draws it.
+    function isLayout(kind, layout) {
+      return kind == 'scene' && layout == {}
+          || kind == 'custom'
+          && layout.size() == 2
+          && (layout.html + layout.css).size() <= 120 * 1024;
+    }
+
+    function hasExtraFields(list) {
+      let size = list.size();
+      return list is list && size <= 8
+          && (size <= 0 || isExtraField(list[0]))
+          && (size <= 1 || isExtraField(list[1]))
+          && (size <= 2 || isExtraField(list[2]))
+          && (size <= 3 || isExtraField(list[3]))
+          && (size <= 4 || isExtraField(list[4]))
+          && (size <= 5 || isExtraField(list[5]))
+          && (size <= 6 || isExtraField(list[6]))
+          && (size <= 7 || isExtraField(list[7]));
+    }
+
+    function isExtraField(field) {
+      return [field.key, field.type].join(' ').matches('^[A-Za-z][A-Za-z0-9_]{0,39} (text|longtext|number|date|time|url|choice|toggle)$');
+    }
+
+    function isPalette(p) {
+      return [p.size(), p.ink, p.accent, p.surface, p.wash, p.deep, p.onDeep].join(' ').matches('^6( #[0-9A-Fa-f]{6}){6}$');
+    }
+
+    function isFonts(f) {
+      return [f.size(), f.upper, f.display, f.heading].join(' ').matches('^4 (true|false)( [a-z0-9_]{1,40}){2}$')
+          && f.scale is number;
+    }
+
+    function isArt(art) {
+      return [art.size(), art.tint].join(' ').matches('^3 (#[0-9A-Fa-f]{6})?$')
+          && art.tintOpacity is number
+          && hasLayers(art.layers);
+    }
+
+    function hasLayers(list) {
+      let size = list.size();
+      return list is list && size <= 8
+          && (size <= 0 || isLayer(list[0]))
+          && (size <= 1 || isLayer(list[1]))
+          && (size <= 2 || isLayer(list[2]))
+          && (size <= 3 || isLayer(list[3]))
+          && (size <= 4 || isLayer(list[4]))
+          && (size <= 5 || isLayer(list[5]))
+          && (size <= 6 || isLayer(list[6]))
+          && (size <= 7 || isLayer(list[7]));
+    }
+
+    // A dot is only possible before the extension, so a path can never climb out of art/.
+    function isLayer(layer) {
+      return [layer.size(), layer.anim, layer.src].join(' ').matches(
+          '^3 (none|sway|float|glow|twinkle|drift) (db:[A-Za-z0-9_-]{1,128}|[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,3}[.](webp|png|jpg|jpeg|svg|avif))$');
+    }
+
+    function isNameBox(box) {
+      return box.keys().hasOnly(['x', 'y', 'w', 'h', 'depth', 'tone'])
+          && (box.x + box.y + box.w + box.get('h', 0) + box.get('depth', 0)) is number
+          && box.get('tone', 'dark').matches('^(light|dark)$');
+    }
+
+    function isDefaults(d) {
+      return d.size() == 5
+          && d.blessing.matches('(?s)^.{0,220}$')
+          && d.welcome.matches('(?s)^.{0,500}$')
+          && d.dressCode.matches('(?s)^.{0,300}$')
+          && d.nearby.matches('(?s)^.{0,300}$')
+          && hasDefaultEvents(d.events);
+    }
+
+    function hasDefaultEvents(list) {
+      let size = list.size();
+      return list is list && size <= 12
+          && (size <= 0 || isDefaultEvent(list[0]))
+          && (size <= 1 || isDefaultEvent(list[1]))
+          && (size <= 2 || isDefaultEvent(list[2]))
+          && (size <= 3 || isDefaultEvent(list[3]))
+          && (size <= 4 || isDefaultEvent(list[4]))
+          && (size <= 5 || isDefaultEvent(list[5]))
+          && (size <= 6 || isDefaultEvent(list[6]))
+          && (size <= 7 || isDefaultEvent(list[7]))
+          && (size <= 8 || isDefaultEvent(list[8]))
+          && (size <= 9 || isDefaultEvent(list[9]))
+          && (size <= 10 || isDefaultEvent(list[10]))
+          && (size <= 11 || isDefaultEvent(list[11]));
+    }
+
+    function isDefaultEvent(e) {
+      return [e.size(), e.dayOffset, e.time, e.title, e.venue, e.dress].join('\u001f').matches(
+          '^5\\x1f-?([12]?[0-9]|30)\\x1f(([01][0-9]|2[0-3]):[0-5][0-9])?\\x1f[^\\x1f]{1,80}\\x1f[^\\x1f]{0,120}\\x1f[^\\x1f]{0,60}$');
+    }
+
+    // --- Categories added in the admin panel (contract section 11.1) ---
+
+    // Wording inside form, copy and sample belongs to web/engine/schema/category.schema.json, which the panel checks.
+    function isCategory(c, categoryId) {
+      return c.keys().hasOnly(['id', 'group', 'label', 'icon', 'hosts', 'order', 'uses', 'form', 'copy', 'sections',
+                               'eventSuggestions', 'sample', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+          && c.id == categoryId && isId(c.id)
+          && isId(c.group)
+          && c.label.keys().hasOnly(['en', 'hi'])
+          && c.label.en.matches('(?s)^.{1,60}$')
+          && c.label.hi.matches('(?s)^.{1,60}$')
+          && c.icon.matches('^[a-z0-9-]{1,40}$')
+          && c.hosts.size() > 0 && c.hosts.hasOnly(['couple', 'single'])
+          && c.order is number
+          && areIds(c.get('uses', []))
+          && c.form.size() <= 20
+          && areIds(c.form.required)
+          && areIds(c.form.optional)
+          && c.copy.keys().hasOnly(['en', 'hi'])
+          && areIds(c.sections)
+          && c.eventSuggestions is list && c.eventSuggestions.size() <= 20
+          && c.sample is map
+          && c.status.matches('^(draft|live)$');
+    }
+
+    // --- Accounts ---
+
     match /users/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow list: if false;
+      function isAccount(u) {
+        return writesOnly(['userId', 'displayName', 'email', 'proActive', 'unlockedTemplateIds',
+                           'emailUpdates', 'emailUpdatesAt', 'createdAt', 'updatedAt'])
+            && u.userId == userId
+            && u.displayName.matches('(?s)^.{0,80}$')
+            && u.email.matches('^[^\\s]{0,160}$')
+            && (leaves(['email']) || u.email == '' || u.email == request.auth.token.email)
+            && u.get('emailUpdates', false) is bool
+            && (leaves(['emailUpdates', 'emailUpdatesAt']) || isEmailChoice(u))
+            && u.updatedAt == request.time;
+      }
 
-      allow create: if isOwner(userId) &&
-                       isValidId(userId) &&
-                       incoming().keys().hasAll([
-                         'userId', 'displayName', 'email', 'proActive',
-                         'unlockedTemplateIds', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'userId', 'displayName', 'email', 'proActive',
-                         'unlockedTemplateIds', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().proActive == false &&
-                       incoming().unlockedTemplateIds.size() == 0 &&
-                       isValidUserAccount(incoming(), userId);
+      // Agreeing to email is recorded with the server's clock.
+      function isEmailChoice(u) {
+        return u.get('emailUpdates', false) == false && u.get('emailUpdatesAt', null) == null
+            || u.emailUpdatesAt == request.time;
+      }
 
-      allow update: if isOwner(userId) &&
-                       isValidId(userId) &&
-                       isValidUserAccount(incoming(), userId) &&
-                       incoming().userId == existing().userId &&
-                       incoming().createdAt == existing().createdAt &&
-                       incoming().proActive == existing().proActive &&
-                       incoming().unlockedTemplateIds == existing().unlockedTemplateIds &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow get: if isOwner(userId);
 
-      allow delete: if false;
+      allow create: if isOwner(userId)
+                    && incoming().get('proActive', false) == false
+                    && incoming().get('unlockedTemplateIds', []) == []
+                    && incoming().createdAt == request.time
+                    && isAccount(incoming());
 
-      // 4. User-Scoped Wedding Invitation Projects
+      allow update: if isOwner(userId)
+                    && leaves(['proActive', 'unlockedTemplateIds', 'createdAt'])
+                    && isAccount(incoming());
+
+      // No client delete: it would wipe what the server unlocked. POST /v1/account/delete does it.
+
+      match /profile/{occasion} {
+        allow read, delete: if isOwner(userId);
+
+        allow create, update: if isOwner(userId)
+                              && incoming().keys().hasOnly(detailKeys().concat(['updatedAt']))
+                              && incoming().occasion == occasion
+                              && incoming().updatedAt == request.time
+                              && isDetails(incoming());
+      }
+
       match /invitations/{invitationId} {
-        allow get: if isOwner(userId) && isValidId(userId) && isValidId(invitationId);
-        allow list: if isOwner(userId);
+        function isInvitation(d) {
+          return writesOnly(detailKeys().concat(['userId', 'templateId', 'slug', 'paid', 'paidSource', 'createdAt', 'updatedAt']))
+              && d.userId == userId
+              && d.templateId.matches('^[A-Za-z0-9_-]{1,64}$')
+              && d.slug.matches('^[a-z0-9-]{0,48}$')
+              && d.updatedAt == request.time
+              && isDetails(d);
+        }
 
-        allow create: if isOwner(userId) &&
-                         isValidId(userId) &&
-                         isValidId(invitationId) &&
-                         incoming().keys().hasAll([
-                           'userId', 'templateId', 'templateTier', 'paid',
-                           'brideName', 'groomName', 'familyBlessing',
-                           'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
-                           'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
-                           'showCountdown', 'showScratchDate', 'showRsvpSection',
-                           'events', 'createdAt', 'updatedAt'
-                         ]) &&
-                         incoming().keys().hasOnly([
-                           'userId', 'templateId', 'templateTier', 'paid',
-                           'slug', 'hostSide',
-                           'brideName', 'groomName', 'familyBlessing',
-                           'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
-                           'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
-                           'wardrobeGuide', 'nearbyPlaces', 'videoLink',
-                           'coverPhotoUri', 'showCountdown', 'showScratchDate',
-                           'showRsvpSection', 'events', 'createdAt', 'updatedAt'
-                         ]) &&
-                         incoming().paid == false &&
-                         isValidWeddingInvitation(incoming(), userId);
+        allow read, delete: if isOwner(userId);
 
-        allow update: if isOwner(userId) &&
-                         isValidId(userId) &&
-                         isValidId(invitationId) &&
-                         isValidWeddingInvitation(incoming(), userId) &&
-                         incoming().userId == existing().userId &&
-                         incoming().createdAt == existing().createdAt &&
-                         incoming().paid == existing().paid &&
-                         incoming().diff(existing()).affectedKeys().hasOnly([
-                           'templateId', 'templateTier', 'slug', 'hostSide',
-                           'brideName', 'groomName', 'familyBlessing',
-                           'weddingDateMillis', 'weddingDateLabel', 'openingStyle',
-                           'primaryVenueName', 'primaryVenueMapQuery', 'welcomeMessage',
-                           'wardrobeGuide', 'nearbyPlaces', 'videoLink',
-                           'coverPhotoUri', 'showCountdown', 'showScratchDate',
-                           'showRsvpSection', 'events', 'updatedAt'
-                         ]);
+        allow create: if isOwner(userId)
+                      && invitationId.matches('^[A-Za-z0-9_-]{1,128}$')
+                      && incoming().get('paid', false) == false
+                      && incoming().get('paidSource', '') == ''
+                      && incoming().createdAt == request.time
+                      && isInvitation(incoming());
 
-        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(invitationId);
+        allow update: if isOwner(userId)
+                      && leaves(['paid', 'paidSource', 'createdAt'])
+                      && isInvitation(incoming());
 
-        // 5. Guest RSVPs & Wishes Subcollection
         match /rsvps/{rsvpId} {
-          allow get: if isOwner(userId) && isValidId(userId) && isValidId(invitationId) && isValidId(rsvpId);
-          allow list: if isOwner(userId);
-
-          allow create: if isOwner(userId) &&
-                           isValidId(userId) &&
-                           isValidId(invitationId) &&
-                           isValidId(rsvpId) &&
-                           incoming().keys().hasAll([
-                             'userId', 'guestName', 'attending', 'guestCount', 'message', 'createdAt'
-                           ]) &&
-                           incoming().keys().hasOnly([
-                             'userId', 'guestName', 'attending', 'guestCount', 'message', 'createdAt'
-                           ]) &&
-                           isValidGuestRsvp(incoming(), userId) &&
-                           exists(/databases/$(database)/documents/users/$(userId)/invitations/$(invitationId));
-
-          allow update: if false;
-          allow delete: if isOwner(userId) && isValidId(userId) && isValidId(invitationId) && isValidId(rsvpId);
+          allow read, delete: if isOwner(userId);
         }
       }
+    }
+
+    // --- Written by the server, read by the owner ---
+
+    match /published_sites/{slug} {
+      allow read: if isOwner(resource.data.userId);
+    }
+
+    match /deploy_intents/{intentId} {
+      allow read: if isOwner(resource.data.userId);
+    }
+
+    // --- Managed in the admin panel ---
+
+    match /templates/{templateId} {
+      // Templates of the old app have no status and count as live when opened by id.
+      allow get: if isSignedIn() && resource.data.get('status', 'live') == 'live' || isAdmin();
+      allow list: if isSignedIn() && resource.data.status == 'live' || isAdmin();
+
+      allow create: if isAdmin()
+                    && templateId.matches('^[a-z0-9]+(_[a-z0-9]+)*$') && templateId.size() <= 64
+                    && incoming().createdBy == request.auth.uid
+                    && incoming().createdAt == request.time
+                    && incoming().updatedAt == request.time
+                    && isTemplate(incoming(), templateId);
+
+      allow update: if isAdmin()
+                    && leaves(['createdBy', 'createdAt'])
+                    && incoming().updatedAt == request.time
+                    && isTemplate(incoming(), templateId);
+
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isSignedIn() && resource.data.status == 'live' || isAdmin();
+      allow create, update: if isAdmin() && isCategory(incoming(), categoryId);
+      allow delete: if isAdmin();
+    }
+
+    // Never edited: GET /v1/assets/:id is cached for a long time, so a new picture gets a new id.
+    match /template_assets/{assetId} {
+      allow read, delete: if isAdmin();
+
+      allow create: if isAdmin()
+                    && assetId.matches('^[A-Za-z0-9_-]{1,128}$')
+                    && incoming().keys().hasOnly(['mime', 'bytes', 'width', 'height', 'createdBy', 'createdAt'])
+                    && incoming().mime.matches('^image/(webp|png|jpeg)$')
+                    && incoming().bytes is bytes && incoming().bytes.size() > 0 && incoming().bytes.size() <= 900 * 1024
+                    && incoming().width is int && incoming().width >= 1 && incoming().width <= 8192
+                    && incoming().height is int && incoming().height >= 1 && incoming().height <= 8192
+                    && incoming().createdBy == request.auth.uid
+                    && incoming().createdAt == request.time;
+    }
+
+    match /config/app {
+      allow get: if isSignedIn();
+
+      allow create, update: if isAdmin()
+                            && incoming().keys().hasOnly(['glassAndroid', 'softWebViewHardware'])
+                            && incoming().get('glassAndroid', 'balanced').matches('^(balanced|full)$')
+                            && incoming().get('softWebViewHardware', []) is list
+                            && incoming().get('softWebViewHardware', []).size() <= 200
+                            && incoming().get('softWebViewHardware', []).join('').size() <= 8000;
+
+      allow delete: if isAdmin();
     }
   }
 }

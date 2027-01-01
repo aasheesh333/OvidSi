@@ -1,0 +1,18 @@
+{
+  "name": "ovidsi-rules-tests",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "emulators": "firebase --config ../../firebase.json --project demo-ovidsi emulators:start --only firestore,auth",
+    "test": "firebase --config ../../firebase.json --project demo-ovidsi emulators:exec --only firestore \"npm run test:cases\"",
+    "measure": "MEASURE=1 firebase --config ../../firebase.json --project demo-ovidsi emulators:exec --only firestore \"node --test --test-force-exit cases/budget.test.js\"",
+    "test:cases": "node --test --test-force-exit --test-concurrency=1 cases/*.test.js"
+  },
+  "devDependencies": {
+    "firebase": "12.19.0",
+    "firebase-tools": "15.40.0"
+  }
+}

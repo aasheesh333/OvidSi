@@ -2,128 +2,420 @@
   "entities": {
     "UserAccount": {
       "title": "UserAccount",
-      "description": "Authenticated OvidSi user account and server-managed Pro entitlement state synced from external Razorpay web purchases.",
+      "description": "An account. proActive and unlockedTemplateIds are written by the server only.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "displayName": { "type": "string" },
-        "email": { "type": "string" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
         "proActive": { "type": "boolean" },
-        "unlockedTemplateIds": { "type": "array" },
+        "unlockedTemplateIds": { "type": "array", "items": {"type": "string"} },
+        "emailUpdates": { "type": "boolean" },
+        "emailUpdatesAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "displayName", "email", "proActive", "unlockedTemplateIds", "createdAt", "updatedAt"]
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
     },
-    "DynamicTemplate": {
-      "title": "DynamicTemplate",
-      "description": "Admin-published dynamic wedding invitation template that automatically pre-fills with every user's wedding profile.",
+    "Details": {
+      "title": "Details",
+      "description": "Details of a celebration, schema 2. The same map is used in a profile, an invitation and a published site.",
       "type": "object",
       "properties": {
-        "name": { "type": "string" },
-        "subtitle": { "type": "string" },
-        "culture": { "type": "string", "enum": ["SACRED_TEMPLE", "ROYAL_INDIAN", "NIKAH_WALIMA", "CLASSIC_FLORAL", "DESTINATION"] },
-        "tier": { "type": "string", "enum": ["free", "pro"] },
-        "artworkKey": { "type": "string", "enum": ["royal_indian", "nikah_heritage", "ivory_floral", "destination_sunset"] },
-        "primaryHex": { "type": "string" },
-        "accentHex": { "type": "string" },
-        "surfaceHex": { "type": "string" },
-        "openingStyle": { "type": "string", "enum": ["doors", "envelope", "curtain", "arch"] },
-        "ambientEffect": { "type": "string", "enum": ["petals", "gold_dust", "starlight", "none"] },
-        "fontStyle": { "type": "string", "enum": ["playfair", "cinzel", "great_vibes", "cormorant"] },
-        "createdBy": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "schema": { "type": "integer", "enum": [2] },
+        "occasion": { "type": "string", "maxLength": 40, "description": "Id of a category, for example wedding." },
+        "hosts": { "type": "string", "enum": ["couple", "single"] },
+        "name1": { "type": "string", "maxLength": 60, "minLength": 1 },
+        "name2": { "type": "string", "maxLength": 60 },
+        "hostSide": { "type": "string", "enum": ["both", "first", "second"] },
+        "age": { "type": "integer", "minimum": 0, "maximum": 120 },
+        "headline": { "type": "string", "maxLength": 80 },
+        "family1": { "type": "string", "maxLength": 120 },
+        "family2": { "type": "string", "maxLength": 120 },
+        "blessing": { "type": "string", "maxLength": 220 },
+        "welcome": { "type": "string", "maxLength": 500 },
+        "story": { "type": "string", "maxLength": 800 },
+        "date": { "type": "string", "maxLength": 10 },
+        "time": { "type": "string", "maxLength": 5 },
+        "tz": { "type": "string", "maxLength": 64 },
+        "venueName": { "type": "string", "maxLength": 140 },
+        "venueQuery": { "type": "string", "maxLength": 250 },
+        "dressCode": { "type": "string", "maxLength": 300 },
+        "nearby": { "type": "string", "maxLength": 300 },
+        "film": { "type": "string", "maxLength": 300 },
+        "hashtag": { "type": "string", "maxLength": 40 },
+        "contactName": { "type": "string", "maxLength": 60 },
+        "contactPhone": { "type": "string", "maxLength": 20 },
+        "photos": { "type": "array", "items": {"type": "string", "maxLength": 128}, "maxItems": 6 },
+        "cover": { "type": "string", "maxLength": 128 },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "reveal": {
+          "type": "string",
+          "enum": ["doors", "arch", "envelope", "curtain", "lotus", "jharokha", "diya", "scroll", ""]
+        },
+        "modules": {
+          "type": "object",
+          "properties": {
+            "countdown": { "type": "boolean" },
+            "scratch": { "type": "boolean" },
+            "rsvp": { "type": "boolean" },
+            "gallery": { "type": "boolean" },
+            "story": { "type": "boolean" },
+            "nearby": { "type": "boolean" }
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string", "maxLength": 80, "minLength": 1 },
+              "date": { "type": "string", "maxLength": 10 },
+              "time": { "type": "string", "maxLength": 5 },
+              "venue": { "type": "string", "maxLength": 120 },
+              "dress": { "type": "string", "maxLength": 60 },
+              "query": { "type": "string", "maxLength": 200 }
+            },
+            "required": ["title", "date", "time", "venue", "dress", "query"]
+          },
+          "maxItems": 12
+        },
+        "extra": {
+          "type": "object",
+          "description": "Answers to what a single design asks for: at most 20 strings, numbers or booleans."
+        }
       },
-      "required": ["name", "subtitle", "culture", "tier", "artworkKey", "primaryHex", "accentHex", "surfaceHex", "openingStyle", "ambientEffect", "fontStyle", "createdBy", "createdAt"]
+      "required": ["schema", "occasion", "hosts", "name1", "name2", "hostSide", "age", "headline", "family1", "family2", "blessing", "welcome", "story", "date", "time", "tz", "venueName", "venueQuery", "dressCode", "nearby", "film", "hashtag", "contactName", "contactPhone", "photos", "cover", "language", "reveal", "modules", "events"]
     },
-    "WeddingInvitation": {
-      "title": "WeddingInvitation",
-      "description": "A customizable OvidSi interactive wedding invitation page project owned by a signed-in user.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "templateId": { "type": "string" },
-        "templateTier": { "type": "string", "enum": ["free", "pro"] },
-        "paid": { "type": "boolean" },
-        "slug": { "type": "string" },
-        "hostSide": { "type": "string", "enum": ["both", "bride", "groom"] },
-        "brideName": { "type": "string" },
-        "groomName": { "type": "string" },
-        "familyBlessing": { "type": "string" },
-        "weddingDateMillis": { "type": "integer" },
-        "weddingDateLabel": { "type": "string" },
-        "openingStyle": { "type": "string", "enum": ["doors", "envelope", "curtain", "arch"] },
-        "primaryVenueName": { "type": "string" },
-        "primaryVenueMapQuery": { "type": "string" },
-        "welcomeMessage": { "type": "string" },
-        "wardrobeGuide": { "type": "string" },
-        "nearbyPlaces": { "type": "string" },
-        "videoLink": { "type": "string" },
-        "coverPhotoUri": { "type": "string" },
-        "showCountdown": { "type": "boolean" },
-        "showScratchDate": { "type": "boolean" },
-        "showRsvpSection": { "type": "boolean" },
-        "events": { "type": "array" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "templateId", "templateTier", "paid", "brideName", "groomName", "familyBlessing", "weddingDateMillis", "weddingDateLabel", "openingStyle", "primaryVenueName", "primaryVenueMapQuery", "welcomeMessage", "showCountdown", "showScratchDate", "showRsvpSection", "events", "createdAt", "updatedAt"]
+    "Profile": {
+      "title": "Profile",
+      "description": "The details a person fills in once per occasion.",
+      "allOf": [{"$ref": "#/entities/Details"}, {"type": "object", "properties": {"updatedAt": {"type": "string", "format": "date-time"}}, "required": ["updatedAt"]}]
     },
-    "PublishedSite": {
-      "title": "PublishedSite",
-      "description": "Live subdomain deployment record mapping <slug>.ovidsi.com to the user's chosen template and wedding payload.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "slug": { "type": "string" },
-        "liveUrl": { "type": "string" },
-        "invitationId": { "type": "string" },
-        "templateId": { "type": "string" },
-        "templateName": { "type": "string" },
-        "brideName": { "type": "string" },
-        "groomName": { "type": "string" },
-        "weddingDateLabel": { "type": "string" },
-        "primaryVenueName": { "type": "string" },
-        "watermarkEnabled": { "type": "boolean" },
-        "deployedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["userId", "slug", "liveUrl", "invitationId", "templateId", "templateName", "brideName", "groomName", "weddingDateLabel", "primaryVenueName", "watermarkEnabled", "deployedAt"]
+    "Invitation": {
+      "title": "Invitation",
+      "description": "An invitation being prepared. paid and paidSource are written by the server only.",
+      "allOf": [{"$ref": "#/entities/Details"}, {"type": "object", "properties": {"userId": {"type": "string"}, "templateId": {"type": "string", "maxLength": 64}, "slug": {"type": "string", "maxLength": 48}, "paid": {"type": "boolean"}, "paidSource": {"type": "string", "enum": ["", "razorpay", "admin", "apple"]}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}}, "required": ["userId", "templateId", "slug", "createdAt", "updatedAt"]}]
     },
     "GuestRsvp": {
       "title": "GuestRsvp",
-      "description": "Guest RSVP entry and wedding blessing attached to a user's OvidSi invitation project.",
+      "description": "A guest's reply. Created by the server; the owner reads and deletes it.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "guestName": { "type": "string" },
+        "guestName": { "type": "string", "maxLength": 80 },
         "attending": { "type": "boolean" },
         "guestCount": { "type": "integer" },
-        "message": { "type": "string" },
+        "message": { "type": "string", "maxLength": 400 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "guestName", "attending", "guestCount", "message", "createdAt"]
+    },
+    "PublishedSite": {
+      "title": "PublishedSite",
+      "description": "A page on <slug>.ovidsi.com. Written by the server only; the owner reads it.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "slug": { "type": "string", "maxLength": 48 },
+        "liveUrl": { "type": "string" },
+        "invitationId": { "type": "string" },
+        "templateId": { "type": "string", "maxLength": 64 },
+        "template": { "description": "Snapshot of the spec when the template came from Firestore.", "type": "object" },
+        "watermark": { "type": "boolean" },
+        "status": { "type": "string" },
+        "details": { "$ref": "#/entities/Details" },
+        "deployedAt": { "type": "string", "format": "date-time" },
+        "views": { "type": "integer" }
+      },
+      "required": ["userId", "slug", "liveUrl", "invitationId", "templateId", "watermark", "status", "details", "deployedAt", "views"]
+    },
+    "Template": {
+      "title": "Template",
+      "description": "A template made in the admin panel: the template spec and its state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 64, "minLength": 1 },
+        "subtitle": { "type": "string", "maxLength": 120 },
+        "occasions": { "type": "array", "items": {"type": "string", "maxLength": 40}, "maxItems": 40 },
+        "hosts": { "type": "string", "enum": ["couple", "single"] },
+        "style": {
+          "type": "string",
+          "enum": ["temple", "palace", "nikah", "sikh", "south", "textile", "floral", "modern", "destination", "kids", "glam", "festive"]
+        },
+        "tier": { "type": "string", "enum": ["free", "pro"] },
+        "order": { "type": "number" },
+        "palette": {
+          "type": "object",
+          "properties": {
+            "ink": { "type": "string", "maxLength": 7 },
+            "accent": { "type": "string", "maxLength": 7 },
+            "surface": { "type": "string", "maxLength": 7 },
+            "wash": { "type": "string", "maxLength": 7 },
+            "deep": { "type": "string", "maxLength": 7 },
+            "onDeep": { "type": "string", "maxLength": 7 }
+          }
+        },
+        "fonts": {
+          "type": "object",
+          "properties": {
+            "display": { "type": "string", "maxLength": 40 },
+            "heading": { "type": "string", "maxLength": 40 },
+            "upper": { "type": "boolean" },
+            "scale": { "type": "number" }
+          }
+        },
+        "art": {
+          "type": "object",
+          "properties": {
+            "layers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "src": { "type": "string" },
+                  "depth": { "type": "number" },
+                  "anim": { "type": "string", "enum": ["none", "sway", "float", "glow", "twinkle", "drift"] }
+                }
+              },
+              "maxItems": 8
+            },
+            "tint": { "type": "string", "maxLength": 7 },
+            "tintOpacity": { "type": "number" }
+          }
+        },
+        "nameBox": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "w": { "type": "number" },
+            "h": { "type": "number" },
+            "depth": { "type": "number" },
+            "tone": { "type": "string", "enum": ["light", "dark"] }
+          }
+        },
+        "card": { "type": "string", "enum": ["ivory", "night"] },
+        "reveal": { "type": "string", "enum": ["doors", "arch", "envelope", "curtain", "lotus", "jharokha", "diya", "scroll"] },
+        "ambient": {
+          "type": "string",
+          "enum": ["petals", "marigold", "gold_dust", "starlight", "fireflies", "snow", "confetti", "bubbles", "none"]
+        },
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "blessing": { "type": "string", "maxLength": 220 },
+            "welcome": { "type": "string", "maxLength": 500 },
+            "dressCode": { "type": "string", "maxLength": 300 },
+            "nearby": { "type": "string", "maxLength": 300 },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": { "type": "string", "maxLength": 80, "minLength": 1 },
+                  "dayOffset": { "type": "integer", "minimum": -30, "maximum": 30 },
+                  "time": { "type": "string", "maxLength": 5 },
+                  "venue": { "type": "string", "maxLength": 120 },
+                  "dress": { "type": "string", "maxLength": 60 }
+                }
+              },
+              "maxItems": 12
+            }
+          }
+        },
+        "specVersion": { "type": "integer" },
+        "kind": { "type": "string", "enum": ["scene", "custom"] },
+        "layout": {
+          "type": "object",
+          "description": "Custom templates only, at most 60 KB each.",
+          "properties": { "html": {"type": "string"}, "css": {"type": "string"} }
+        },
+        "needs": { "type": "array", "items": {"type": "string", "maxLength": 40} },
+        "extraFields": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "maxLength": 40 },
+              "type": { "type": "string", "enum": ["text", "longtext", "number", "date", "time", "url", "choice", "toggle"] },
+              "label": { "type": "object" },
+              "hint": {},
+              "max": { "type": "integer" },
+              "required": { "type": "boolean" },
+              "options": { "type": "array" }
+            }
+          }
+        },
+        "hides": {
+          "type": "array",
+          "items": { "type": "object", "properties": {"field": {"type": "string"}, "why": {"type": "string"}} }
+        },
+        "status": { "type": "string", "enum": ["draft", "live"] },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "subtitle", "occasions", "hosts", "style", "tier", "order", "palette", "fonts", "art", "nameBox", "card", "reveal", "ambient", "defaults", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A kind of celebration added in the admin panel, in the shape of web/engine/schema/categories.json.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 40 },
+        "group": { "type": "string", "maxLength": 40 },
+        "label": {
+          "type": "object",
+          "properties": { "en": {"type": "string", "maxLength": 60}, "hi": {"type": "string", "maxLength": 60} }
+        },
+        "icon": { "type": "string", "maxLength": 40 },
+        "hosts": { "type": "array", "items": {"type": "string", "enum": ["couple", "single"]} },
+        "order": { "type": "number" },
+        "uses": { "type": "array", "items": {"type": "string", "maxLength": 40} },
+        "form": {
+          "type": "object",
+          "description": "Described in web/engine/schema/category.schema.json.",
+          "properties": {
+            "required": { "type": "array", "items": {"type": "string", "maxLength": 40} },
+            "optional": { "type": "array", "items": {"type": "string", "maxLength": 40} }
+          }
+        },
+        "copy": { "type": "object", "properties": {"en": {"type": "object"}, "hi": {"type": "object"}} },
+        "sections": { "type": "array", "items": {"type": "string", "maxLength": 40} },
+        "eventSuggestions": { "type": "array", "maxItems": 20 },
+        "sample": { "type": "object" },
+        "status": { "type": "string", "enum": ["draft", "live"] }
+      },
+      "required": ["id", "group", "label", "icon", "hosts", "order", "form", "copy", "sections", "eventSuggestions", "sample", "status"]
+    },
+    "TemplateAsset": {
+      "title": "TemplateAsset",
+      "description": "A picture uploaded in the admin panel. Never edited.",
+      "type": "object",
+      "properties": {
+        "mime": { "type": "string", "enum": ["image/webp", "image/png", "image/jpeg"] },
+        "bytes": { "description": "At most 900 KB.", "type": "string", "format": "binary" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mime", "bytes", "width", "height", "createdBy", "createdAt"]
+    },
+    "SitePhoto": {
+      "title": "SitePhoto",
+      "description": "A photo on a page. Server only.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mime": { "type": "string" },
+        "bytes": { "type": "string", "format": "binary" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mime", "bytes", "createdAt"]
+    },
+    "DeployIntent": {
+      "title": "DeployIntent",
+      "description": "One attempt to publish. Written by the server only; the owner reads it.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "invitationId": { "type": "string" },
+        "needsAd": { "type": "boolean" },
+        "rewarded": { "type": "boolean" },
+        "transactionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "invitationId", "needsAd", "rewarded", "transactionId", "createdAt", "expiresAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A payment on the website. Server only.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "invitationId": { "type": "string" },
+        "amount": { "type": "integer", "description": "In paise." },
+        "currency": { "type": "string", "maxLength": 3 },
+        "status": { "type": "string" },
+        "paymentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "invitationId", "amount", "currency", "status", "paymentId", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Switches that change the app without an update.",
+      "type": "object",
+      "properties": {
+        "glassAndroid": { "type": "string", "enum": ["balanced", "full"] },
+        "softWebViewHardware": { "type": "array", "items": {"type": "string"}, "maxItems": 200 }
+      },
+      "required": []
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserAccount" },
-      "description": "Per-user OvidSi companion account document storing profile info and server-managed Pro entitlements."
+      "description": "Read and edited by its owner."
     },
-    "/templates/{templateId}": {
-      "schema": { "$ref": "#/entities/DynamicTemplate" },
-      "description": "Dynamic wedding templates published from the OvidSi Admin Studio."
-    },
-    "/published_sites/{slug}": {
-      "schema": { "$ref": "#/entities/PublishedSite" },
-      "description": "Deployed <slug>.ovidsi.com live invitation subdomain records."
+    "/users/{userId}/profile/{occasion}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "One document per occasion."
     },
     "/users/{userId}/invitations/{invitationId}": {
-      "schema": { "$ref": "#/entities/WeddingInvitation" },
-      "description": "Wedding invitation page projects belonging exclusively to the authenticated user."
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Belongs to its owner only."
     },
     "/users/{userId}/invitations/{invitationId}/rsvps/{rsvpId}": {
       "schema": { "$ref": "#/entities/GuestRsvp" },
-      "description": "Guest RSVPs and wishes associated with a specific wedding invitation project."
+      "description": "Replies of guests."
+    },
+    "/published_sites/{slug}": {
+      "schema": { "$ref": "#/entities/PublishedSite" },
+      "description": "Live pages."
+    },
+    "/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/Template" },
+      "description": "Managed by admins. Signed-in people read the live ones."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Managed by admins. Signed-in people read the live ones."
+    },
+    "/template_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/TemplateAsset" },
+      "description": "Managed by admins."
+    },
+    "/site_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/SitePhoto" },
+      "description": "Served by the Worker."
+    },
+    "/deploy_intents/{intentId}": {
+      "schema": { "$ref": "#/entities/DeployIntent" },
+      "description": "Followed by the app while an ad is playing."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Razorpay orders."
+    },
+    "/ad_rewards/{transactionId}": {
+      "description": "One document per AdMob transaction. Server only."
+    },
+    "/slug_tombstones/{slug}": {
+      "description": "Addresses that are never given out again. Server only."
+    },
+    "/config/app": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Written by admins, read by anyone signed in."
+    },
+    "/admins/{userId}": {
+      "description": "An empty document marks an admin. Added in the console."
     }
   }
 }
