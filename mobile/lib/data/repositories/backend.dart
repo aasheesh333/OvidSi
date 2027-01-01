@@ -4,6 +4,7 @@ import '../models/app_config.dart';
 import '../models/catalog.dart';
 import '../models/template.dart';
 import 'auth_repository.dart';
+import 'phone_store.dart';
 import 'user_backend.dart';
 
 /// Where all data comes from: Firebase and the Worker, or memory (demo).
@@ -13,18 +14,20 @@ abstract interface class Backend {
   ConfigRepository get config;
   AdsService get ads;
   PhotoPicker get photoPicker;
+  PhoneStore get phone;
   UserBackend forUser(AuthUser user);
 }
 
 abstract interface class TemplateRepository {
-  /// The bundled designs at once, then again with the live ones merged in.
-  /// Live designs need a signed-in person; without one, or offline, the bundled
-  /// designs stay.
-  Stream<Catalog> watch({required bool signedIn});
+  /// What this phone has at once, then what was added in the admin panel since,
+  /// in one cached answer. Ends there. Offline the first stays.
+  Stream<Catalog> watch();
 
-  /// A design that is not in the catalogue, made with the old admin screen. An
-  /// old invitation may still use one. null when there is none.
-  Future<TemplateSpec?> findOld(String id);
+  /// One design in full, for one read. The catalogue leaves out the page of a
+  /// design that brings its own, and designs taken out of the gallery, which an
+  /// old invitation may still use. null when there is none. Throws an
+  /// AppFailure when the server cannot be asked.
+  Future<TemplateSpec?> find(String id);
 
   /// A picture uploaded in the admin panel.
   Uri assetUrl(String assetId);

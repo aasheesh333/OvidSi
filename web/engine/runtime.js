@@ -98,7 +98,7 @@ export const RUNTIME_JS = String.raw`
   let queued = false, answered = false;
   function onFrame() {
     queued = false;
-    const y = win.scrollY, height = hero.offsetHeight, near = y < height;
+    const y = win.scrollY, height = hero ? hero.offsetHeight : win.innerHeight, near = y < height;
     root.classList.toggle('is-away', !near);
     if (near && !calm.matches) lags.forEach((pair) => { pair[0].style.transform = 'translate3d(0,' + (y * pair[1]).toFixed(1) + 'px,0)'; });
     if (float) {
@@ -286,8 +286,8 @@ export const RUNTIME_JS = String.raw`
 
   // Photos
   const shots = all('#ov-shots .ov-shot');
-  all('.ov-shot img,.ov-portrait img').forEach((img) => {
-    const drop = () => (img.closest('.ov-shot') || img.closest('.ov-portrait')).remove();
+  all('.ov-shot img,.ov-portrait img,ov-photo img').forEach((img) => {
+    const drop = () => img.closest('.ov-shot,.ov-portrait,ov-photo').remove();
     if (img.complete && img.currentSrc && !img.naturalWidth) drop();
     else img.addEventListener('error', drop);
   });

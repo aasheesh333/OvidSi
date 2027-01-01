@@ -34,6 +34,11 @@ class ApiClient {
   final IdTokenSource _idToken;
   final AppCheckSource? _appCheckToken;
 
+  /// Designs added in the admin panel. The same answer for everybody, so nobody
+  /// has to be signed in.
+  Future<Map<String, Object?>> catalog() async =>
+      (await _send('GET', '/v1/catalog', asPerson: false)).body;
+
   Future<SlugStatus> checkSlug(String slug, {String? invitationId}) async {
     final answer = await _send(
       'GET',
@@ -112,8 +117,21 @@ class ApiClient {
   Future<void> deletePhoto(String id) async =>
       _send('DELETE', '/v1/photos/${Uri.encodeComponent(id)}');
 
-  Future<void> deleteAccount() async =>
-      _send('POST', '/v1/account/delete', limit: slowTimeout);
+  /// A large account goes in steps: the server answers "not finished" until
+  /// nothing is left, and the same request takes the next step.
+  Future<void> deleteAccount() async {
+    const notFinished = 'not_finished';
+    for (var step = 0; step < 40; step++) {
+      final answer = await _send(
+        'POST',
+        '/v1/account/delete',
+        limit: slowTimeout,
+        accept: notFinished,
+      );
+      if (answer.code != notFinished) return;
+    }
+    throw AppFailure.busy;
+  }
 
   /// Anyone who knows the id may open it.
   Uri photoUrl(String id) => _url('/v1/photos/${Uri.encodeComponent(id)}');
@@ -133,15 +151,19 @@ class ApiClient {
     Map<String, Object>? json,
     Uint8List? bytes,
     Duration? limit,
+    bool asPerson = true,
+    String? accept,
   }) async {
     Future<_Answer> attempt({bool refresh = false}) async {
-      final token = await _idToken(refresh: refresh);
-      if (token == null) throw AppFailure.signedOut;
       final request = http.Request(method, _url(path, query))
-        ..headers['authorization'] = 'Bearer $token'
         ..headers['accept'] = 'application/json';
-      final appCheck = await _appCheckToken?.call();
-      if (appCheck != null) request.headers['x-firebase-appcheck'] = appCheck;
+      if (asPerson) {
+        final token = await _idToken(refresh: refresh);
+        if (token == null) throw AppFailure.signedOut;
+        request.headers['authorization'] = 'Bearer $token';
+        final appCheck = await _appCheckToken?.call();
+        if (appCheck != null) request.headers['x-firebase-appcheck'] = appCheck;
+      }
       if (json != null) {
         request
           ..headers['content-type'] = 'application/json'
@@ -158,11 +180,13 @@ class ApiClient {
 
     try {
       return await () async {
-        final answer = await attempt();
-        if (answer.status != 401 || answer.code != 'sign_in_required') {
-          return answer.checked();
+        var answer = await attempt();
+        if (answer.status == 401 && answer.code == 'sign_in_required') {
+          answer = await attempt(refresh: true);
         }
-        return (await attempt(refresh: true)).checked();
+        return accept != null && answer.code == accept
+            ? answer
+            : answer.checked();
       }().timeout(limit ?? timeout);
     } catch (error) {
       throw AppFailure.from(error);

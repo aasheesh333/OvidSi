@@ -195,7 +195,8 @@ it('lists one\'s own invitations for the unlock page', async () => {
   expect(body).toMatchObject({ price: { amount: 14900, currency: 'INR' }, proActive: false });
   expect(body.pages).toHaveLength(2);
   expect(body.pages[0]).toEqual({
-    invitationId: live.id, title: 'Rohan and Asha', occasion: 'wedding', date: '2027-12-18', templateName: expect.any(String), unlocked: true, live: true, slug: live.slug, url: `https://${live.slug}.ovidsi.com`,
+    invitationId: live.id, title: 'Rohan and Asha', occasion: 'wedding', date: '2027-12-18', templateId: 'blush_peony', templateName: expect.any(String), unlocked: true, status: 'live', live: true,
+    slug: live.slug, url: `https://${live.slug}.ovidsi.com`, signature: false, views: 0,
   });
-  expect(body.pages[1]).toMatchObject({ title: 'Kabir', occasion: 'birthday', unlocked: false, live: false, url: '' });
+  expect(body.pages[1]).toMatchObject({ title: 'Kabir', occasion: 'birthday', unlocked: false, status: 'draft', live: false, url: '' });
 });

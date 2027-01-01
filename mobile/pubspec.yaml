@@ -49,10 +49,59 @@ flutter:
     - assets/catalog.json
     - assets/blur/
     - assets/engine/
+    - assets/engine/art/alpona_crimson_heritage/
+    - assets/engine/art/atelier_botanical_couture/
+    - assets/engine/art/bandhani_royal_utsav/
     - assets/engine/art/blush_peony/
+    - assets/engine/art/chanda_rocket/
+    - assets/engine/art/chandni_mahal/
+    - assets/engine/art/chevron_lift/
+    - assets/engine/art/chinar_valley_heritage/
+    - assets/engine/art/deepmala_dwar/
+    - assets/engine/art/disco_raat/
+    - assets/engine/art/do_dhaage/
+    - assets/engine/art/editorial_ivory_monogram/
     - assets/engine/art/emerald_noor_nikah/
+    - assets/engine/art/garbo_taal/
+    - assets/engine/art/genda_phool_haldi_utsav/
+    - assets/engine/art/girih_mehrab/
+    - assets/engine/art/goa_palms_sunset_vows/
+    - assets/engine/art/golden_hour/
+    - assets/engine/art/golden_sarovar_heritage/
+    - assets/engine/art/gubbara_gali/
+    - assets/engine/art/hathphool/
+    - assets/engine/art/himalayan_mist_estate/
+    - assets/engine/art/jhoola_kamal/
+    - assets/engine/art/jungle_jamboree/
+    - assets/engine/art/kailash_divine_union/
+    - assets/engine/art/kalash_katha/
+    - assets/engine/art/lifafa_roka/
+    - assets/engine/art/maharaja_velvet_darbar/
+    - assets/engine/art/mangal_ganpati_utsav/
+    - assets/engine/art/marigold_jharokha/
+    - assets/engine/art/mor_bangdi_silk/
+    - assets/engine/art/naya_dwar/
+    - assets/engine/art/neon_nukkad/
+    - assets/engine/art/nizam_pearl_crescent/
+    - assets/engine/art/pachees_pachaas/
+    - assets/engine/art/palna_chandni/
+    - assets/engine/art/pastel_botanical_soiree/
+    - assets/engine/art/pehla_tara/
+    - assets/engine/art/pink_city_haveli_royale/
+    - assets/engine/art/pulli_vaasal/
+    - assets/engine/art/rajwadi_darbar_gold/
     - assets/engine/art/sacred_mandir_classic/
+    - assets/engine/art/sacred_mandir_royale/
+    - assets/engine/art/sacred_mandir_signature/
+    - assets/engine/art/samundar_party/
+    - assets/engine/art/shahi_zardozi_walima/
+    - assets/engine/art/starry_night_sangeet_gala/
+    - assets/engine/art/swagat_jhoomar/
+    - assets/engine/art/swarna_mandapam_classic/
+    - assets/engine/art/temple_border_silk/
     - assets/engine/art/udaipur_lakeside_resort/
+    - assets/engine/art/vrindavan_peacock_flute/
+    - assets/engine/art/white_rose_chapel_vows/
     - assets/engine/blur/
     - assets/engine/fonts/
     - assets/posters/

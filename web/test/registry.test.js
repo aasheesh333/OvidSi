@@ -4,10 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
-import { CATALOG, DETAIL_LIMITS, GROUPS, normalizeDetails, OCCASIONS, sampleDetails, validateTemplate } from '../engine/index.js';
-import { defaultHeadline, occasionCopy, sectionOrder } from '../engine/occasions.js';
+import { CATALOG, DETAIL_LIMITS, normalizeDetails, validateTemplate } from '../engine/index.js';
 import { SECTIONS as RENDERED } from '../engine/page/sections.js';
-import { addDays } from '../engine/dates.js';
 import {
   createRegistry, extraValue, FIELDS, fieldOf, normalizeCategory, normalizeExtraFields, normalizeExtraValues, REGISTRY, TYPES, validateCategory,
   validateExtraFields, validateExtraValues,
@@ -21,31 +19,24 @@ const ids = (items) => items.map((item) => item.id);
 const fieldsOf = (form) => form.sections.flatMap((section) => section.fields);
 const HINDI = /[\u0900-\u097F]/;
 
-// ---- the same as the engine's own sources ----
+// ---- the built-in list ----
 
-test('categories and groups are those of the vocabulary, plus the general invitation', () => {
-  const old = OCCASIONS.filter((occasion) => occasion.id !== 'invitation');
-  assert.equal(old.length, 15);
-  assert.deepEqual(ids(REGISTRY.categories), [...ids(old), 'invitation']);
-  for (const { id, label, group, hosts, icon } of old) {
-    const category = REGISTRY.category(id);
-    assert.deepEqual({ label: category.label, group: category.group, hosts: category.hosts[0], icon: category.icon }, { label, group, hosts, icon }, id);
-  }
-  for (const { id, label, icon, occasions } of GROUPS.filter((group) => group.id !== 'other')) {
-    assert.deepEqual(REGISTRY.group(id), { id, label, icon, categories: occasions });
-  }
-  assert.deepEqual(REGISTRY.group('other').categories, ['invitation']);
+test('the built-in categories stand in their order, each in a group, with the general invitation last', () => {
+  assert.deepEqual(Object.fromEntries(REGISTRY.groups.map(({ id, categories }) => [id, categories.join(' ')])), {
+    wedding: 'wedding savethedate engagement haldi mehendi sangeet reception anniversary', birthday: 'birthday', party: 'party garba', baby: 'babyshower naming', home: 'housewarming pooja', other: 'invitation',
+  });
+  assert.equal(REGISTRY.categories.at(-1).id, 'invitation');
+  for (const { id, hosts } of REGISTRY.categories) assert.equal(hosts[0], ['birthday', 'party', 'garba', 'naming', 'housewarming', 'pooja', 'invitation'].includes(id) ? 'single' : 'couple', id);
 });
 
-test('the words of the page, the headline for every age and the order of the page are unchanged', () => {
-  for (const { id } of OCCASIONS) {
-    for (const lang of ['en', 'hi']) {
-      assert.deepEqual(REGISTRY.copy(id, lang), occasionCopy(id, lang), `${id} ${lang}`);
-      for (let age = 0; age <= 120; age += 1) assert.equal(REGISTRY.headline(id, lang, age), defaultHeadline(id, lang, age), `${id} ${lang} ${age}`);
-    }
-    assert.deepEqual(REGISTRY.sections(id), sectionOrder(id), id);
-  }
-  assert.deepEqual([...REGISTRY.sections('invitation')].sort(), Object.keys(RENDERED).sort(), 'every part of the page is known');
+test('the line under the names follows the category and the age', () => {
+  const says = (id, lang, ...ages) => ages.map((age) => REGISTRY.headline(id, lang, age));
+  assert.deepEqual(says('birthday', 'en', 0, 1, 12, 13, 50, 101), ['Birthday celebration', 'is turning one', 'is turning twelve', 'is turning 13', 'is turning fifty', 'is turning 101']);
+  assert.deepEqual(says('birthday', 'hi', 0, 1, 10, 11), ['का जन्मदिन', 'का पहला जन्मदिन', 'का दसवाँ जन्मदिन', 'का 11वाँ जन्मदिन']);
+  assert.deepEqual(says('anniversary', 'en', 0, 1, 25), ['Wedding anniversary', 'One year together', '25 years together']);
+  assert.deepEqual(says('anniversary', 'hi', 1, 25), ['साथ का पहला साल', 'साथ के 25 साल']);
+  assert.deepEqual(says('wedding', 'en', 0, 30), ['are getting married', 'are getting married']);
+  for (const { id } of REGISTRY.categories) assert.deepEqual([...REGISTRY.sections(id)].sort(), Object.keys(RENDERED).sort(), `every part of the page has its place for ${id}`);
 });
 
 test('fields are those of the details, with the same limits', () => {
@@ -67,22 +58,12 @@ test('fields are those of the details, with the same limits', () => {
   for (const { id, max } of item.filter((part) => part.max)) assert.equal(event[id].length, max, id);
 });
 
-test('sample people, words and events are unchanged for every template and category', () => {
-  const now = Date.UTC(2027, 0, 1);
-  for (const spec of CATALOG) {
-    for (const { id, hosts: usual } of OCCASIONS) {
-      const old = sampleDetails(id, spec, now);
-      const hosts = spec.occasions.includes(id) ? spec.hosts : usual;
-      const { events, ...words } = REGISTRY.sample(id, { hosts, style: spec.style });
-      const own = id === spec.occasions[0];
-      const given = own ? spec.defaults : { dressCode: spec.defaults.dressCode, nearby: spec.defaults.nearby, events };
-      const filled = Object.fromEntries(Object.entries(given).filter(([, value]) => value));
-      assert.deepEqual(normalizeDetails({
-        schema: 2, occasion: id, hosts, date: old.date, reveal: spec.reveal, ...words, ...filled,
-        events: given.events.map(({ dayOffset, ...event }) => ({ ...event, date: addDays(old.date, dayOffset) })),
-      }), old, `${spec.id} ${id}`);
-    }
-  }
+test('sample people fit the style and the category', () => {
+  const names = (id, options) => { const { name1, name2, family1 } = REGISTRY.sample(id, options); return [name1, name2, family1]; };
+  assert.deepEqual(names('wedding', { style: 'nikah' }), ['Zoya', 'Armaan', 'Farah and Imran Siddiqui']);
+  assert.deepEqual(names('wedding', { style: 'no such style' }), ['Meera', 'Arjun', 'Sunita and Rajesh Sharma']);
+  assert.deepEqual(names('garba', { style: 'festive' }).slice(0, 2), ['The Patel family', '']);
+  for (const { id } of REGISTRY.categories) assert.ok(id === 'savethedate' || REGISTRY.sample(id).events.length >= 2, id);
 });
 
 // ---- the form ----
@@ -279,7 +260,7 @@ test('validateCategory says what is wrong', () => {
   says((c) => { c.sections = ['intro', 'menu']; }, /unknown section "menu"/);
   says((c) => { c.eventSuggestions = [{ title: { en: 'Tea', hi: 'चाय' }, time: '5pm' }]; }, /time must look like/);
   says((c) => { c.sample = { nickname: 'Nish' }; }, /sample value "nickname"/);
-  says((c) => { c.group = 'baby'; c.copy.en.headline = 'Is it a boy'; }, /boy or girl/);
+  says((c) => { c.id = 'babyshower'; c.copy.en.headline = 'Is it a boy'; }, /boy or girl/);
   assert.deepEqual(validateCategory(null), ['The category is empty.']);
 });
 
@@ -485,6 +466,8 @@ test('the tables of the guide name every category and every field', () => {
   for (const { id, label } of REGISTRY.categories) assert.ok(tables.categories.includes(`| \`${id}\` | ${label.en} |`), id);
   for (const { id } of FIELDS) assert.ok(tables.fields.includes(`| \`${id}\` |`), id);
   for (const text of Object.values(tables)) assert.ok(!text.includes('undefined'));
+  const has = { slots: '`{{date.long}}`', lists: '`{{#each events}}`', conditions: '`{{#if showRsvp}}`', pageWords: '`{{t.rsvp}}`', components: '`<ov-rest></ov-rest>`', variables: '`--unit`' };
+  for (const [name, text] of Object.entries(has)) assert.ok(tables[name].includes(text), name);
   const guide = '# Guide\n<!-- table:groups -->\nold\n<!-- /table -->\nend\n';
   const filled = fillTables(guide);
   assert.ok(filled.includes('| `other` | Other |') && !filled.includes('old') && filled.endsWith('end\n'));
@@ -519,11 +502,11 @@ test('no extra field can take a name that every object has', () => {
   }
 });
 
-test('boy or girl is found in the id, in compound words, in both spellings of Hindi and after a line break', () => {
-  const base = { ...structuredClone(REGISTRY.category('babyshower')), id: 'baby_lunch' };
+test('before the birth, boy or girl is found in compound words, in both spellings of Hindi and after a line break', () => {
+  const base = structuredClone(REGISTRY.category('babyshower'));
   assert.deepEqual(validateCategory(base), []);
   const says = (change) => { const category = structuredClone(base); change(category); return validateCategory(category).some((problem) => /boy or girl/.test(problem)); };
-  assert.ok(says((c) => { c.id = 'baby_boy_lunch'; }));
+  assert.ok(!says((c) => { c.id = 'naming'; c.sample.welcome = 'She is here'; }), 'afterwards it may be said');
   for (const word of ['Our grandson', 'She is coming', 'a\nboy', 'लड़के का स्वागत', 'लड़के का स्वागत', 'हमारी बेटियाँ', 'पुत्र रत्न']) assert.ok(says((c) => { c.sample.welcome = word; }), word);
   for (const word of ['The whole family', 'Here and there', 'Sonali and Princeton', 'With others']) assert.ok(!says((c) => { c.sample.welcome = word; }), word);
 });

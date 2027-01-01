@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { renderPage } from '../../engine/index.js';
 import { ASSETS, WEB } from './bake.mjs';
-import { withEngine } from './template-bridge.mjs';
 import { isTemplateId, Trouble } from './template-folder.mjs';
 
 /** A folder that looks like web/assets, with the pictures of this template added. remove() when done. */
@@ -31,7 +30,7 @@ export function samplePhoto(id) {
 
 /** The finished page of a template. With open it starts behind the entrance. */
 export function pageOf(template, details, { base, lang, mode = 'live', open = true, now }) {
-  const html = withEngine(renderPage, {
+  const html = renderPage({
     template, details, lang, mode, now, slug: 'preview', watermark: true, assetBase: base, rsvpUrl: '/rsvp', photoUrl: samplePhoto,
   });
   return open ? html.replace("location.hash === '#open'", 'true') : html;

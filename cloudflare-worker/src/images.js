@@ -2,9 +2,12 @@
 
 import { baseHeaders, isId, text } from './http.js';
 
+const DAY = 86_400;
+// days: how long a data centre keeps a picture. Each time it fetches one again costs a read and the picture's size in
+// Firestore's monthly 10 GiB. A deleted photo can stay that long in data centres other than its owner's.
 const KINDS = {
-  photos: { nameOf: (db, id) => db.photo(id), seconds: 3600 },
-  assets: { nameOf: (db, id) => db.templateAsset(id), seconds: 30 * 86_400 },
+  photos: { nameOf: (db, id) => db.photo(id), days: 7 },
+  assets: { nameOf: (db, id) => db.templateAsset(id), days: 30 },
 };
 const startsWith = (bytes, signature, at = 0) => signature.every((byte, i) => bytes[at + i] === byte);
 
@@ -21,7 +24,7 @@ export const forgetImage = (kind, id, env) => caches.default.delete(cacheKey(kin
 
 /** GET /v1/photos/:id and GET /v1/assets/:id, on every host. */
 export async function serveImage({ request, env, ctx, db }, kind, id) {
-  const { nameOf, seconds } = KINDS[kind];
+  const { nameOf, days } = KINDS[kind];
   const missing = () => text('Not found', 404, { 'cache-control': 'no-store' });
   if (!isId(id)) return missing();
   const key = cacheKey(kind, id, env);
@@ -34,7 +37,8 @@ export async function serveImage({ request, env, ctx, db }, kind, id) {
     response = new Response(bytes, { headers: {
       ...baseHeaders(),
       'content-type': type,
-      'cache-control': `public, max-age=${seconds}`,
+      // An id never gets another picture, so a browser need not ask twice. s-maxage is for the data centre.
+      'cache-control': `public, max-age=${365 * DAY}, s-maxage=${days * DAY}, immutable`,
       'content-security-policy': "default-src 'none'; sandbox",
       'cross-origin-resource-policy': 'cross-origin',
       'x-robots-tag': 'noindex',

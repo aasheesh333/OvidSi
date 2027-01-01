@@ -2,10 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { addDays, calendarUrl, clockTime, instantOf, isDate, longDate, parseDateLabel, parseTimeLabel, wallClock, weekday } from '../engine/dates.js';
 import { coloursIn, contrast, readable } from '../engine/color.js';
-import { defaultHeadline, occasionCopy } from '../engine/occasions.js';
 import { mapUrl, telUrl, whatsappUrl } from '../engine/page/links.js';
 import { fitNames, textWidth } from '../engine/page/names.js';
-import { AMBIENTS, CATALOG, FONTS, GROUPS, normalizeTemplate, OCCASIONS, REVEALS, STYLES } from '../engine/index.js';
+import { AMBIENTS, CATALOG, FONTS, GROUPS, normalizeTemplate, OCCASIONS, REGISTRY, REVEALS, STYLES } from '../engine/index.js';
 
 test('a wall clock time is the right instant in every zone', () => {
   assert.equal(instantOf('2027-12-18', '17:30', 'Asia/Kolkata'), Date.UTC(2027, 11, 18, 12, 0));
@@ -62,13 +61,13 @@ test('every vocabulary entry is labelled in both languages', () => {
     assert.ok(entry.label.en && /[\u0900-\u097F]/.test(entry.label.hi), entry.id);
   }
   for (const { id } of OCCASIONS) {
-    assert.deepEqual(Object.keys(occasionCopy(id, 'en')).filter((k) => k !== 'dress').sort(), Object.keys(occasionCopy(id, 'hi')).filter((k) => k !== 'dress').sort(), id);
+    assert.deepEqual(Object.keys(REGISTRY.copy(id, 'en')).filter((k) => k !== 'dress').sort(), Object.keys(REGISTRY.copy(id, 'hi')).filter((k) => k !== 'dress').sort(), id);
   }
-  assert.equal(defaultHeadline('birthday', 'en', 5), 'is turning five');
-  assert.equal(defaultHeadline('birthday', 'hi', 1), 'का पहला जन्मदिन');
-  assert.equal(defaultHeadline('anniversary', 'en', 25), '25 years together');
-  assert.doesNotMatch(JSON.stringify([occasionCopy('babyshower', 'en'), occasionCopy('babyshower', 'hi')]), /\b(boy|girl|son|daughter)\b|बेटा|बेटी/i);
-  assert.doesNotMatch(JSON.stringify(OCCASIONS.map(({ id }) => [occasionCopy(id, 'en'), occasionCopy(id, 'hi')])), /!|\u2014/);
+  assert.equal(REGISTRY.headline('birthday', 'en', 5), 'is turning five');
+  assert.equal(REGISTRY.headline('birthday', 'hi', 1), 'का पहला जन्मदिन');
+  assert.equal(REGISTRY.headline('anniversary', 'en', 25), '25 years together');
+  assert.doesNotMatch(JSON.stringify([REGISTRY.copy('babyshower', 'en'), REGISTRY.copy('babyshower', 'hi')]), /\b(boy|girl|son|daughter)\b|बेटा|बेटी/i);
+  assert.doesNotMatch(JSON.stringify(OCCASIONS.map(({ id }) => [REGISTRY.copy(id, 'en'), REGISTRY.copy(id, 'hi')])), /!|\u2014/);
 });
 
 test('names always fit their box', () => {

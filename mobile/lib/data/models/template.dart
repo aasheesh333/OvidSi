@@ -272,6 +272,9 @@ class TemplateSpec {
 
   bool get isPro => tier == Tier.pro;
 
+  /// Brings its own page, which the list of designs leaves out for its size.
+  bool get lacksLayout => json['kind'] == 'custom' && json['layout'] == null;
+
   Set<OccasionGroup> get groups => {for (final o in occasions) o.group};
 
   /// The hero without names, 780 x 1120. null for a design added in the admin

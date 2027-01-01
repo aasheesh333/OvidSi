@@ -1,12 +1,11 @@
 // The details of an invitation as a layout sees them: words, lists, and what the host has filled in.
 
-import { clockTime, dayNumber, longDate, shortMonth, weekday } from '../dates.js';
+import { clockTime, dayNumber, longDate, monthName, shortMonth, weekday } from '../dates.js';
 import { initial } from '../text.js';
 import { SECTIONS } from '../page/sections.js';
 import { extraValue, normalizeExtraFields } from '../schema/extra.js';
+import { ALWAYS_SHOWN } from '../schema/fields.js';
 import { REGISTRY } from '../schema/registry.js';
-
-const monthName = (date, lang) => longDate(date, lang).replace(/[\d\s]+/g, ' ').trim();
 
 /** With categories from the database renderPage() passes its own registry. */
 export const registryOf = (c) => c.registry ?? REGISTRY;
@@ -15,8 +14,6 @@ export const extrasOf = (spec) => normalizeExtraFields(spec.extraFields);
 /** Whether our own wording for this category says the age. The host's line under the names then takes its place. */
 export const ageIsSaid = (c) => registryOf(c).headline(c.d.occasion, c.lang, c.d.age) !== registryOf(c).copy(c.d.occasion, c.lang).headline;
 
-// Without these a page is no invitation.
-const ALWAYS_SHOWN = new Set(['name1', 'name2', 'date']);
 /** The fields a template leaves out on purpose. */
 export const hiddenBy = (spec) => (Array.isArray(spec.hides) ? spec.hides : []).map((entry) => entry?.field).filter((id) => !ALWAYS_SHOWN.has(id));
 

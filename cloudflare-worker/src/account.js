@@ -1,46 +1,49 @@
-// POST /v1/account/delete. Every step can be repeated, so if one fails the person simply tries again:
-// the sign-in goes last, and until then the account still works.
+// POST /v1/account/delete. A request on the free plan may make 50 calls, so a large account goes in steps: the answer is
+// 503 not_finished until nothing is left, and the same request again takes the next step. Every step can be repeated.
+// The sign-in goes last, and until then the account still works.
 
 import { requireRecentSignIn } from './auth/user.js';
-import { create, patch, remove } from './google/firestore.js';
+import { patch, put, remove } from './google/firestore.js';
 import { deleteAuthUser } from './google/auth-users.js';
+import { ApiError } from './http.js';
 import { forgetImage } from './images.js';
 import { forgetPage } from './page-cache.js';
 
-const owned = (from, uid) => ({ from, where: { userId: uid }, fields: ['userId'] });
+const KINDS = ['published_sites', 'site_photos', 'orders', 'deploy_intents', 'counters'];
+// Documents of each kind in one step, and of everything below users/<uid>.
+const OF_EACH = 40;
+const BELOW = 200;
+// Copies in other data centres run out by themselves, so the ones here are not worth more calls than this.
+const COPIES = 20;
 
-/** The address is kept with nothing about the person, so that an old link never opens a stranger's invitation. */
-async function retirePages(db, env, uid) {
-  for (const site of await db.query(owned('published_sites', uid))) {
-    const tombstone = await db.get(db.tombstone(site.id));
-    await db.commit([remove(site.name), ...(tombstone ? [] : [create(db.tombstone(site.id), { createdAt: new Date() })])]);
-    await forgetPage(site.id, env);
-  }
-}
-
-async function deletePhotos(db, env, uid) {
-  const photos = await db.query(owned('site_photos', uid));
-  if (photos.length) await db.commit(photos.map((photo) => remove(photo.name)));
-  await Promise.all(photos.map((photo) => forgetImage('photos', photo.id, env)));
-}
-
-/** Payments must stay in the books. Amount, date and Razorpay's id are kept; the link to the person is cut. */
-async function stripOrders(db, uid) {
-  const orders = await db.query(owned('orders', uid));
-  if (orders.length) await db.commit(orders.map((order) => patch(order.name, { userId: '', invitationId: '', updatedAt: new Date() })));
+/** Removes one step's worth. True when there may be more. */
+async function takeApart(db, env, uid) {
+  const fields = ['__name__'];
+  const [below, ...owned] = await Promise.all([
+    db.query({ under: db.user(uid), fields, limit: BELOW }),
+    ...KINDS.map((from) => db.query({ from, where: { userId: uid }, fields, limit: OF_EACH })),
+  ]);
+  const [pages, photos, orders, intents, counters] = owned;
+  const now = new Date();
+  const writes = [
+    ...[below, pages, photos, intents, counters].flat().map((doc) => remove(doc.name)),
+    // The address is kept with nothing about the person, so that an old link never opens a stranger's invitation.
+    ...pages.map((page) => put(db.tombstone(page.id), { createdAt: now })),
+    // Payments must stay in the books. Amount, date and Razorpay's id are kept; the link to the person is cut.
+    ...orders.map((order) => patch(order.name, { userId: '', invitationId: '', updatedAt: now })),
+  ];
+  if (writes.length) await db.commit(writes);
+  const copies = [...pages.map((page) => () => forgetPage(page.id, env)), ...photos.map((photo) => () => forgetImage('photos', photo.id, env))];
+  await Promise.all(copies.slice(0, COPIES).map((forget) => forget()));
+  return below.length === BELOW || owned.some((docs) => docs.length === OF_EACH);
 }
 
 export async function deleteAccount({ db, env, user }) {
   requireRecentSignIn(user);
   const { uid } = user;
-  await retirePages(db, env, uid);
-  await Promise.all([
-    deletePhotos(db, env, uid),
-    stripOrders(db, uid),
-    db.deleteMatching(owned('deploy_intents', uid)),
-    db.deleteMatching(owned('counters', uid)),
-    db.deleteMatching({ under: db.user(uid) }),
-  ]);
+  if (await takeApart(db, env, uid)) {
+    throw new ApiError(503, 'not_finished', 'Your account is being deleted, but there is more to remove. Please ask once more.', { headers: { 'retry-after': '1' } });
+  }
   await db.commit([remove(db.user(uid))]);
   await deleteAuthUser(uid, env);
   return { deleted: true };

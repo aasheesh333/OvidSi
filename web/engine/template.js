@@ -1,13 +1,17 @@
-// Template specs (contract section 6): filling gaps, and saying plainly what is wrong with one.
+// Template specs (contract sections 6 and 11): reading one and filling its gaps. template-check.js says what is wrong with one.
 
-import { AMBIENTS, CARDS, IDS, LAYER_ANIMS, OCCASIONS, TIERS } from './vocabulary.js';
+import { CARDS, IDS, LAYER_ANIMS, TIERS } from './vocabulary.js';
 import { FONTS } from './fonts.js';
-import { cleanText, isKeyOf, quoted } from './text.js';
-import { contrast, hexOr, isHex, mix } from './color.js';
+import { cleanText, isKeyOf, textOf } from './text.js';
+import { hexOr, isHex, mix } from './color.js';
 import { isTime } from './dates.js';
+import { ID } from './schema/category.js';
+import { normalizeExtraFields } from './schema/extra.js';
+import { ALWAYS_SHOWN, fieldOf } from './schema/fields.js';
+import { uniqueBy } from './schema/shape.js';
 import { fromLegacyTemplate, isLegacyTemplate } from './legacy.js';
 
-const ID = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
+export const SPEC_VERSION = 1;
 // Firestore ids of templates made in the old admin screen are mixed case.
 const DOC_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const LAYER_FILE = /^(?!.*\.\.)[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.(?:webp|png|jpg|jpeg|svg|avif)$/;
@@ -16,8 +20,9 @@ export const isLayerSrc = (src) => typeof src === 'string' && (LAYER_FILE.test(s
 
 const FALLBACK_ART = [{ src: 'sacred_mandir_classic/back.webp', depth: 0.15, anim: 'none' }];
 const PALETTE = { ink: '#6E1F12', accent: '#C6922E', surface: '#FBF6EC', onDeep: '#FFF6EA' };
-const MAX_LAYERS = 8;
-const MAX_EVENTS = 12;
+export const MAX_LAYERS = 8;
+export const MAX_EVENTS = 12;
+const MAX_OCCASIONS = 40;
 
 const finite = (value, min, max, fallback) => {
   const n = typeof value === 'number' ? value : Number.NaN;
@@ -37,6 +42,9 @@ function normalizeEvent(raw) {
   };
 }
 
+/** A field that holds something a host types or chooses. A switch turns a part of the page on, which is the host's to say. */
+const isContent = (id) => typeof id === 'string' && Boolean(fieldOf(id)) && fieldOf(id).type !== 'toggle';
+
 /** Accepts schema 2 and templates of the old app. Fills every gap and never throws. */
 export function normalizeTemplate(raw) {
   const given = raw && typeof raw === 'object' ? raw : {};
@@ -55,14 +63,23 @@ export function normalizeTemplate(raw) {
     depth: finite(layer.depth, 0, 1, 0.3),
     anim: LAYER_ANIMS.includes(layer.anim) ? layer.anim : 'none',
   }));
-  const occasions = list(source.occasions).filter((id) => IDS.occasion.has(id));
-  const shown = layers.length ? layers : FALLBACK_ART;
+  // A category nobody knows here is kept: it may come from the database.
+  const occasions = [...new Set(list(source.occasions).filter((id) => typeof id === 'string' && ID.test(id)))].slice(0, MAX_OCCASIONS);
+  const custom = source.kind === 'custom';
+  const shown = layers.length || custom ? layers : FALLBACK_ART;
 
   return {
+    specVersion: SPEC_VERSION,
+    kind: custom ? 'custom' : 'scene',
+    ...(custom && { layout: { html: textOf(source.layout?.html), css: textOf(source.layout?.css) } }),
+    needs: [...new Set(list(source.needs).filter(isContent))],
+    extraFields: normalizeExtraFields(source.extraFields),
+    hides: uniqueBy(list(source.hides).filter((entry) => isContent(entry?.field) && !ALWAYS_SHOWN.has(entry.field)), (entry) => entry.field)
+      .map(({ field, why }) => ({ field, why: cleanText(why, 200) })),
     id: typeof source.id === 'string' && DOC_ID.test(source.id) ? source.id : 'custom',
     name: cleanText(source.name, 80) || 'Untitled',
     subtitle: cleanText(source.subtitle, 120),
-    occasions: occasions.length ? [...new Set(occasions)] : ['wedding'],
+    occasions: occasions.length ? occasions : ['wedding'],
     hosts: source.hosts === 'single' ? 'single' : 'couple',
     style: pick(source.style, IDS.style, 'palace'),
     tier: TIERS.includes(source.tier) ? source.tier : 'pro',
@@ -105,72 +122,4 @@ export function normalizeTemplate(raw) {
       events: list(defaults.events).slice(0, MAX_EVENTS).map(normalizeEvent).filter((e) => e.title),
     },
   };
-}
-
-/** Problems a person can act on; [] when the spec is fine. Takes any value, however large, and never throws. */
-export function validateTemplate(spec) {
-  if (!spec || typeof spec !== 'object') return ['The template is empty.'];
-  const problems = [];
-  const check = (ok, message) => { if (!ok) problems.push(message); };
-  const inRange = (n, min, max) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
-  const text = (value, min, max) => typeof value === 'string' && value.trim().length >= min && [...value].length <= max;
-  const [palette, fonts, art, nameBox, defaults] = [spec.palette, spec.fonts, spec.art, spec.nameBox, spec.defaults].map(Object);
-  const occasions = list(spec.occasions);
-
-  check(typeof spec.id === 'string' && ID.test(spec.id) && spec.id.length <= 64, 'The id must be lowercase words joined by underscores, at most 64 characters.');
-  check(text(spec.name, 2, 64), 'The name must have 2 to 64 characters.');
-  check(text(spec.subtitle, 2, 120), 'The subtitle must have 2 to 120 characters.');
-  check(occasions.length > 0, 'Choose at least one occasion.');
-  for (const id of occasions.slice(0, OCCASIONS.length)) check(IDS.occasion.has(id), `Unknown occasion ${quoted(id)}. Use one of: ${OCCASIONS.map((o) => o.id).join(', ')}.`);
-  check(['couple', 'single'].includes(spec.hosts), 'Hosts must be "couple" or "single".');
-  check(IDS.style.has(spec.style), `Unknown style ${quoted(spec.style)}.`);
-  check(TIERS.includes(spec.tier), 'The tier must be "free" or "pro".');
-  check(inRange(spec.order, 0, 1e6), 'The order must be a number from 0.');
-
-  const colours = ['ink', 'accent', 'surface', 'wash', 'deep', 'onDeep'];
-  for (const key of colours) check(isHex(palette[key]), `The ${key} colour must look like #6E3546.`);
-  if (colours.every((key) => isHex(palette[key]))) {
-    check(contrast(palette.ink, palette.surface) >= 4.5, 'The ink colour is hard to read on the surface colour. Aim for a contrast of 4.5 to 1.');
-    check(contrast(palette.onDeep, palette.deep) >= 4.5, 'The onDeep colour is hard to read on the deep colour. Aim for a contrast of 4.5 to 1.');
-  }
-
-  check(isKeyOf(FONTS, fonts.display), `Unknown display font ${quoted(fonts.display)}.`);
-  check(isKeyOf(FONTS, fonts.heading), `Unknown heading font ${quoted(fonts.heading)}.`);
-  check(typeof fonts.upper === 'boolean', 'Say whether the names are in capitals (fonts.upper).');
-  check(!(fonts.upper && isKeyOf(FONTS, fonts.display) && FONTS[fonts.display].upperOk === false), 'This display font is not readable in capitals.');
-  check(fonts.scale === undefined || inRange(fonts.scale, 0.5, 2.5), 'The font scale must be between 0.5 and 2.5.');
-
-  const layers = list(art.layers);
-  check(layers.length >= 1 && layers.length <= MAX_LAYERS, `The art needs 1 to ${MAX_LAYERS} layers.`);
-  layers.slice(0, MAX_LAYERS).forEach((layer, i) => {
-    check(isLayerSrc(layer?.src), `Layer ${i + 1}: the picture must be a file under art/ or an uploaded image.`);
-    check(inRange(layer?.depth, 0, 1), `Layer ${i + 1}: the depth must be between 0 and 1.`);
-    check(LAYER_ANIMS.includes(layer?.anim), `Layer ${i + 1}: unknown movement ${quoted(layer?.anim)}.`);
-  });
-  check(!art.tint || isHex(art.tint), 'The tint must be empty or a colour like #7C1030.');
-  check(art.tintOpacity === undefined || inRange(art.tintOpacity, 0, 1), 'The tint opacity must be between 0 and 1.');
-
-  const { x, y, w } = nameBox;
-  check(inRange(x, 0, 100) && inRange(y, 0, 80) && inRange(w, 20, 96), 'The name box needs x from 0 to 100, y from 0 to 80 and w from 20 to 96, in percent.');
-  check(!(inRange(x, 0, 100) && inRange(w, 20, 96)) || (x - w / 2 >= 1 && x + w / 2 <= 99), 'The name box reaches outside the picture.');
-  check(nameBox.h === undefined || inRange(nameBox.h, 10, 60), 'The name box height must be between 10 and 60 percent.');
-  check(nameBox.depth === undefined || inRange(nameBox.depth, 0, 1), 'The name box depth must be between 0 and 1.');
-  check(nameBox.tone === undefined || ['light', 'dark'].includes(nameBox.tone), 'The name tone must be "light" or "dark".');
-  check(CARDS.includes(spec.card), 'The card must be "ivory" or "night".');
-  check(IDS.reveal.has(spec.reveal), `Unknown entrance ${quoted(spec.reveal)}.`);
-  check(IDS.ambient.has(spec.ambient), `Unknown effect ${quoted(spec.ambient)}. Use one of: ${AMBIENTS.map((a) => a.id).join(', ')}.`);
-
-  for (const [key, max] of [['blessing', 220], ['welcome', 500], ['dressCode', 300], ['nearby', 300]]) {
-    check(defaults[key] === undefined || text(defaults[key], 0, max), `The default ${key} can have at most ${max} characters.`);
-  }
-  check(list(defaults.events).length <= MAX_EVENTS, `A template can have at most ${MAX_EVENTS} default events.`);
-  list(defaults.events).slice(0, MAX_EVENTS).forEach((event, i) => {
-    check(text(event?.title, 1, 80), `Default event ${i + 1} needs a title of at most 80 characters.`);
-    check(Number.isInteger(event?.dayOffset) && Math.abs(event.dayOffset) <= 30, `Default event ${i + 1}: the day must be a whole number from -30 to 30.`);
-    check(!event?.time || isTime(event.time), `Default event ${i + 1}: the time must look like 18:30.`);
-  });
-  if (occasions.includes('babyshower')) {
-    check(!/\b(boys?|girls?|sons?|daughters?|princes?|princess(?:es)?)\b|बेटा|बेटी|लड़का|लड़की/iu.test(JSON.stringify(normalizeTemplate(spec))), 'A baby shower template must not mention or hint at boy or girl.');
-  }
-  return problems;
 }

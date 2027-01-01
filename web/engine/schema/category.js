@@ -13,6 +13,9 @@ export const SAMPLES = freeze(data.samples);
 
 export const GENERAL_ID = 'invitation';
 export const OTHER_GROUP = 'other';
+/** Celebrations before the birth, where nothing may say or hint at boy or girl (contract section 2). Afterwards it may be said. */
+const BEFORE_BIRTH = ['babyshower'];
+export const isBeforeBirth = (id) => BEFORE_BIRTH.includes(id);
 export const HOSTS = ['couple', 'single'];
 export const VARIANTS = ['single', 'couple', 'child', 'childSingle', 'childCouple'];
 /** Every page needs these, whatever the category says. */
@@ -258,6 +261,6 @@ export function validateCategory(raw) {
       check(same, `The sample value "${key}" is unknown, too long or not valid.`);
     }
   }
-  if (raw.group === 'baby') check(!hintsAtBoyOrGirl([raw.id, readCategory(raw)]), 'A baby category must not mention or hint at boy or girl.');
+  if (isBeforeBirth(raw.id)) check(!hintsAtBoyOrGirl(readCategory(raw)), 'A baby shower must not mention or hint at boy or girl.');
   return problems;
 }

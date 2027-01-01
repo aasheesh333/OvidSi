@@ -4,7 +4,7 @@ import { increment } from './google/firestore.js';
 import { renderPage, resolveTemplate } from './engine.js';
 import { liveUrl } from './hosts.js';
 import { html, isId, makeNonce, text } from './http.js';
-import { keepPage, recallPage } from './page-cache.js';
+import { cached } from './page-cache.js';
 import { receiveReply } from './rsvp.js';
 import { screen } from './screens.js';
 import { serveImage } from './images.js';
@@ -16,6 +16,13 @@ const ASSETS = '/_a';
 const ROBOTS = 'User-agent: GPTBot\nUser-agent: ClaudeBot\nUser-agent: CCBot\nUser-agent: Google-Extended\nUser-agent: Bytespider\nDisallow: /\n\nUser-agent: *\nDisallow:\n';
 // Link previews and crawlers are not guests.
 const NOT_A_GUEST = /bot|crawl|spider|preview|scan|fetch|curl|wget|python|java\/|headless|facebookexternalhit|facebot|whatsapp|slack|discord|skype|embedly|pinterest|vkshare/i;
+
+// For a minute a page is shown without asking Firestore. When Firestore refuses, the last good copy may be a day old,
+// because that is the longest its daily limit can last. Both numbers are promises of the contract (section 8).
+const COPY = { fresh: 60_000, lasts: 86_400_000 };
+// An unchanged page is not drawn again, except now and then: the morning after the last function it says goodbye by itself.
+const REDRAW = 6 * 3_600_000;
+const VIEWS_AT_ONCE = 10;
 
 const photoUrl = (id) => `/v1/photos/${encodeURIComponent(id)}`;
 const assetUrl = (id) => `/v1/assets/${encodeURIComponent(id)}`;
@@ -30,7 +37,7 @@ function previewImage({ cover }, spec) {
 
 /** Pages published by the old app have no details map: there the document itself holds the details. */
 const detailsOf = (site) => site.details ?? site;
-const takesReplies = (site) => isId(site.userId) && isId(site.invitationId);
+const hasOwner = (site) => isId(site.userId) && isId(site.invitationId);
 
 function render(slug, site, env) {
   const spec = templateOf(site);
@@ -39,33 +46,41 @@ function render(slug, site, env) {
   return renderPage({
     template: spec, details, slug, mode: 'live', nonce: NONCE_SLOT, assetBase: ASSETS, photoUrl, assetUrl,
     watermark: site.details ? site.watermark !== false : site.watermarkEnabled !== false,
-    rsvpUrl: takesReplies(site) ? 'rsvp' : '',
+    rsvpUrl: hasOwner(site) ? 'rsvp' : '',
     canonicalUrl: `${address}/`,
     ogImage: address + previewImage(details, spec),
   });
 }
 
+/** One view in ten is written down, and counts for ten: right on average, rough for a page with few guests. */
 async function countView({ request, env, db }, slug) {
   const agent = request.headers.get('user-agent') ?? '';
   if (env.COUNT_VIEWS !== 'on' || !agent || NOT_A_GUEST.test(agent) || request.headers.has('sec-purpose')) return;
   const { success } = await env.VIEW_LIMIT.limit({ key: `${slug}:${request.headers.get('cf-connecting-ip') ?? ''}` });
-  if (!success) return;
-  await db.commit([{ ...increment(db.site(slug), 'views'), currentDocument: { exists: true } }]);
+  if (!success || Math.random() * VIEWS_AT_ONCE >= 1) return;
+  await db.commit([{ ...increment(db.site(slug), 'views', {}, VIEWS_AT_ONCE), currentDocument: { exists: true } }]);
+}
+
+/** Differs when the page would look different. Only deploying changes what it says and only payments its signature; views change neither. */
+const versionOf = ({ deployedAt, watermark }, env) => `${env.VERSION?.id} ${+deployedAt} ${watermark}`;
+
+/** What is at an address now: { state: 'missing' | 'down' } or { state: 'live', body }. copy: what was there before. */
+async function lookUp({ env, db }, slug, copy) {
+  const site = await db.get(db.site(slug));
+  if (!site) return { state: 'missing' };
+  if (site.data.status === 'down') return { state: 'down' };
+  const version = versionOf(site.data, env);
+  if (copy?.version === version && Date.now() - copy.drawnAt < REDRAW) return copy;
+  return { state: 'live', body: render(slug, site.data, env), version, drawnAt: Date.now() };
 }
 
 async function showPage(context, slug) {
-  const { request, env, ctx, db } = context;
-  let body = await recallPage(slug, env);
-  if (!body) {
-    const site = await db.get(db.site(slug));
-    if (!site) return screen('missing');
-    if (site.data.status === 'down') return screen('down');
-    body = render(slug, site.data, env);
-    ctx.waitUntil(keepPage(slug, body, env));
-  }
+  const { request, ctx } = context;
+  const page = await cached(slug, COPY, context, (copy) => lookUp(context, slug, copy));
+  if (page.state !== 'live') return screen(page.state);
   if (request.method === 'GET') ctx.waitUntil(countView(context, slug).catch((error) => console.warn('view not counted', error.message)));
   const nonce = makeNonce();
-  return html(body.replaceAll(NONCE_ATTRIBUTE, ` nonce="${nonce}"`), { nonce });
+  return html(page.body.replaceAll(NONCE_ATTRIBUTE, ` nonce="${nonce}"`), { nonce });
 }
 
 /** Everything on a couple's own address. Files of the site or the admin panel are never looked up here. */

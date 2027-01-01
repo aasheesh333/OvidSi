@@ -1,17 +1,23 @@
+# Everything here fits Cloudflare's Workers Free plan; README.md says what that plan allows and how we stay inside it.
 name = "ovidsi-subdomain-host"
 main = "src/index.js"
 compatibility_date = "2026-12-15"
+# The trial address <name>.workers.dev. Set to false at launch: it has no cache, so every page there is read and drawn anew.
 workers_dev = true
 preview_urls = false
 upload_source_maps = true
 
+# api, beta and cdn.ovidsi.com belong to other services. Each needs a route of its own with no Worker, or their visitors
+# use up our 100,000 requests a day. That cannot be written here: it is made once in the dashboard (README, step 1).
+# When the day's requests are used up, Cloudflare answers with its own error page ("fail closed", the default, which
+# also cannot be written here). Keep it: letting requests through would send guests to 192.0.2.1, where there is no server.
 routes = [
   { pattern = "ovidsi.com/*", zone_name = "ovidsi.com" },
   { pattern = "*.ovidsi.com/*", zone_name = "ovidsi.com" }
 ]
 
 # Everything except /_a/ reaches the Worker first. Without this line the site's own index.html
-# would answer on every couple's address.
+# would answer on every couple's address. Files under /_a/ are free and still arrive when the day's requests are used up.
 [assets]
 directory = "./public/"
 binding = "ASSETS"
@@ -19,14 +25,27 @@ run_worker_first = ["/*", "!/_a/*"]
 html_handling = "none"
 not_found_handling = "none"
 
+# Firestore deletes expired documents by itself only on a paid plan, so the Worker does it every day, in twelve small steps
+# between 08:00 and 08:55 UTC (src/clean-up.js). That is from 1:30 pm in India, just after Firestore's free amounts have
+# started again, in summer and in winter.
+[triggers]
+crons = ["*/5 8 * * *"]
+
+# A new version of the Worker may draw pages differently: kept pages of an older version are drawn again.
+[version_metadata]
+binding = "VERSION"
+
 [vars]
 ROOT_DOMAIN = "ovidsi.com"
-# Names under ovidsi.com that another service already uses. Their requests are passed on untouched.
+# The same names as above. Should their requests reach the Worker all the same, they are passed on untouched.
 PASS_THROUGH = "api,beta,cdn"
 FIREBASE_PROJECT_ID = "ovidsi-app"
 FIRESTORE_DATABASE_ID = "(default)"
 FIREBASE_PROJECT_NUMBER = "800243361813"
 FIREBASE_APP_IDS = "1:800243361813:android:fc47679d76e52b59cec61c,1:800243361813:ios:c9870001602d276dcec61c,1:800243361813:web:6089c1c33cb8ca26cec61c"
+# The web app of the same Firebase project, for signing in on the website. These two are public.
+FIREBASE_WEB_API_KEY = "AIzaSyB90w-ZWAFt6Qupn6rQRd99aO3s9hyK98Q"
+FIREBASE_WEB_APP_ID = "1:800243361813:web:6089c1c33cb8ca26cec61c"
 APP_CHECK = "off"
 AD_VERIFICATION = "client"
 ADMOB_AD_UNITS = ""
@@ -48,5 +67,8 @@ name = "VIEW_LIMIT"
 namespace_id = "1003"
 simple = { limit = 1, period = 60 }
 
+# The free plan keeps 500 MB of logs a day for a week. At 100,000 requests that is 5 KB for each, and one is about 2 to 4 KB,
+# so every request is kept. Beyond the limit Cloudflare stops writing until the next day; nothing fails and nothing costs.
 [observability]
 enabled = true
+head_sampling_rate = 1

@@ -2,7 +2,6 @@
 
 import { normalizeDetails, hostsOf } from '../details.js';
 import { normalizeTemplate } from '../template.js';
-import { defaultHeadline, occasionCopy, sectionOrder } from '../occasions.js';
 import { strings } from '../i18n.js';
 import { initial, scriptJson, esc } from '../text.js';
 import { instantOf, longDate, addDays } from '../dates.js';
@@ -17,6 +16,12 @@ import { fitEndNames, fitNames, sizeForWidth } from './names.js';
 import { hero, layerUrl } from './hero.js';
 import { leadFile } from '../fonts.js';
 import { SECTIONS, closing } from './sections.js';
+import { drawLayout } from '../layout/page.js';
+import { sceneRest } from '../layout/cards.js';
+import { hiddenBy } from '../layout/data.js';
+import { normalizeExtraValues } from '../schema/extra.js';
+import { fieldOf } from '../schema/fields.js';
+import { createRegistry, REGISTRY } from '../schema/registry.js';
 
 const MODES = ['live', 'preview', 'poster'];
 const ARCHED = new Set(['temple', 'palace', 'nikah', 'south', 'sikh']);
@@ -48,16 +53,28 @@ function head({ lang, title, description, spec, canonicalUrl, ogImage, nonceAttr
   return `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">${meta.join('')}<style${nonceAttr}>${css}</style>${mode === 'poster' ? '' : `<noscript><style${nonceAttr}>${NO_SCRIPT_CSS}</style></noscript>`}</head>`;
 }
 
+const EMPTY = { number: 0, photos: [], events: [] };
+/** A scene draws every section, so what its template hides is taken out before. A layout decides for itself. */
+function withoutHidden(d, spec) {
+  const fields = spec.kind === 'custom' ? [] : hiddenBy(spec).map(fieldOf).filter((field) => field.type !== 'choice');
+  return fields.length ? { ...d, ...Object.fromEntries(fields.map(({ id, type }) => [id, EMPTY[type] ?? ''])) } : d;
+}
+
 /**
  * template, details: any accepted shape. assetBase: where art/, blur/, posters/ and fonts/ live ('.' when empty).
  * assetUrl(id): address of a picture uploaded in the admin panel (layers written as db:<id>).
+ * categories: documents of categories made in the admin panel; only the one of this invitation is needed.
  */
 export function renderPage(options) {
   const { slug = '', watermark = true, photoUrl, rsvpUrl = '', now = Date.now() } = options;
   const mode = MODES.includes(options.mode) ? options.mode : 'live';
   const poster = mode === 'poster';
   const spec = normalizeTemplate(options.template);
-  const d = normalizeDetails(options.details);
+  const custom = spec.kind === 'custom';
+  const registry = Array.isArray(options.categories) && options.categories.length ? createRegistry(options.categories) : REGISTRY;
+  const given = normalizeDetails(options.details, registry);
+  // With more answers than can be kept, those this template asks for come first.
+  const d = withoutHidden({ ...given, extra: normalizeExtraValues(options.details?.extra, spec.extraFields) }, spec);
   const lang = options.lang === 'hi' || options.lang === 'en' ? options.lang : d.language;
   const assetBase = String(options.assetBase || '.').replace(/\/+$/, '');
   const assetUrl = options.assetUrl ?? ((id) => `${assetBase}/db/${encodeURIComponent(id)}`);
@@ -65,15 +82,15 @@ export function renderPage(options) {
   const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
 
   const s = strings(lang);
-  const copy = occasionCopy(d.occasion, lang);
+  const copy = registry.copy(d.occasion, lang);
   const hosts = hostsOf(d);
   const names = hosts.length ? hosts.map((host) => host.name) : [copy.invitation];
   const plainNames = names.join(` ${s.andWord} `);
-  const headline = hosts.length ? d.headline || defaultHeadline(d.occasion, lang, d.age) : '';
+  const headline = hosts.length ? d.headline || registry.headline(d.occasion, lang, d.age) : '';
   const fit = poster ? null : fitNames(names, headline, spec, lang);
   const endNames = poster ? null : fitEndNames(names, plainNames, spec);
   const canonicalUrl = absolute(options.canonicalUrl);
-  const backdrop = poster ? null : backdropOf(spec, assetBase, assetUrl);
+  const backdrop = poster || custom ? null : backdropOf(spec, assetBase, assetUrl);
 
   const start = instantOf(d.date, d.time, d.tz) || 0;
   const lastDay = [d.date, ...d.events.map((event) => event.date)].sort().pop();
@@ -81,18 +98,19 @@ export function renderPage(options) {
   const over = mode === 'live' && lastDay && now >= instantOf(addDays(lastDay, 1), '05:00', d.tz);
 
   const c = {
-    d, s, copy, spec, lang, mode, hosts, names, plainNames, headline, fit, endNames, poster, assetBase, assetUrl, canonicalUrl, rsvpUrl, watermark, now, over,
+    d, s, copy, spec, lang, mode, hosts, names, plainNames, headline, fit, endNames, poster, assetBase, assetUrl, canonicalUrl, rsvpUrl, watermark, now, over, registry,
     photo: (id) => (id && photoUrl ? String(photoUrl(id) ?? '') : ''),
   };
 
-  const sample = [plainNames, headline, d.blessing, d.welcome, d.venueName, d.story].join(' ');
+  const sample = [plainNames, headline, d.blessing, d.welcome, d.venueName, d.story, ...Object.values(d.extra)].join(' ');
   const theme = themeCss({ spec, fit, endSize: endNames?.size, hashSize: sizeForWidth(d.hashtag, spec.fonts.heading, 318), assetBase, poster, lang, sample });
   // The two fonts of the closed entrance. Not in the app, where pages from files cannot preload them.
   const fontUrls = mode === 'live' ? [...new Set([spec.fonts.heading, 'jakarta'])].map((key) => `${assetBase}/fonts/${leadFile(key, { hindi: lang === 'hi' })}`) : [];
   const headParts = { fontUrls, lang, spec, canonicalUrl, nonceAttr, blurUrl: backdrop?.url, mode, title: hosts.length ? `${names.join(` ${s.and} `)} | ${copy.invitation}` : copy.invitation, description: d.welcome.replace(/\s+/g, ' ') || s.join(longDate(d.date, lang), d.venueName), ogImage: absolute(options.ogImage) };
 
+  const drawn = custom ? drawLayout(c) : null;
   if (poster) {
-    return `<!doctype html><html lang="${lang}">${head({ ...headParts, css: [theme, BASE_CSS, POSTER_CSS].join('\n') })}<body><div class="ov-page">${hero(c)}</div></body></html>`;
+    return `<!doctype html><html lang="${lang}">${head({ ...headParts, css: [theme, BASE_CSS, POSTER_CSS, drawn?.css].filter(Boolean).join('\n') })}<body><div class="ov-page">${drawn?.html ?? hero(c)}</div></body></html>`;
   }
 
   const reveal = REVEAL_MODULES[d.reveal] ?? REVEAL_MODULES[spec.reveal] ?? REVEAL_MODULES.doors;
@@ -102,7 +120,7 @@ export function renderPage(options) {
   });
   const ambient = spec.ambient === 'none' ? null : ambientRuntime(spec.ambient);
   const drops = coloursIn(d.dressCode).map((hex, i) => `#ov-drop${i}{background:${hex}}`).join('');
-  const css = [theme, BASE_CSS, entrance.css, ambient?.css, drops].filter(Boolean).join('\n');
+  const css = [theme, BASE_CSS, entrance.css, ambient?.css, drops, drawn?.css].filter(Boolean).join('\n');
 
   const data = {
     mode, slug, start, dayEnd: start ? instantOf(addDays(d.date, 1), '05:00', d.tz) : 0, tz: d.tz, rsvpUrl,
@@ -113,13 +131,13 @@ export function renderPage(options) {
     },
   };
   const script = `var OV=${scriptJson(data)};OV.ambient=${ambient ? `function(canvas,palette,reduced,requestAnimationFrame){${ambient.js}}` : 'null'};${RUNTIME_JS}`;
-  const sections = sectionOrder(d.occasion).map((key) => SECTIONS[key](c)).join('');
-  const float = sections.includes('id="ov-rsvp"') && mode === 'live' ? `<nav aria-label="${esc(s.reply)}"><a class="ov-glass ov-float ov-press" id="ov-float" href="#ov-rsvp">${esc(s.reply)}</a><div class="ov-veil"></div></nav>` : '';
+  const body = drawn?.html ?? `${hero(c)}<main class="ov-main">${registry.sections(d.occasion).map((key) => SECTIONS[key](c)).join('')}${sceneRest(c)}</main>`;
+  const float = body.includes('id="ov-rsvp"') && mode === 'live' ? `<nav aria-label="${esc(s.reply)}"><a class="ov-glass ov-float ov-press" id="ov-float" href="#ov-rsvp">${esc(s.reply)}</a><div class="ov-veil"></div></nav>` : '';
   const tint = spec.art.tint && spec.art.tintOpacity ? '<div class="ov-tint"></div>' : '';
 
   return `<!doctype html><html lang="${lang}"${ARCHED.has(spec.style) ? ' class="ov-arched"' : ''}>${head({ ...headParts, css })}<body>
-<div class="ov-bg" aria-hidden="true"><img${backdrop.soft ? ' class="ov-soft"' : ''} src="${esc(backdrop.url)}" alt="">${tint}</div>
-<div class="ov-page" id="ov-page">${hero(c)}<main class="ov-main">${sections}</main>${closing(c)}</div>
+${backdrop ? `<div class="ov-bg" aria-hidden="true"><img${backdrop.soft ? ' class="ov-soft"' : ''} src="${esc(backdrop.url)}" alt="">${tint}</div>` : ''}
+<div class="ov-page" id="ov-page">${body}${closing(c)}</div>
 ${ambient ? '<canvas class="ov-ambient" id="ov-ambient" aria-hidden="true"></canvas>' : ''}${float}
 <div id="ov-reveal" class="ov-reveal" data-reveal="${reveal.id}">${entrance.html}</div>
 <script${nonceAttr}>${script}</script></body></html>`;

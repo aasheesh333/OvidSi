@@ -120,7 +120,8 @@ test('reduced motion opens at once and nothing moves', skip, async () => {
   await page.locator('.ov-reveal-btn').click();
   await page.waitForFunction(() => document.getElementById('ov-reveal').classList.contains('is-done'));
   assert.equal(await page.locator('#ov-reveal').isVisible(), false);
-  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  // Changes that take a hundredth of a millisecond are no movement, though one may still be running at this moment.
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().activeDuration > 1).length);
   assert.equal(moving, 0);
   await close();
 });

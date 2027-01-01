@@ -20,6 +20,11 @@ export const cssUrl = (url) => `url("${String(url).replace(/["\\\n\r<>]/g, encod
 const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069\uFEFF\p{Cs}]/gu;
 // Signs stacked on one letter paint over the lines around it. No language needs more than this many.
 const STACKED = /(\p{M}{8})\p{M}+/gu;
+// Patterns with \p are slow. These say at once that a text, in English or in Hindi, needs none of that work.
+const MAYBE_CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069\uFEFF\uD800-\uDFFF]/;
+const MAYBE_STACKED = /[^\s!-~\u0904-\u0939]{9}/;
+const UNEVEN_SPACE = /\s\s|[^\S ]/;
+const replaced = (text, maybe, pattern, by) => (maybe.test(text) ? text.replace(pattern, by) : text);
 // Anything but signs without a letter, spaces, and characters that are drawn as nothing.
 const VISIBLE = /[^\p{M}\p{Z}\p{Cc}\p{Cf}\u115F\u1160\u2800\u3164\uFFA0]/u;
 const MAX_LINES = 40;
@@ -38,9 +43,11 @@ function tidyLines(text) {
 
 /** A trimmed single or multi line string of at most max characters. Reads a text of any length in one pass. */
 export function cleanText(value, max, { lines = false } = {}) {
-  const plain = textOf(value).replace(/\r\n?/g, '\n').replace(CONTROL, '').replace(STACKED, '$1').trim();
-  const text = lines ? tidyLines(plain) : plain.replace(/\s+/g, ' ');
-  return VISIBLE.test(text) ? [...text.slice(0, max * 2)].slice(0, max).join('').trim() : '';
+  const printable = replaced(textOf(value).replace(/\r\n?/g, '\n'), MAYBE_CONTROL, CONTROL, '');
+  const plain = replaced(printable, MAYBE_STACKED, STACKED, '$1').trim();
+  const text = lines ? tidyLines(plain) : replaced(plain, UNEVEN_SPACE, /\s+/g, ' ');
+  if (!VISIBLE.test(text)) return '';
+  return text.length <= max ? text.trim() : [...text.slice(0, max * 2)].slice(0, max).join('').trim();
 }
 
 /** A wrong value as a message quotes it: short, and never more than text. */
@@ -58,9 +65,18 @@ export function httpsUrl(value, max = 300) {
   }
 }
 
+const PLAIN = /^[\x20-\x7E]*$/;
+let segmenter;
+/** Without halves of a surrogate pair, from which no address can be made. */
+export const wellFormed = (text) => replaced(text, /[\uD800-\uDFFF]/, /\p{Cs}/gu, '');
+
 /** Splits into what a reader sees as letters, so Devanagari signs stay with their consonant. */
 export function graphemes(text) {
-  if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+  if (PLAIN.test(text)) return [...text];
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    segmenter ??= new Intl.Segmenter('hi', { granularity: 'grapheme' });
+    return [...segmenter.segment(text)].map((s) => s.segment);
+  }
   return text.match(/\P{M}\p{M}*/gu) ?? [];
 }
 

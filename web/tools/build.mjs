@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as esbuild from 'esbuild';
-import { AMBIENTS, CATALOG, FONTS, GROUPS, OCCASIONS, REVEALS, STYLES, sampleDetails, validateTemplate } from '../engine/index.js';
-import { defaultHeadline } from '../engine/occasions.js';
+import { AMBIENTS, CATALOG, FIELDS, FONTS, FORM_GROUPS, GROUPS, OCCASIONS, REGISTRY, REVEALS, STYLES, sampleDetails, validateTemplate } from '../engine/index.js';
+import { writeSchemaFiles } from '../engine/schema/write.mjs';
 import { ALIASES } from '../templates/aliases.js';
 import { withPage } from './lib/browser.mjs';
 import { ASSETS, BAKE_VIEW, bake, missingArt, stale, WEB } from './lib/bake.mjs';
@@ -53,7 +53,7 @@ function mirror(from, to, keep = () => true) {
 }
 
 function catalogue(specs) {
-  const both = (occasion) => ({ en: defaultHeadline(occasion, 'en'), hi: defaultHeadline(occasion, 'hi') });
+  const both = (occasion) => ({ en: REGISTRY.headline(occasion, 'en'), hi: REGISTRY.headline(occasion, 'hi') });
   const content = {
     templates: specs.map((spec) => {
       const { name1, name2 } = sampleDetails(spec.occasions[0], spec);
@@ -61,6 +61,8 @@ function catalogue(specs) {
     }),
     occasions: OCCASIONS.map((occasion) => ({ ...occasion, headline: both(occasion.id) })),
     groups: GROUPS, styles: STYLES, reveals: REVEALS, ambients: AMBIENTS,
+    // The registry (contract section 11.1), from which the app draws its form.
+    formGroups: FORM_GROUPS, fields: FIELDS, categories: REGISTRY.categories, categoryGroups: REGISTRY.groups,
     fonts: Object.fromEntries(Object.values(FONTS).map(({ key, family, category, upperOk, baseScale, devanagariFallback, nativeFiles }) =>
       [key, { family, category, upperOk, baseScale, devanagariFallback, files: nativeFiles }])),
     aliases: ALIASES,
@@ -80,6 +82,7 @@ if (problems.length) {
   process.exit(1);
 }
 
+writeSchemaFiles();
 mkdirSync(join(MOBILE, 'engine'), { recursive: true });
 await bundle();
 const toBake = stale(CATALOG);

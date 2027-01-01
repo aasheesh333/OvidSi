@@ -18,6 +18,7 @@ export function openStore(env) {
     site: (slug) => db.name('published_sites', slug),
     tombstone: (slug) => db.name('slug_tombstones', slug),
     template: (id) => db.name('templates', id),
+    category: (id) => db.name('categories', id),
     templateAsset: (id) => db.name('template_assets', id),
     photo: (id) => db.name('site_photos', id),
     intent: (id) => db.name('deploy_intents', id),

@@ -66,7 +66,8 @@ DemoBackend demoBackend({
   pause: Duration.zero,
 );
 
-ProviderContainer containerFor(DemoBackend backend) {
+ProviderContainer containerFor(Backend backend) {
+  TestWidgetsFlutterBinding.ensureInitialized(); // For the app's visibility.
   final container = ProviderContainer(
     retry: noRetry,
     overrides: [backendProvider.overrideWithValue(backend)],

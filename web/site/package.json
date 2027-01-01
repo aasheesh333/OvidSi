@@ -1,0 +1,24 @@
+{
+  "name": "ovidsi-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ovidsi.com: home, account, unlock, legal pages",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
+    "shots": "node test/shots.mjs",
+    "serve": "node test/support/serve.mjs"
+  },
+  "dependencies": {
+    "@firebase/app": "0.16.8",
+    "@firebase/auth": "1.13.13"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "sharp": "^0.35.6"
+  }
+}

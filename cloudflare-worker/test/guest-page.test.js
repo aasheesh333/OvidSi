@@ -1,8 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
-import { api, db, edit, env, http, HttpResponse, invitation, network, oldSite, publish, put, read, send, unique, visit } from './helpers.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api, db, edit, env, invitation, oldSite, publish, put, read, recover, refuse, send, unique, visit, watchFirestore } from './helpers.js';
+import { increment, patch } from '../src/google/firestore.js';
+import { keep, recall } from '../src/page-cache.js';
 
 const nonceOf = (response) => /script-src 'nonce-([^']+)'/.exec(response.headers.get('content-security-policy'))[1];
-const firestoreDown = () => network.use(http.all(`${env.FIRESTORE_EMULATOR}/*`, () => HttpResponse.json({ error: { status: 'UNAVAILABLE' } }, { status: 503 })));
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+/** Copies are written after the answer has gone out. */
+const copyOf = (slug, state = 'live') => vi.waitFor(async () => {
+  const copy = await recall(slug, env);
+  expect(copy?.state).toBe(state);
+  return copy;
+}, { timeout: 3000 });
 
 describe('a couple\'s page', () => {
   it('shows each couple their own page, from the cache as well', async () => {
@@ -18,7 +28,7 @@ describe('a couple\'s page', () => {
       expect(b).not.toContain('Kavya');
     }
     // From here on only the cache can answer, and it still keeps them apart.
-    firestoreDown();
+    refuse('UNAVAILABLE');
     expect(await (await visit(one.slug)).text()).toContain('Kavya');
     expect(await (await visit(two.slug)).text()).toContain('Zoya');
     expect((await visit(unique('not-cached'))).status).toBe(503);
@@ -27,7 +37,7 @@ describe('a couple\'s page', () => {
   it('does not use a cached page that belongs to someone else', async () => {
     const mine = await invitation({ name1: 'Kavya' });
     await publish(mine);
-    await caches.default.put(`https://pages.ovidsi.com/${mine.slug}`, new Response('Zoya', { headers: { 'cache-control': 'max-age=60', 'x-page': 'zoya-kabir' } }));
+    await caches.default.put(`https://pages.ovidsi.com/${mine.slug}`, new Response('Zoya', { headers: { 'cache-control': 'max-age=60', 'x-copy': JSON.stringify({ name: 'zoya-kabir', state: 'live', checkedAt: Date.now() }) } }));
     expect(await (await visit(mine.slug)).text()).toContain('Kavya');
   });
 
@@ -85,19 +95,132 @@ describe('a couple\'s page', () => {
     expect([response.status, await response.text()]).toEqual([200, '']);
   });
 
-  it('counts people, not link previews or reloads', async () => {
+  it('counts people, not link previews or reloads, and writes only one view in ten', async () => {
     const inv = await invitation();
     await publish(inv);
     const from = (ip, agent) => visit(inv.slug, '/', { headers: { 'cf-connecting-ip': ip, 'user-agent': agent } });
     const phone = 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile';
-    await from('1.1.1.1', phone);
-    await from('1.1.1.1', phone);
-    await from('2.2.2.2', phone);
-    await from('3.3.3.3', 'WhatsApp/2.25');
-    await vi.waitFor(async () => expect((await read(db.site(inv.slug))).views).toBe(2), { timeout: 3000 });
+    const chance = vi.spyOn(Math, 'random').mockReturnValue(0.099);
+    try {
+      await from('1.1.1.1', phone);
+      await from('1.1.1.1', phone);
+      await from('2.2.2.2', phone);
+      await from('3.3.3.3', 'WhatsApp/2.25');
+      await vi.waitFor(async () => expect((await read(db.site(inv.slug))).views).toBe(20), { timeout: 3000 });
+      chance.mockReturnValue(0.1);
+      const calls = watchFirestore();
+      for (let i = 0; i < 9; i += 1) await from(`4.4.4.${i}`, phone);
+      await new Promise((done) => { setTimeout(done, 200); });
+      expect(calls.filter(({ verb }) => verb === 'commit')).toEqual([]);
+    } finally {
+      chance.mockRestore();
+    }
     await edit(inv, { name1: 'Ashwini' });
     await publish(inv, {});
-    expect((await read(db.site(inv.slug))).views).toBe(2);
+    expect((await read(db.site(inv.slug))).views).toBe(20);
+  });
+});
+
+describe('what a page costs', () => {
+  afterEach(() => vi.useRealTimers());
+  const wait = (ms) => vi.setSystemTime(Date.now() + ms);
+
+  it('is one read when it is cold and none when it is warm, also for a page that is not there', async () => {
+    const inv = await invitation();
+    await publish(inv);
+    const nobody = unique('nobody');
+    const calls = watchFirestore();
+    for (const [slug, state] of [[inv.slug, 'live'], [nobody, 'missing']]) {
+      calls.length = 0;
+      await visit(slug);
+      await copyOf(slug, state);
+      await visit(slug);
+      expect(calls.map(({ verb, size }) => [verb, size]), slug).toEqual([['batchGet', 1]]);
+    }
+  });
+
+  it('does not draw a page again while nothing about it has changed, but does from time to time', async () => {
+    const inv = await invitation({ name1: 'Kavya' });
+    await publish(inv);
+    await visit(inv.slug);
+    const copy = await copyOf(inv.slug);
+    const mark = () => keep(inv.slug, { ...copy, body: 'the copy' }, 86_400, env);
+    await mark();
+    // Counting guests changes the document, but not what they see.
+    await db.commit([increment(db.site(inv.slug), 'views')]);
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * MINUTE });
+    expect(await (await visit(inv.slug)).text()).toBe('the copy');
+
+    wait(6 * HOUR);
+    expect(await (await visit(inv.slug)).text()).toContain('Kavya');
+
+    await mark();
+    await db.commit([patch(db.site(inv.slug), { watermark: false })]);
+    wait(2 * MINUTE);
+    const changed = await (await visit(inv.slug)).text();
+    expect(changed).toContain('Kavya');
+    expect(changed).not.toContain('class="ov-sign"');
+  });
+});
+
+describe('when Firestore refuses', () => {
+  afterEach(() => vi.useRealTimers());
+  const wait = (ms) => vi.setSystemTime(Date.now() + ms);
+
+  it('shows the last good copy for a day, and after that a calm page that says when to come back', async () => {
+    const inv = await invitation({ name1: 'Kavya' });
+    await publish(inv);
+    await visit(inv.slug);
+    const { checkedAt } = await copyOf(inv.slug);
+    for (const status of ['RESOURCE_EXHAUSTED', 'UNAVAILABLE']) {
+      refuse(status);
+      vi.useFakeTimers({ toFake: ['Date'], now: checkedAt + DAY - MINUTE });
+      const copy = await visit(inv.slug);
+      expect([copy.status, (await copy.text()).includes('Kavya')], status).toEqual([200, true]);
+      vi.useRealTimers();
+    }
+    refuse();
+    vi.useFakeTimers({ toFake: ['Date'], now: checkedAt + DAY + MINUTE });
+    const late = await visit(inv.slug);
+    expect(late.status).toBe(503);
+    expect(Number(late.headers.get('retry-after'))).toBeGreaterThan(0);
+    const text = await late.text();
+    expect(text).not.toContain('Kavya');
+    expect(text).toContain('after 2 pm');
+  });
+
+  it('never brings back a page that was taken down or deleted, once a data centre knows', async () => {
+    for (const [end, state, status] of [
+      [(inv) => api('POST', '/v1/undeploy', { user: inv.uid, body: { slug: inv.slug } }), 'down', 410],
+      [(inv) => db.commit([{ delete: db.site(inv.slug) }]), 'missing', 404],
+    ]) {
+      vi.useRealTimers();
+      recover();
+      const inv = await invitation({ name1: 'Kavya' });
+      await publish(inv);
+      await visit(inv.slug);
+      // The copy another data centre made before the page went away.
+      const elsewhere = await copyOf(inv.slug);
+      await end(inv);
+      await keep(inv.slug, elsewhere, 86_400, env);
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * MINUTE });
+      expect((await visit(inv.slug)).status).toBe(status);
+      await copyOf(inv.slug, state);
+      refuse();
+      wait(2 * MINUTE);
+      const after = await visit(inv.slug);
+      expect([after.status, (await after.text()).includes('Kavya')]).toEqual([status, false]);
+    }
+  });
+
+  it('drops the copy at once where the page was taken down', async () => {
+    const inv = await invitation({ name1: 'Kavya' });
+    await publish(inv);
+    await visit(inv.slug);
+    await copyOf(inv.slug);
+    await api('POST', '/v1/undeploy', { user: inv.uid, body: { slug: inv.slug } });
+    refuse();
+    expect((await visit(inv.slug)).status).toBe(503);
   });
 });
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CATALOG, resolveTemplate, validateTemplate } from '../engine/index.js';
+import { CATALOG, FIELDS, FORM_GROUPS, OCCASIONS, REGISTRY, resolveTemplate, validateTemplate } from '../engine/index.js';
 import { aliasOf } from '../templates/aliases.js';
 
 const WEB = fileURLToPath(new URL('..', import.meta.url));
@@ -75,4 +75,12 @@ test('no name of another maker is anywhere under web/', () => {
     const text = path.toLowerCase() + (statSync(path).isFile() && !/\.(webp|woff2|png|ttf)$/.test(path) ? readFileSync(path, 'utf8').toLowerCase() : '');
     for (const name of names) assert.ok(!text.includes(name), path);
   }
+});
+
+test('the app gets the form, the categories and every template from the build', () => {
+  const built = JSON.parse(readFileSync(join(WEB, '../mobile/assets/catalog.json'), 'utf8'));
+  const old = 'mobile/assets/catalog.json is out of date: npm run build';
+  assert.deepEqual([built.formGroups, built.fields, built.categories, built.categoryGroups], JSON.parse(JSON.stringify([FORM_GROUPS, FIELDS, REGISTRY.categories, REGISTRY.groups])), old);
+  assert.deepEqual(built.templates.map(({ sample, ...spec }) => spec), CATALOG, old);
+  assert.deepEqual(built.occasions.map(({ id }) => id), OCCASIONS.map(({ id }) => id), old);
 });

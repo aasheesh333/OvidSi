@@ -1,16 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
-void main() {
-  runApp(const MainApp());
-}
+import 'app/app.dart';
+import 'app/bootstrap.dart';
+import 'core/core.dart' show GlassShader;
+import 'shared/stored_choices.dart';
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Both belong to the very first frame, and neither can keep the app from starting.
+  await Future.wait([GlassShader.load(), StoredChoices.open()]);
+  await bootstrap(const TheApp());
 }

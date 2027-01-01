@@ -67,6 +67,38 @@ void main() {
     );
   });
 
+  test('the own live link needs no question', () async {
+    final backend = demoBackend()..failNext = AppFailure.busy;
+    final container = containerFor(backend);
+    await settle(container);
+    final provider = slugStatusProvider((
+      slug: 'ananya-rohan',
+      invitationId: 'demo-wedding',
+    ));
+    container.listen(provider, (_, _) {});
+    final status = await container.read(provider.future);
+    expect((status.canUse, status.mine), (true, true));
+    expect(backend.failNext, isNotNull, reason: 'the server was not asked');
+  });
+
+  test('a link is asked about once typing stops, and only once', () async {
+    final backend = demoBackend();
+    final container = containerFor(backend);
+    await settle(container);
+    SlugQuery query(String slug) => (slug: slug, invitationId: null);
+    // Passed on the way to the whole word.
+    container.listen(slugStatusProvider(query('our')), (_, _) {}).close();
+    final provider = slugStatusProvider(query('our-day'));
+    final field = container.listen(provider, (_, _) {});
+    expect((await container.read(provider.future)).available, isTrue);
+    field.close();
+    await pumpEventQueue();
+    backend.failNext = AppFailure.busy;
+    container.listen(provider, (_, _) {});
+    expect((await container.read(provider.future)).available, isTrue);
+    expect(backend.failNext, isNotNull, reason: 'the answer was kept');
+  });
+
   test('the gallery hides locked designs on iOS', () async {
     Future<List<String>> ids({required bool pro}) async {
       final container = containerFor(demoBackend(pro: pro));

@@ -5,7 +5,6 @@ import { compileLayout, COMPONENTS, CONDITIONS, drawLayout, LISTS, renderLayout,
 import { normalizeDetails, normalizeTemplate } from '../engine/index.js';
 import { hostsOf } from '../engine/details.js';
 import { strings } from '../engine/i18n.js';
-import { occasionCopy } from '../engine/occasions.js';
 import { REGISTRY } from '../engine/schema/registry.js';
 
 const messages = (layout) => compileLayout(layout).problems.map(({ line, message }) => `${line}: ${message}`);
@@ -21,7 +20,7 @@ function context(details, { layout, extraFields, hides } = {}) {
     palette: { ink: '#201020', accent: '#A04020', surface: '#FFF8F0', wash: '#E0A080', deep: '#201020', onDeep: '#FFF0E0' }, nameBox: { x: 50, y: 40, w: 70, h: 30 },
   }), layout, extraFields, hides };
   const d = { ...normalizeDetails(details), extra: details.extra ?? {} };
-  const [s, copy, hosts] = [strings(d.language), occasionCopy(d.occasion, d.language), hostsOf(d)];
+  const [s, copy, hosts] = [strings(d.language), REGISTRY.copy(d.occasion, d.language), hostsOf(d)];
   const names = hosts.map((host) => host.name);
   return {
     d, s, copy, spec, lang: d.language, mode: 'live', hosts, names, plainNames: names.join(' and '), headline: d.headline || 'are getting married', poster: false, over: false,

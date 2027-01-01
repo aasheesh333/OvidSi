@@ -1,3 +1,4 @@
+import { graphemes } from '../text.js';
 import { alpha, materials, mix } from './color.js';
 import { GLIDE, SETTLE, SPRING } from './motion.js';
 
@@ -6,8 +7,6 @@ export const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESCA
 
 const ARIA = { en: 'Tap to open the invitation', hi: 'निमंत्रण खोलने के लिए छुएँ' };
 const TAP = { en: 'Tap to open', hi: 'खोलने के लिए छुएँ' };
-
-const graphemes = (s) => [...new Intl.Segmenter('hi', { granularity: 'grapheme' }).segment(s)].length;
 
 /** Everything a module needs, with its class prefix and gradient ids already namespaced. */
 export function scene(id, ctx) {
@@ -48,8 +47,8 @@ export const metalCss = (m, angle = '160deg') =>
 /** Monogram markup: initials with a lighter ampersand between them. */
 function monogram(s) {
   const [a, b] = s.mono.split(/\s*[&+]\s*/, 2);
-  if (!b) return { html: `<span>${escapeHtml(a)}</span>`, size: graphemes(a) > 2 ? 30 : graphemes(a) > 1 ? 44 : 62 };
-  return { html: `<span>${escapeHtml(a)}</span><i>&amp;</i><span>${escapeHtml(b)}</span>`, size: graphemes(a + b) > 2 ? 28 : 36 };
+  if (!b) return { html: `<span>${escapeHtml(a)}</span>`, size: graphemes(a).length > 2 ? 30 : graphemes(a).length > 1 ? 44 : 62 };
+  return { html: `<span>${escapeHtml(a)}</span><i>&amp;</i><span>${escapeHtml(b)}</span>`, size: graphemes(a + b).length > 2 ? 28 : 36 };
 }
 
 /** The trigger. Its hit area is the whole screen, so a tap anywhere opens the page. */

@@ -51,9 +51,6 @@ class _DemoAccount implements AccountRepository {
   Stream<UserAccount> watch() => _demo.account.watch();
 
   @override
-  Future<void> ensure() async {}
-
-  @override
   Future<UserAccount> refresh() async {
     await _demo.server();
     return _demo.account.value;
@@ -87,13 +84,21 @@ class _DemoProfiles implements ProfileRepository {
   final DemoBackend _demo;
 
   @override
-  Stream<Map<Occasion, Details>> watchAll() => _demo.profiles.watch();
+  Stream<Map<Occasion, Details>> watchAll({bool confirmed = false}) =>
+      _demo.profiles.watch();
 
   @override
-  Future<void> save(Details details) async => _demo.profiles.value = {
-    ..._demo.profiles.value,
-    details.occasion: details.normalized(),
-  };
+  Future<Details?> find(Occasion occasion) async =>
+      _demo.profiles.value[occasion];
+
+  @override
+  Future<void> save(Details details) {
+    _demo.profiles.value = {
+      ..._demo.profiles.value,
+      details.occasion: details.normalized(),
+    };
+    return _demo.written();
+  }
 }
 
 class _DemoPhotos implements PhotoRepository {
@@ -128,7 +133,8 @@ class _DemoInvitations implements InvitationRepository {
   String newId() => 'demo-invitation-${_demo.nextNumber}';
 
   @override
-  Stream<List<Invitation>> watchAll() => _demo.invitations.watch();
+  Stream<List<Invitation>> watchAll({bool confirmed = false}) =>
+      _demo.invitations.watch();
 
   @override
   Future<Invitation?> find(String id) async {
@@ -139,7 +145,7 @@ class _DemoInvitations implements InvitationRepository {
   }
 
   @override
-  Future<void> save(Invitation invitation) async {
+  Future<void> save(Invitation invitation) {
     final now = DateTime.now();
     final saved = invitation.copyWith(
       details: invitation.details.normalized(),
@@ -153,6 +159,7 @@ class _DemoInvitations implements InvitationRepository {
       for (final other in _demo.invitations.value)
         if (other.id != saved.id) other,
     ];
+    return _demo.written();
   }
 
   @override
@@ -165,7 +172,7 @@ class _DemoInvitations implements InvitationRepository {
   }
 
   @override
-  Future<void> waitForSync() async {}
+  Future<void> waitForSync() => _demo.server();
 }
 
 class _DemoSites implements SiteRepository {
@@ -174,7 +181,8 @@ class _DemoSites implements SiteRepository {
   final DemoBackend _demo;
 
   @override
-  Stream<List<PublishedSite>> watchAll() => _demo.sites.watch();
+  Stream<List<PublishedSite>> watchAll({bool confirmed = false}) =>
+      _demo.sites.watch();
 
   @override
   Future<SlugStatus> checkSlug(String slug, {String? invitationId}) async {
@@ -245,7 +253,7 @@ class _DemoDeploys implements DeployRepository {
     if (invitation == null) {
       throw AppFailure.fromApi(404, 'invitation_not_found', '');
     }
-    final catalog = await _demo.templates.watch(signedIn: true).first;
+    final catalog = await _demo.templates.watch().first;
     final template = catalog.find(invitation.templateId);
     if (template == null) {
       throw AppFailure.fromApi(422, 'template_not_found', '');

@@ -23,6 +23,28 @@ export const keySets = () => [
   http.get('https://firebaseappcheck.googleapis.com/v1/jwks', () => HttpResponse.json({ keys: [jwk] })),
 ];
 
+/** A database of its own, for tests that look at whole collections: all test files share one emulator. */
+export function ownDatabase(name) {
+  const own = { ...env, FIRESTORE_DATABASE_ID: name };
+  return { env: own, db: openStore(own) };
+}
+
+/** Firestore refuses everything from now on: a used up daily limit, or with 'UNAVAILABLE' an outage. */
+export const refuse = (status = 'RESOURCE_EXHAUSTED') => network.use(http.all(`${env.FIRESTORE_EMULATOR}/*`, () =>
+  HttpResponse.json({ error: { status, message: 'Quota exceeded.' } }, { status: status === 'RESOURCE_EXHAUSTED' ? 429 : 503 })));
+export const recover = () => { network.resetHandlers(); network.use(...keySets()); };
+
+/** Everything asked of Firestore from now on: [{ verb: 'batchGet', size: 3, body }]. size counts documents or writes. */
+export function watchFirestore() {
+  const calls = [];
+  network.use(http.all(`${env.FIRESTORE_EMULATOR}/*`, async ({ request }) => {
+    const body = await request.clone().json();
+    calls.push({ verb: request.url.slice(request.url.lastIndexOf(':') + 1), size: (body.documents ?? body.writes ?? [0]).length, body });
+    return passthrough();
+  }));
+  return calls;
+}
+
 export async function signToken(claims, { header = {}, forged = false } = {}) {
   const unsigned = `${jsonPart({ alg: 'RS256', typ: 'JWT', kid: 'k1', ...header })}.${jsonPart(claims)}`;
   const key = forged ? stranger.privateKey : good.privateKey;

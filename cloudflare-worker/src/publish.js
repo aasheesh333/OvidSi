@@ -4,6 +4,7 @@
 import { ApiError, isId, randomId, requireId } from './http.js';
 import { create, isConflict, patch, remove, replace } from './google/firestore.js';
 import { today, takeOne } from './counters.js';
+import { isExpired } from './clean-up.js';
 import { checkDetails } from './details.js';
 import { hasPro } from './entitlement.js';
 import { liveUrl, reachableUrl } from './hosts.js';
@@ -14,10 +15,11 @@ import { forgetPage } from './page-cache.js';
 const INTENT_LIFE = 60 * 60_000;
 const REWARD_LASTS = 24 * 60 * 60_000;
 const NO_AD_PER_DAY = 3;
-const LIVE_PAGES = 25;
+export const LIVE_PAGES = 25;
 // Pages that were taken down keep their address, so those need a limit too.
 const ADDRESSES = 60;
-const ATTEMPTS = 5;
+// Each one is 7 calls, or 13 when every read has to be repeated, and a request may make 50.
+const ATTEMPTS = 3;
 
 const SLUG_MESSAGES = {
   taken: 'This address is taken. Please choose another.',
@@ -84,12 +86,14 @@ export async function createIntent({ db, user, body }) {
   return { intentId, needsAd: page.needsAd, watermark: page.watermark, slug: page.slug };
 }
 
+/** In production only AdMob's own callback counts as watched. */
+const isEarned = ({ env, intent, body }) => intent.data.rewarded === true || (env.AD_VERIFICATION === 'client' && body.adWatched === true);
+
 /**
  * How the free page is allowed: { earned } when an ad was watched, { write } for a page without one, null to keep waiting.
- * In production only AdMob's own callback counts as watched.
  */
 async function adDecision({ db, env, uid, intent, body }) {
-  if (intent.data.rewarded === true || (env.AD_VERIFICATION === 'client' && body.adWatched === true)) return { earned: true };
+  if (isEarned({ env, intent, body })) return { earned: true };
   if (body.adUnavailable !== true) return null;
   const write = await takeOne(db, db.counter(`noad_${uid}_${today()}`), NO_AD_PER_DAY, uid);
   if (!write) throw new ApiError(429, 'ad_limit', 'No ad is available right now, and today\'s pages without one are used up. Please try again later.');
@@ -100,9 +104,11 @@ async function attempt({ db, env, user, body, intentName }) {
   const now = Date.now();
   const intent = await db.get(intentName);
   if (!intent || intent.data.userId !== user.uid) throw new ApiError(404, 'intent_not_found', 'Please start publishing again.');
+  if (isExpired(intent, now)) throw new ApiError(410, 'intent_expired', 'This took too long. Please start publishing again.');
   // The app may ask again when an answer was lost on the way; that must not cost another ad.
   if (intent.data.usedAt) return { slug: intent.data.slug, watermark: intent.data.watermark };
-  if (intent.data.expiresAt.getTime() < now) throw new ApiError(410, 'intent_expired', 'This took too long. Please start publishing again.');
+  // The app asks every few seconds while an ad is being confirmed. Until it is, one read is enough.
+  if (intent.data.needsAd && body.adUnavailable !== true && !isEarned({ env, intent, body })) return null;
 
   const page = await plan(db, user.uid, intent.data.invitationId, now);
   const ad = page.needsAd ? await adDecision({ db, env, uid: user.uid, intent, body }) : {};

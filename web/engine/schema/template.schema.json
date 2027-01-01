@@ -232,8 +232,8 @@
       ],
       "additionalProperties": false
      },
-     "minItems": 1,
-     "maxItems": 8
+     "maxItems": 8,
+     "description": "A scene needs at least one picture. A custom template may do without."
     },
     "tint": {
      "type": "string",
@@ -245,9 +245,7 @@
      "maximum": 1
     }
    },
-   "required": [
-    "layers"
-   ],
+   "required": [],
    "additionalProperties": false
   },
   "nameBox": {
@@ -759,7 +757,6 @@
   "order",
   "palette",
   "fonts",
-  "art",
   "nameBox",
   "card",
   "reveal",
@@ -782,8 +779,21 @@
   ]
  },
  "else": {
+  "required": [
+   "art"
+  ],
   "properties": {
-   "layout": false
+   "layout": false,
+   "art": {
+    "required": [
+     "layers"
+    ],
+    "properties": {
+     "layers": {
+      "minItems": 1
+     }
+    }
+   }
   }
  }
 }

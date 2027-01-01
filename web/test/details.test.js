@@ -22,7 +22,7 @@ test('a document of the old app becomes schema 2', () => {
       schema: 2, occasion: 'wedding', hosts: 'couple', name1: 'Ananya', name2: 'Rohan', hostSide: 'second', age: 0, headline: '', family1: '', family2: '',
       blessing: '|| Shri Ganeshay Namah ||\nWith blessings', welcome: 'Welcome', story: '', date: '2026-12-18', time: '18:00', tz: 'Asia/Kolkata',
       venueName: 'City Palace', venueQuery: 'City Palace, Udaipur', dressCode: 'Haldi: Yellow\nWedding: Ethnic', nearby: 'Lake, Fort', film: 'https://example.com/v',
-      hashtag: '', contactName: '', contactPhone: '', photos: [], cover: '', language: 'en', reveal: 'curtain', events: undefined, modules: undefined,
+      hashtag: '', contactName: '', contactPhone: '', photos: [], cover: '', language: 'en', reveal: 'curtain', events: undefined, modules: undefined, extra: {},
     },
   );
   assert.deepEqual(d.modules, { countdown: true, scratch: false, rsvp: true, gallery: true, story: true, nearby: true });
@@ -55,7 +55,7 @@ test('limits, wrong types and hidden characters', () => {
     occasion: 'nope', name1: `  A\u202Esha\u0000 ${'x'.repeat(90)}`, age: 400, tz: 'Mars/Base', date: '2027-02-30', time: '25:00', hashtag: '##our day!', contactPhone: 'call me',
     photos: ['a', 'a', 'b/c', 'd', 'e', 'f', 'g', 'h', 'i'], events: Array.from({ length: 20 }, () => ({ title: 'E' })), modules: { rsvp: false },
   });
-  assert.equal(d.occasion, 'wedding');
+  assert.equal(d.occasion, 'nope', 'it may be a category from the database');
   assert.equal([...d.name1].length, 60);
   assert.ok(d.name1.startsWith('Asha x'));
   assert.deepEqual([d.age, d.tz, d.date, d.time, d.hashtag, d.contactPhone], [0, 'Asia/Kolkata', '', '', '#ourday', '']);

@@ -41,7 +41,8 @@ test('no value in any place of template.json stops the check', () => {
       path.slice(0, -1).reduce((at, key) => at[key], template)[path.at(-1)] = value;
       const where = `${path.join('.')} = ${JSON.stringify(value)}`;
       assert.doesNotThrow(() => checkFiles({ ...given, template }), where);
-      if (path.length === 1 && ['occasions', 'art', 'palette'].includes(path[0])) assert.ok(checkFiles({ ...given, template }).some(({ level }) => level === 'error'), where);
+      // A layout can do without pictures.
+      if (path.length === 1 && ['occasions', 'art', 'palette'].includes(path[0]) && where !== 'art = {}') assert.ok(checkFiles({ ...given, template }).some(({ level }) => level === 'error'), where);
       assert.doesNotThrow(() => { casesOf(template); markersFor(template, 'party'); }, where);
     }
   }

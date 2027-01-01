@@ -5,7 +5,7 @@ import { fitNames } from '../page/names.js';
 import { layerUrl } from '../page/hero.js';
 import { compileLayout } from './compile.js';
 import { layoutComponents, posterComponents } from './components.js';
-import { emptyData, layoutData } from './data.js';
+import { emptyData, extrasOf, layoutData } from './data.js';
 import { FRAME_ID, ROOT_ID } from './names.js';
 import { renderLayout } from './render.js';
 import { COMPONENTS } from './slots.js';
@@ -47,16 +47,29 @@ function variables(c, fit) {
 :where(#${ROOT_ID}) .ov-amp{color:inherit}${c.poster ? `#${ROOT_ID} ov-names{visibility:hidden}` : ''}`;
 }
 
+const KEPT = 6;
+const kept = [];
+/** The layouts of the last few pages. Most guests of a server open pages of few templates, and reading a layout is the slow part. */
+function compiledOnce({ layout, extraFields: given }) {
+  const { html = '', css = '' } = layout ?? {};
+  const extraFields = extrasOf({ extraFields: given });
+  const keys = extraFields.map((field) => field.key).join();
+  const at = kept.findIndex((one) => one.html === html && one.css === css && one.keys === keys);
+  const [found] = at < 0 ? [{ html, css, keys, compiled: compileLayout({ html, css, extraFields }) }] : kept.splice(at, 1);
+  kept.unshift(found);
+  kept.length = Math.min(kept.length, KEPT);
+  return found.compiled;
+}
+
 /**
  * drawLayout(c) -> { html, css, shown, rest, problems }
  *
- * c is the same object renderPage() hands to hero() and SECTIONS; c.spec.layout is { html, css }. The layout is
- * cleaned again on every call, so nothing that reached the database another way can get onto a page.
+ * c is the same object renderPage() hands to hero() and SECTIONS; c.spec.layout is { html, css }, as it was written. The
+ * layout is always cleaned here, so nothing that reached the database another way can get onto a page.
  * html takes the place of hero and sections; css goes after the style sheet of the engine.
  */
 export function drawLayout(c) {
-  const { html = '', css = '' } = c.spec.layout ?? {};
-  const compiled = compileLayout({ html, css, extraFields: c.spec.extraFields });
+  const compiled = compiledOnce(c.spec);
   const fit = fitNames(c.names, '', c.spec, c.lang);
   const drawn = renderLayout(compiled, c.poster ? emptyData() : layoutData(c), c.poster ? posterComponents(c, fit) : layoutComponents(c, fit));
   return {

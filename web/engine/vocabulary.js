@@ -1,34 +1,13 @@
 // The shared vocabulary (contract section 3) with its labels. Icon names are Lucide names.
+// Categories are listed in schema/categories.json. Not imported from registry.js, which needs the entrances from here.
+
+import { BUILT_IN, GROUPS as CATEGORY_GROUPS } from './schema/category.js';
 
 const item = (id, en, hi, rest) => ({ id, label: { en, hi }, ...rest });
 
-export const OCCASIONS = [
-  item('wedding', 'Wedding', 'शादी', { group: 'wedding', hosts: 'couple', icon: 'heart' }),
-  item('savethedate', 'Save the date', 'सेव द डेट', { group: 'wedding', hosts: 'couple', icon: 'calendar-heart' }),
-  item('engagement', 'Engagement', 'सगाई', { group: 'wedding', hosts: 'couple', icon: 'gem' }),
-  item('haldi', 'Haldi', 'हल्दी', { group: 'wedding', hosts: 'couple', icon: 'sun' }),
-  item('mehendi', 'Mehendi', 'मेहंदी', { group: 'wedding', hosts: 'couple', icon: 'hand' }),
-  item('sangeet', 'Sangeet', 'संगीत', { group: 'wedding', hosts: 'couple', icon: 'music' }),
-  item('reception', 'Reception', 'रिसेप्शन', { group: 'wedding', hosts: 'couple', icon: 'wine' }),
-  item('anniversary', 'Anniversary', 'सालगिरह', { group: 'wedding', hosts: 'couple', icon: 'infinity' }),
-  item('birthday', 'Birthday', 'जन्मदिन', { group: 'birthday', hosts: 'single', icon: 'cake' }),
-  item('party', 'Party', 'पार्टी', { group: 'party', hosts: 'single', icon: 'party-popper' }),
-  item('garba', 'Garba night', 'गरबा', { group: 'party', hosts: 'single', icon: 'drum' }),
-  item('babyshower', 'Baby shower', 'गोद भराई', { group: 'baby', hosts: 'couple', icon: 'baby' }),
-  item('naming', 'Naming ceremony', 'नामकरण', { group: 'baby', hosts: 'single', icon: 'sparkles' }),
-  item('housewarming', 'Housewarming', 'गृह प्रवेश', { group: 'home', hosts: 'single', icon: 'house' }),
-  item('pooja', 'Pooja', 'पूजा', { group: 'home', hosts: 'single', icon: 'flame' }),
-];
-
-const occasionsIn = (group) => OCCASIONS.filter((o) => o.group === group).map((o) => o.id);
-
-export const GROUPS = [
-  item('wedding', 'Wedding', 'शादी', { icon: 'heart', occasions: occasionsIn('wedding') }),
-  item('birthday', 'Birthday', 'जन्मदिन', { icon: 'cake', occasions: occasionsIn('birthday') }),
-  item('party', 'Party', 'पार्टी', { icon: 'party-popper', occasions: occasionsIn('party') }),
-  item('baby', 'Baby', 'शिशु', { icon: 'baby', occasions: occasionsIn('baby') }),
-  item('home', 'Home and pooja', 'घर और पूजा', { icon: 'house', occasions: occasionsIn('home') }),
-];
+/** The categories of the registry in the short form of the first version: { id, label, group, hosts, icon }. */
+export const OCCASIONS = BUILT_IN.map(({ id, label, group, hosts, icon }) => ({ id, label, group, hosts: hosts[0], icon }));
+export const GROUPS = CATEGORY_GROUPS.map((group) => ({ ...group, occasions: OCCASIONS.filter((occasion) => occasion.group === group.id).map(({ id }) => id) }));
 
 export const STYLES = [
   item('temple', 'Temple', 'मंदिर'),
@@ -74,8 +53,4 @@ export const LAYER_ANIMS = ['none', 'sway', 'float', 'glow', 'twinkle', 'drift']
 export const CARDS = ['ivory', 'night'];
 
 const ids = (list) => new Set(list.map((x) => x.id));
-export const IDS = {
-  occasion: ids(OCCASIONS), style: ids(STYLES), reveal: ids(REVEALS), ambient: ids(AMBIENTS),
-};
-
-export const occasionOf = (id) => OCCASIONS.find((o) => o.id === id) ?? OCCASIONS[0];
+export const IDS = { style: ids(STYLES), reveal: ids(REVEALS), ambient: ids(AMBIENTS) };

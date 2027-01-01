@@ -25,12 +25,16 @@ const WHY_NOT = {
   property: 'Registered properties would reach the whole page.', page: 'It has no use on a phone.',
 };
 
-const write = (tokens) => tokens.map((token) => token.text).join('').trim();
+const write = (tokens) => {
+  let text = '';
+  for (const token of tokens) text += token.text;
+  return text.trim();
+};
 const trim = (tokens) => {
   let [from, to] = [0, tokens.length];
   while (from < to && tokens[from].type === 'space') from += 1;
   while (to > from && tokens[to - 1].type === 'space') to -= 1;
-  return tokens.slice(from, to);
+  return from || to < tokens.length ? tokens.slice(from, to) : tokens;
 };
 
 /** Splits at the commas that are not inside brackets. */
@@ -55,12 +59,11 @@ export function cleanCss(source) {
 
   const tokens = tokenize(source, report);
   const keyframes = new Set();
-  tokens.forEach((token, i) => {
-    if (token.type === 'at' && /^(?:-webkit-)?keyframes$/.test(token.value)) {
-      const name = tokens.slice(i + 1, i + 3).find((next) => next.type !== 'space');
-      if (name?.type === 'word') keyframes.add(name.value);
-    }
-  });
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (tokens[i].type !== 'at' || !/^(?:-webkit-)?keyframes$/.test(tokens[i].value)) continue;
+    const name = tokens.slice(i + 1, i + 3).find((next) => next.type !== 'space');
+    if (name?.type === 'word') keyframes.add(name.value);
+  }
   let pos = 0;
   let selectors = 0;
   let written = 0;
@@ -72,15 +75,15 @@ export function cleanCss(source) {
     let usable = true;
     for (; pos < tokens.length; pos += 1) {
       const token = tokens[pos];
-      if (['open', 'close', 'semi'].includes(token.type)) {
+      const { type } = token;
+      if (type === 'open' || type === 'close' || type === 'semi') {
         if (waiting.length) { report('A bracket is not closed here.', token.at); usable = false; }
-        return { part: trim(part), usable, end: token.type };
+        return { part: trim(part), usable, end: type };
       }
-      if (token.type === 'paren' || token.type === 'call' || token.type === 'bracket') waiting.push(OPENERS[token.type]);
-      else if (token.type === 'end' || token.type === 'unbracket') {
-        if (waiting.pop() !== token.type) { report('This bracket closes nothing.', token.at); usable = false; }
-      }
-      if (token.type === 'bad') usable = false;
+      if (type === 'paren' || type === 'call' || type === 'bracket') waiting.push(OPENERS[type]);
+      else if (type === 'end' || type === 'unbracket') {
+        if (waiting.pop() !== type) { report('This bracket closes nothing.', token.at); usable = false; }
+      } else if (type === 'bad') usable = false;
       part.push(token);
     }
     return { part: trim(part), usable, end: waiting.length ? 'broken' : 'eof' };
@@ -98,8 +101,12 @@ export function cleanCss(source) {
 
   function valueProblem(property, value) {
     if (value.length > MAX_VALUE_TOKENS) return `The value of ${property} is too long.`;
-    if (value.filter((token) => token.type === 'call' && ['blur', 'drop-shadow'].includes(token.value)).length > MAX_BLURS) return `${property} can have at most ${MAX_BLURS} blurs and shadows.`;
+    let blurs = 0;
+    for (const token of value) if (token.type === 'call' && (token.value === 'blur' || token.value === 'drop-shadow')) blurs += 1;
+    if (blurs > MAX_BLURS) return `${property} can have at most ${MAX_BLURS} blurs and shadows.`;
     for (const token of value) {
+      // Most values are these, and always fine.
+      if (token.type === 'space' || token.type === 'word' || token.type === 'number') continue;
       if (token.type === 'url' && !(token.value.startsWith('#') && NAME.test(token.value.slice(1)))) {
         return 'url() can only point into the layout, such as url(#shape). For a picture add it to art.layers and use var(--art-1).';
       }
@@ -144,13 +151,15 @@ export function cleanCss(source) {
     const problem = valueProblem(property, value);
     if (problem) { report(problem); return ''; }
     if (property === 'position' && value.some((token) => token.value.toLowerCase?.() === 'fixed')) { report('position: fixed is not possible, so that nothing can lie over the page. Use absolute or sticky.'); return ''; }
+    const isAnimation = /^(?:-webkit-)?animation(?:-name)?$/.test(property);
     let depth = 0;
-    const written = value.map((token) => {
+    let written = '';
+    for (const token of value) {
       if (token.type === 'call' || token.type === 'paren') depth += 1;
-      if (token.type === 'end') depth -= 1;
-      return ownToken(/^(?:-webkit-)?animation(?:-name)?$/.test(property) ? animationToken(token, depth) : token);
-    });
-    return `${isVariable ? ownVariable(property) : property}:${write(written)};`;
+      else if (token.type === 'end') depth -= 1;
+      written += ownToken(isAnimation ? animationToken(token, depth) : token).text;
+    }
+    return `${isVariable ? ownVariable(property) : property}:${written.trim()};`;
   }
 
   // Selectors

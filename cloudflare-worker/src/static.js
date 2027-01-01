@@ -7,7 +7,7 @@ const ROOTS = { site: '/_site', admin: '/_admin' };
 const GOOGLE = 'https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com';
 const RAZORPAY = 'https://*.razorpay.com';
 
-const ROBOTS = { site: 'User-agent: *\nDisallow: /unlock\nDisallow: /v1/\n', admin: 'User-agent: *\nDisallow: /\n' };
+const ROBOTS = { site: 'User-agent: *\nDisallow: /unlock\nDisallow: /account\nDisallow: /v1/\n', admin: 'User-agent: *\nDisallow: /\n' };
 
 function policyFor(kind, path, env) {
   const own = `https://${env.ROOT_DOMAIN}`;

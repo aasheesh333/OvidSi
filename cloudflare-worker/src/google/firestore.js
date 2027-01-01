@@ -3,7 +3,6 @@
 import { decodeFields, encode, encodeFields } from './values.js';
 
 const ATTEMPTS = 5;
-const COMMIT_SIZE = 400;
 const wait = (attempt) => new Promise((done) => { setTimeout(done, 2 ** attempt * 40 + Math.random() * 60); });
 const isPathSegment = (value) => typeof value === 'string' && value !== '' && !value.includes('/') && value !== '.' && value !== '..' && !/^__.*__$/.test(value);
 
@@ -16,6 +15,9 @@ export class FirestoreError extends Error {
 
 /** True when a commit failed because a document was not as expected: read again and decide again. */
 export const isConflict = (error) => error instanceof FirestoreError && ['ALREADY_EXISTS', 'FAILED_PRECONDITION', 'NOT_FOUND', 'ABORTED'].includes(error.status);
+
+/** True when a free amount is used up. Trying again soon does not help. */
+export const isOverLimit = (error) => error instanceof FirestoreError && (error.http === 429 || error.status === 'RESOURCE_EXHAUSTED');
 
 const toDoc = ({ name, fields = {}, updateTime }) => ({ name, id: name.slice(name.lastIndexOf('/') + 1), data: decodeFields(fields), updateTime });
 
@@ -67,17 +69,24 @@ export class Firestore {
     return (await this.getAll([name], fields))[0];
   }
 
-  #structured({ from, where = {}, fields, limit }) {
-    const filters = Object.entries(where).map(([fieldPath, value]) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: encode(value) } }));
+  #structured({ from, where = {}, before = {}, fields, limit, after, newest }) {
+    const filter = (values, op) => Object.entries(values).map(([fieldPath, value]) => ({ fieldFilter: { field: { fieldPath }, op, value: encode(value) } }));
+    const filters = [...filter(where, 'EQUAL'), ...filter(before, 'LESS_THAN')];
     return {
       from: [from ? { collectionId: from } : { allDescendants: true }],
       ...(filters.length && { where: { compositeFilter: { op: 'AND', filters } } }),
       ...(fields && { select: { fields: fields.map((fieldPath) => ({ fieldPath })) } }),
       ...(limit && { limit }),
+      ...(after && { orderBy: [{ field: { fieldPath: '__name__' } }], startAt: { values: [{ referenceValue: after }], before: false } }),
+      ...(newest && { orderBy: [{ field: { fieldPath: newest }, direction: 'DESCENDING' }] }),
     };
   }
 
-  /** Equality filters only, so no manual index is ever needed. under: parent document; without from, everything below it. */
+  /**
+   * One filter per field and one order at most, so no manual index is ever needed. under: parent document; without from,
+   * everything below it. where: equal values. before: smaller values, in a query with nothing else. after: continue behind
+   * this document. newest: the field to sort by, latest first; documents without it are left out.
+   */
   async query({ under = this.root, ...query }) {
     const rows = await this.#read(`${under}:runQuery`, { structuredQuery: this.#structured(query) });
     return rows.filter((row) => row.document).map((row) => toDoc(row.document));
@@ -101,15 +110,6 @@ export class Firestore {
       }
     }
   }
-
-  /** Deletes whatever query finds, page by page, until nothing is left. */
-  async deleteMatching(query) {
-    for (;;) {
-      const docs = await this.query({ ...query, fields: ['__name__'], limit: COMMIT_SIZE });
-      if (!docs.length) return;
-      await this.commit(docs.map((doc) => remove(doc.name)));
-    }
-  }
 }
 
 const field = (key) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : `\`${key.replace(/[\\`]/g, '\\$&')}\``);
@@ -129,9 +129,12 @@ export const patch = (target, data) => ({
 
 export const remove = (target) => ({ delete: target.name ?? target, ...(target.updateTime && { currentDocument: { updateTime: target.updateTime } }) });
 
+/** Writes a document whether or not it is there already. */
+export const put = (name, data) => ({ update: { name, fields: encodeFields(data) } });
+
 /** Adds to a number. data is set as well, and the document is made when it is missing. */
-export const increment = (name, key, data = {}) => ({
+export const increment = (name, key, data = {}, by = 1) => ({
   update: { name, fields: encodeFields(data) },
   updateMask: { fieldPaths: Object.keys(data).map(field) },
-  updateTransforms: [{ fieldPath: field(key), increment: { integerValue: '1' } }],
+  updateTransforms: [{ fieldPath: field(key), increment: { integerValue: String(by) } }],
 });

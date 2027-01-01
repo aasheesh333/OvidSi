@@ -69,6 +69,8 @@ class _Scripted implements Backend, UserBackend, DeployRepository {
   @override
   PhotoPicker get photoPicker => _demo.photoPicker;
   @override
+  PhoneStore get phone => _demo.phone;
+  @override
   UserBackend forUser(AuthUser user) => this;
   @override
   String get uid => _user.uid;
@@ -102,7 +104,8 @@ class _Synced implements InvitationRepository {
   @override
   String newId() => _inner.newId();
   @override
-  Stream<List<Invitation>> watchAll() => _inner.watchAll();
+  Stream<List<Invitation>> watchAll({bool confirmed = false}) =>
+      _inner.watchAll();
   @override
   Future<Invitation?> find(String id) => _inner.find(id);
   @override
@@ -236,8 +239,8 @@ void main() {
     server.answers.addAll([null, null, null, null]);
     run(async, c.start());
     run(async, c.watchAd());
-    async.elapse(const Duration(seconds: 10));
-    expect(server.calls, hasLength(4));
+    async.elapse(const Duration(seconds: 13));
+    expect(server.calls, hasLength(3));
     server.answers.clear();
     server.rewarded.add(true);
     async.elapse(const Duration(milliseconds: 1100));
@@ -295,17 +298,34 @@ void main() {
     expect(server.intents, 2);
   });
 
-  scenario('offline is said before the server is asked', (
+  for (final failure in [AppFailure.offline, AppFailure.dailyLimit]) {
+    scenario('${failure.kind.name} is said before the server is asked', (
+      async,
+      server,
+      c,
+      states,
+    ) {
+      server.sync = () async => throw failure;
+      run(async, c.start());
+      expect(failureOf(states), failure);
+      expect(server.intents, 0);
+    });
+  }
+
+  scenario('the daily limit at the last step does not cost another ad', (
     async,
     server,
     c,
     states,
   ) {
-    server.sync = () => Completer<void>().future;
+    server.answers.add(AppFailure.fromApi(503, 'daily_limit', ''));
     run(async, c.start());
-    async.elapse(const Duration(seconds: 13));
-    expect(failureOf(states).kind, FailureKind.offline);
-    expect(server.intents, 0);
+    run(async, c.watchAd());
+    expect(failureOf(states), AppFailure.dailyLimit);
+    run(async, c.retry());
+    expect(states.last, isA<DeployLive>());
+    expect(server.calls.last, (watched: true, unavailable: false));
+    expect(server.intents, 1);
   });
 
   scenario('an answer after leaving is dropped', (async, server, c, states) {

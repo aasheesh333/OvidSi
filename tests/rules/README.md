@@ -29,8 +29,8 @@ The emulators pick up changes to `firestore.rules` by themselves. That works for
 | `cases/access.test.js` | every path and operation, for signed out, owner, another user, an unverified admin address, and both kinds of admin |
 | `cases/entitlements.test.js` | nobody unlocks Pro, marks an invitation paid, writes in another name or forges an admin; old documents move to the new shape |
 | `cases/details.test.js` | shape, types and sizes of Details |
-| `cases/admin.test.js` | template specs, uploaded pictures and `config/app` |
-| `cases/engine.test.js` | whatever `web/engine` produces, including every built-in template, can be stored |
+| `cases/admin.test.js` | template specs, categories, uploaded pictures and `config/app` |
+| `cases/engine.test.js` | whatever `web/engine` produces, including every built-in template and category, can be stored |
 | `cases/budget.test.js` | the heaviest writes of a user stay below 800 of the 1,000 expressions a request may use, those of an admin below 900. `npm run measure` prints the numbers |
 
 ## Publishing the rules

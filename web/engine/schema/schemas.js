@@ -70,10 +70,10 @@ export const templateSchema = () => ({
     palette: { ...keyed(COLOURS, COLOUR), required: COLOURS },
     fonts: object({ display: choice(Object.keys(FONTS)), heading: choice(Object.keys(FONTS)), upper: { type: 'boolean' }, scale: number(0.5, 2.5) }, ['display', 'heading', 'upper']),
     art: object({
-      layers: listOf(object({ src: pattern(LAYER), depth: number(0, 1), anim: choice(LAYER_ANIMS) }, ['src', 'depth', 'anim']), { minItems: 1, maxItems: 8 }),
+      layers: listOf(object({ src: pattern(LAYER), depth: number(0, 1), anim: choice(LAYER_ANIMS) }, ['src', 'depth', 'anim']), { maxItems: 8, description: 'A scene needs at least one picture. A custom template may do without.' }),
       tint: { type: 'string', pattern: '^(?:#[0-9A-Fa-f]{6})?$' },
       tintOpacity: number(0, 1),
-    }, ['layers']),
+    }),
     nameBox: object({
       x: number(0, 100), y: number(0, 80), w: number(20, 96), h: number(10, 60), depth: number(0, 1), tone: choice(['light', 'dark']),
     }, ['x', 'y', 'w'], { description: 'Where the names stand, in percent of the 390 x 560 picture: centre x, centre y, width.' }),
@@ -88,10 +88,10 @@ export const templateSchema = () => ({
     extraFields: listOf(extraField, { maxItems: EXTRA_LIMITS.fields, description: 'Questions only this design asks' }),
     hides: listOf(object({ field: choice(CONTENT), why: text(1, 200) }, ['field', 'why']), { description: 'Fields this design leaves out on purpose' }),
     layout: object({ html: text(1, 61440), css: text(0, 61440) }, ['html', 'css']),
-  }, ['id', 'name', 'subtitle', 'occasions', 'hosts', 'style', 'tier', 'order', 'palette', 'fonts', 'art', 'nameBox', 'card', 'reveal', 'ambient']),
+  }, ['id', 'name', 'subtitle', 'occasions', 'hosts', 'style', 'tier', 'order', 'palette', 'fonts', 'nameBox', 'card', 'reveal', 'ambient']),
   if: { properties: { kind: { const: 'custom' } }, required: ['kind'] },
   then: { required: ['layout'] },
-  else: { properties: { layout: false } },
+  else: { required: ['art'], properties: { layout: false, art: { required: ['layers'], properties: { layers: { minItems: 1 } } } } },
 });
 
 const fieldIds = ids(FIELDS);

@@ -30,4 +30,5 @@ export 'preview_payload.dart';
 export 'providers.dart';
 export 'repositories/auth_repository.dart';
 export 'repositories/backend.dart';
+export 'repositories/phone_store.dart' show PhoneStore;
 export 'repositories/user_backend.dart';

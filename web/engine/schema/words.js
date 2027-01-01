@@ -31,5 +31,5 @@ export function headlineOf(category, lang, age = 0) {
 const BOY_OR_GIRL = new RegExp(`(?:^|[^a-z])(?:${[
   'boys?', 'girls?', '(?:grand)?sons?', '(?:grand)?daughters?', 'princes?', 'princess(?:es)?', 'he', 'she', 'his', 'hers?', 'him',
 ].join('|')})(?![a-z])|${['बेटा', 'बेटे', 'बेटी', 'बेटिय', 'लड़क', 'राजकुमार', 'पुत्र', 'पोता', 'पोती', 'कन्या'].join('|')}`.normalize('NFD'), 'iu');
-/** Baby functions never say or hint at boy or girl (contract section 2). value: a text, or anything that holds texts. */
+/** Before the birth nothing says or hints at boy or girl (contract section 2). value: a text, or anything that holds texts. */
 export const hintsAtBoyOrGirl = (value) => BOY_OR_GIRL.test(JSON.stringify(value).replace(/\\[nrt]/g, ' ').normalize('NFD'));

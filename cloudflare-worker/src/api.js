@@ -4,15 +4,18 @@ import { checkApp } from './auth/app-check.js';
 import { requireUser } from './auth/user.js';
 import { FirestoreError } from './google/firestore.js';
 import { allowedOrigins, isFromWebsite } from './hosts.js';
-import { ApiError, errorResponse, json, readJson, unavailable } from './http.js';
+import { ApiError, errorResponse, json, outage, readJson } from './http.js';
 import { deleteAccount } from './account.js';
+import { catalog } from './catalog.js';
 import { health } from './health.js';
 import { serveImage } from './images.js';
-import { myPages } from './my-pages.js';
+import { myAccount, myOrders, pageReplies, signOutEverywhere, updateAccount } from './my-account.js';
+import { myPages, setLive } from './my-pages.js';
 import { paymentWebhook, startOrder, verifyPayment } from './payments.js';
 import { addPhoto, removePhoto } from './photos.js';
 import { createIntent, deploy, undeploy } from './publish.js';
 import { adCallback } from './rewards.js';
+import { siteConfig } from './site-config.js';
 import { checkSlug } from './slugs.js';
 
 // app: the request must come from our app when App Check is on. website: only our own website may ask. body: JSON is read first.
@@ -31,7 +34,15 @@ const ROUTES = [
   ['GET', '/v1/assets/:id', (context) => serveImage(context, 'assets', context.params.id)],
   ['POST', '/v1/orders', startOrder, { ...WEBSITE, body: true }],
   ['POST', '/v1/payments/verify', verifyPayment, { ...WEBSITE, body: true }],
+  ['GET', '/v1/site-config', siteConfig],
+  ['GET', '/v1/catalog', catalog],
   ['GET', '/v1/me/pages', myPages, WEBSITE],
+  ['POST', '/v1/me/pages/:invitationId/live', setLive, { ...WEBSITE, body: true }],
+  ['GET', '/v1/me/pages/:invitationId/rsvps', pageReplies, WEBSITE],
+  ['GET', '/v1/me/account', myAccount, WEBSITE],
+  ['POST', '/v1/me/account', updateAccount, { ...WEBSITE, body: true }],
+  ['GET', '/v1/me/orders', myOrders, WEBSITE],
+  ['POST', '/v1/me/sign-out', signOutEverywhere, WEBSITE],
   ['POST', '/v1/razorpay/webhook', paymentWebhook],
   ['POST', '/v1/account/delete', deleteAccount, { user: true }],
 ].map(([method, path, handler, needs = {}]) => ({ method, handler, needs, pattern: new RegExp(`^${path.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`) }));
@@ -86,7 +97,7 @@ function preflight(request, env) {
 function toResponse(error, path) {
   if (error instanceof ApiError) return errorResponse(error);
   console.error(path, error instanceof FirestoreError ? error.message : error?.stack ?? error);
-  return errorResponse(unavailable());
+  return errorResponse(outage(error));
 }
 
 export async function api(context, path) {

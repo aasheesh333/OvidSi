@@ -1,13 +1,22 @@
 /// Where the screens get their data. Nothing here repeats a failed action by
 /// itself; a stream that failed is opened again with `ref.invalidate`.
+///
+/// A stream from the server runs only while a screen that watches it is shown;
+/// its last value stays. Watch only what the screen needs: every document read
+/// counts against the free allowance of the day.
+///
+/// A list that could not be loaded is an error, never an empty list. Show
+/// `.value` when there is one, also together with an error: then it is what
+/// this phone has.
 library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/env.dart';
+import 'controllers/drafts.dart';
 import 'failure.dart';
 import 'models/app_config.dart';
 import 'models/catalog.dart';
@@ -24,6 +33,7 @@ import 'models/vocabulary.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/backend.dart';
 import 'repositories/user_backend.dart';
+import 'while_shown.dart';
 
 Duration? noRetry(int count, Object error) => null;
 
@@ -71,18 +81,11 @@ Stream<T> _ofUser<T>(
   Stream<T> Function(UserBackend user) watch,
 ) {
   final user = ref.watch(userBackendProvider);
-  return user == null ? Stream.value(signedOut) : watch(user);
+  return user == null ? Stream.value(signedOut) : whileShown(() => watch(user));
 }
 
 final accountProvider = StreamProvider<UserAccount?>(
-  (ref) => _ofUser(ref, null, (user) {
-    unawaited(
-      user.account.ensure().catchError((Object error) {
-        debugPrint('The account was not created yet: $error');
-      }),
-    );
-    return user.account.watch();
-  }),
+  (ref) => _ofUser(ref, null, (user) => user.account.watch()),
   retry: noRetry,
 );
 
@@ -93,11 +96,13 @@ final configProvider = StreamProvider<AppConfig>((ref) {
       : Stream.value(const AppConfig());
 }, retry: noRetry);
 
-/// Every design: the bundled ones at once, the live ones a moment later.
-final catalogProvider = StreamProvider<Catalog>((ref) {
-  final signedIn = ref.watch(userBackendProvider) != null;
-  return ref.watch(backendProvider).templates.watch(signedIn: signedIn);
-}, retry: noRetry);
+/// Every design: the ones that come with the app at once, with those added
+/// since a moment later. Asks the server once for each start of the app; to
+/// look again, `ref.invalidate(catalogProvider)`.
+final catalogProvider = StreamProvider<Catalog>(
+  (ref) => ref.watch(backendProvider).templates.watch(),
+  retry: noRetry,
+);
 
 @immutable
 class GalleryFilter {
@@ -134,11 +139,12 @@ final galleryProvider = Provider.family<List<TemplateSpec>, GalleryFilter>((
 ) {
   final catalog = ref.watch(catalogProvider).value;
   if (catalog == null) return const [];
-  final account = ref.watch(accountProvider).value;
+  final listsLocked = showLockedTemplates();
+  final account = listsLocked ? null : ref.watch(accountProvider).value;
   return [
     for (final template in catalog.templates)
       if (filter.accepts(template) &&
-          (showLockedTemplates() ||
+          (listsLocked ||
               isUnlocked(
                 template: template,
                 catalog: catalog,
@@ -153,7 +159,7 @@ final _oldTemplateProvider = FutureProvider.family<TemplateSpec?, String>((
   id,
 ) async {
   if (ref.watch(userBackendProvider) == null) return null;
-  return ref.watch(backendProvider).templates.findOld(id);
+  return ref.watch(backendProvider).templates.find(id);
 }, retry: noRetry);
 
 /// A design by its id, old ids included. null while it loads, and when it does
@@ -163,6 +169,17 @@ final templateProvider = Provider.family<TemplateSpec?, String>((ref, id) {
   if (catalog == null) return null;
   return catalog.find(id) ?? ref.watch(_oldTemplateProvider(id)).value;
 });
+
+/// The design as the preview needs it (`previewPayload`). One that brings its
+/// own page is listed without it, so that page is read here, once.
+final previewTemplateProvider = FutureProvider.family<TemplateSpec?, String>((
+  ref,
+  id,
+) async {
+  final listed = ref.watch(templateProvider(id));
+  if (listed == null || !listed.lacksLayout) return listed;
+  return await ref.watch(backendProvider).templates.find(listed.id) ?? listed;
+}, retry: noRetry);
 
 typedef UnlockQuery = ({String templateId, String? invitationId});
 
@@ -186,13 +203,18 @@ final profilesProvider = StreamProvider<Map<Occasion, Details>>(
   retry: noRetry,
 );
 
-/// Newest change first.
-final invitationsProvider = StreamProvider<List<Invitation>>(
-  (ref) => _ofUser(ref, const [], (user) => user.invitations.watchAll()),
-  retry: noRetry,
-);
+/// Newest change first. Changes that wait on this phone are in it, also an
+/// invitation that has no name yet (`isStored` is false then).
+final invitationsProvider = StreamProvider<List<Invitation>>((ref) {
+  final drafts = ref.watch(draftsProvider);
+  return _ofUser(
+    ref,
+    const [],
+    (user) => drafts.over(user.invitations.watchAll()),
+  );
+}, retry: noRetry);
 
-/// A stored invitation, or null.
+/// An invitation of [invitationsProvider], or null.
 final invitationProvider = Provider.family<Invitation?, String>((ref, id) {
   for (final invitation in ref.watch(invitationsProvider).value ?? const []) {
     if (invitation.id == id) return invitation;
@@ -222,22 +244,31 @@ final rsvpsProvider = StreamProvider.autoDispose.family<List<Rsvp>, String>(
 
 typedef SlugQuery = ({String slug, String? invitationId});
 
-/// Asks the server about a link, half a second after the last change. An
-/// address that can never work fails at once with a message.
+/// Asks the server about a link once typing pauses. An address that can never
+/// work fails at once with a message. The link of the invitation's own live
+/// page needs no question, and an answer is good for two minutes.
 final slugStatusProvider = FutureProvider.autoDispose
     .family<SlugStatus, SlugQuery>((ref, query) async {
       final problem = slugProblem(query.slug);
       if (problem != null) {
         throw AppFailure(FailureKind.slugInvalid, problem);
       }
-      var gone = false;
-      ref.onDispose(() => gone = true);
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (gone) throw AppFailure.unknown;
-      return ref.signedIn.sites.checkSlug(
+      final id = query.invitationId;
+      if (id != null && ref.read(liveSiteProvider(id))?.slug == query.slug) {
+        return SlugStatus(slug: query.slug, available: true, mine: true);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (!ref.mounted) throw AppFailure.unknown;
+      final answer = await ref.signedIn.sites.checkSlug(
         query.slug,
-        invitationId: query.invitationId,
+        invitationId: id,
       );
+      if (ref.mounted) {
+        final keep = ref.keepAlive();
+        final end = Timer(const Duration(minutes: 2), keep.close);
+        ref.onDispose(end.cancel);
+      }
+      return answer;
     }, retry: noRetry);
 
 /// What to show under the link field for an answer of [slugStatusProvider].

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -7,6 +8,23 @@ import 'package:ovidsi/data/data.dart';
 import 'package:ovidsi/data/photos/photo_compressor.dart';
 
 void main() {
+  test('the limit is the one the server has', () {
+    final limits = File('../cloudflare-worker/src/limits.js');
+    expect(limits.readAsStringSync(), contains('bytes: 150 * 1024'));
+    expect(maxPhotoBytes, 150 * 1024);
+  });
+
+  test('a large photo is as wide as a page needs, not wider', () async {
+    final sky = img.Image(width: 1600, height: 1200);
+    for (final pixel in sky) {
+      pixel.setRgb(90 + pixel.y ~/ 12, 130 + pixel.x ~/ 20, 220);
+    }
+    final jpeg = await preparePhoto(img.encodeJpg(sky, quality: 95));
+    final read = img.decodeJpg(jpeg)!;
+    expect((read.width, read.height), (1280, 960));
+    expect(jpeg.length, lessThanOrEqualTo(maxPhotoBytes));
+  });
+
   test('a noisy large photo fits the limit', () async {
     final random = Random(1);
     final noise = img.Image(width: 1900, height: 1300);
@@ -28,7 +46,11 @@ void main() {
     photo.exif.imageIfd
       ..orientation = 6
       ..make = 'Camera';
-    final read = img.decodeJpg(await preparePhoto(img.encodeJpg(photo)))!;
+    photo.exif.gpsIfd.setGpsLocation(latitude: 26.9, longitude: 75.8);
+    final before = img.encodeJpg(photo);
+    expect(img.decodeJpg(before)!.exif.gpsIfd.isEmpty, isFalse);
+    final read = img.decodeJpg(await preparePhoto(before))!;
+    expect(read.exif.gpsIfd.isEmpty, isTrue);
     expect((read.width, read.height), (40, 80));
     expect(read.exif.imageIfd.make, isNull);
     expect(read.exif.imageIfd.hasOrientation, isFalse);

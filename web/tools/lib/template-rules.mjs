@@ -1,19 +1,14 @@
 // The rules for a template that can be checked by reading its files. Every problem says what is wrong and what to do.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateTemplate } from '../../engine/index.js';
-import { compileLayout } from '../../engine/layout/index.js';
-import { REGISTRY } from '../../engine/schema/registry.js';
-import { normalizeExtraFields, validateExtraFields } from '../../engine/schema/extra.js';
-import { hintsAtBoyOrGirl } from '../../engine/schema/words.js';
+import { compileLayout, normalizeExtraFields, templateProblems } from '../../engine/index.js';
 import { isObject, list } from '../../engine/schema/shape.js';
 import { isLayerSrc } from '../../engine/template.js';
-import { quoted, textOf } from '../../engine/text.js';
+import { textOf } from '../../engine/text.js';
 import { ASSETS } from './bake.mjs';
-import { SPEC_VERSION } from './template-folder.mjs';
 
 const KB = 1024;
-const SIZES = { layer: 300, scene: 176, custom: 400 };
+const SIZES = { layer: 300, scene: 176, custom: 400, layout: 40 };
 const HERO = { width: 780, height: 1120 };
 const schema = JSON.parse(readFileSync(new URL('../../engine/schema/template.schema.json', import.meta.url), 'utf8'));
 
@@ -50,33 +45,6 @@ function sortOut(given) {
   return { found, template };
 }
 
-/** Why a template cannot name a field in needs or hides: [what, fix], or null. */
-function unusable(id, template) {
-  const field = REGISTRY.field(id);
-  if (!field) return [`names ${JSON.stringify(id)}, which is no field.`, `Fields are: ${REGISTRY.fields.filter(({ type }) => type !== 'toggle').map((one) => one.id).join(', ')}.`];
-  if (field.type === 'toggle') return [`names ${id}, which is a switch.`, 'The host turns it on or off. Take it out.'];
-  if (field.hosts && field.hosts !== template.hosts) return [`names ${id}, which is only asked when there are two names.`, 'Take it out, or write "hosts": "couple".'];
-  return null;
-}
-
-function aboutFields(template) {
-  const out = [];
-  const needs = list(template.needs);
-  for (const id of needs) {
-    const why = unusable(id, template);
-    if (why) out.push(problem(`needs ${why[0]}`, why[1]));
-  }
-  for (const entry of list(template.hides)) {
-    const id = entry?.field;
-    const why = unusable(id, template);
-    if (why) out.push(problem(`hides ${why[0]}`, why[1]));
-    else if (['name1', 'name2', 'date'].includes(id)) out.push(problem(`${id} cannot be hidden.`, 'Show it on the page and take it out of hides.'));
-    else if (textOf(entry.why).trim().length < 10) out.push(problem(`hides leaves out ${id} without a reason.`, 'Say in "why" why a host who filled this in is better off without it. The app shows your reason.'));
-    if (needs.includes(id)) out.push(problem(`${id} is in needs and in hides at once.`, 'Nobody should have to fill in something that is not shown.'));
-  }
-  return [...out, ...validateExtraFields(template.extraFields).map((message) => problem(message))];
-}
-
 function aboutPictures({ template, pictures, extraFiles }) {
   const out = [];
   const id = textOf(template.id);
@@ -108,12 +76,15 @@ function aboutPictures({ template, pictures, extraFiles }) {
 /** Words written into a layout stay as they are on a page in Hindi. */
 const staticWords = (html) => html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\{\{#if lang\.hi\}\}[\s\S]*?\{\{\/if\}\}/g, ' ').replace(/\{\{[^}]*\}\}/g, ' ').replace(/<[^>]*>/g, ' ').match(/[A-Za-z]{3,}/g) ?? [];
 
+/** What a layout may leave to the engine but is better off showing itself. */
 function aboutLayout(template) {
   const { html, css } = template.layout;
-  if (!html.trim()) return [problem('layout.html is missing or empty.', 'A custom template needs layout.html and layout.css. Use "kind": "scene" to let the engine draw the page.')];
+  if (!html.trim()) return [];
   const compiled = compileLayout({ html, css, extraFields: template.extraFields });
-  const out = compiled.problems.map(({ where, line, message }) => problem(`${where}, line ${line}: ${message}`));
+  const out = [];
   const { components, slots } = compiled.uses;
+  const size = Math.round((html.length + css.length) / KB);
+  if (size > SIZES.layout) out.push(advice(`layout.html and layout.css together have ${size} KB.`, `Bring them under ${SIZES.layout} KB. The server has very little time for a page, and reads the layout before the first guest sees it.`));
   const has = (...names) => names.some((name) => components.includes(name) || slots.includes(name));
   if (!components.includes('ov-rest')) out.push(advice('The layout has no <ov-rest>.', 'The engine puts it at the end by itself. Place it where it looks best.'));
   if (!components.includes('ov-rsvp')) out.push(advice('The layout has no <ov-rsvp>.', 'The reply form will appear in <ov-rest>.'));
@@ -129,25 +100,8 @@ function aboutLayout(template) {
 /** checkFiles(folder) -> [{ level, message, fix }] */
 export function checkFiles(given) {
   const { found: out, template } = sortOut(given.template);
-  const folder = { ...given, template };
-  if (template.specVersion !== undefined && template.specVersion !== SPEC_VERSION) out.push(problem(`specVersion is ${JSON.stringify(template.specVersion)}.`, `Write "specVersion": ${SPEC_VERSION}.`));
-  if (template.kind !== undefined && !['scene', 'custom'].includes(template.kind)) out.push(problem(`kind is ${JSON.stringify(template.kind)}.`, 'Use "scene" or "custom".'));
   const { layout, ...spec } = template;
-  out.push(...unknownKeys(spec, schema));
-  const known = new Set(REGISTRY.categories.map((category) => category.id));
-  // Categories are checked here against the registry.
-  const asScene = { ...spec, occasions: list(spec.occasions).map((id) => (known.has(id) ? 'wedding' : id)) };
-  const seen = new Set(out.map(({ message }) => message));
-  const fieldProblems = aboutFields(template);
-  fieldProblems.forEach(({ message }) => seen.add(message));
-  for (const message of validateTemplate({ ...asScene, ...(template.kind === 'custom' && { layout }) })) if (!seen.has(message)) out.push(problem(message));
-  const baby = list(spec.occasions).some((id) => REGISTRY.has(id) && REGISTRY.category(id).group === 'baby');
-  if (baby && hintsAtBoyOrGirl(template)) out.push(problem('A template for a baby function must not mention or hint at boy or girl.', 'Take the word out.'));
-  for (const id of list(spec.occasions)) {
-    if (known.has(id) && !REGISTRY.category(id).hosts.includes(spec.hosts)) out.push(problem(`${id} is not for ${quoted(spec.hosts)}.`, `Use "hosts": "${REGISTRY.category(id).hosts[0]}" or take ${id} out of occasions.`));
-  }
-  out.push(...fieldProblems, ...aboutPictures(folder));
+  out.push(...unknownKeys(spec, schema), ...templateProblems(template).map(({ message, fix }) => problem(message, fix)), ...aboutPictures({ ...given, template }));
   if (template.kind === 'custom') out.push(...aboutLayout(template));
-  else if (layout !== undefined) out.push(problem('template.json has "layout", which only a custom template can have.', 'Take it out, or write "kind": "custom" and put layout.html and layout.css into the folder.'));
   return out;
 }

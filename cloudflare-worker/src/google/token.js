@@ -32,7 +32,7 @@ async function exchange(env) {
 
 /** Kept for the life of the isolate and renewed five minutes early. */
 export async function getAccessToken(env) {
-  if (memo?.email === env.FIREBASE_CLIENT_EMAIL && memo.expiresAt - 300 > Date.now() / 1000) return memo.token;
+  if (memo && memo.email === env.FIREBASE_CLIENT_EMAIL && memo.expiresAt - 300 > Date.now() / 1000) return memo.token;
   pending ??= exchange(env).finally(() => { pending = null; });
   return pending;
 }

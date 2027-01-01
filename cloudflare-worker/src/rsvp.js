@@ -1,8 +1,7 @@
 // Replies from guests, who have no account.
 
 import { ApiError, isId, json, randomId, readJson } from './http.js';
-import { normalizeDetails } from './engine.js';
-import { create, increment } from './google/firestore.js';
+import { increment, put } from './google/firestore.js';
 import { counterExpiry, today } from './counters.js';
 
 const PER_DAY = 300;
@@ -25,6 +24,10 @@ function readReply(body) {
   return { guestName: guestName.replace(/\s+/g, ' '), attending, guestCount: attending ? guestCount : 1, message, id: replyId ?? randomId() };
 }
 
+const SITE_FIELDS = ['status', 'userId', 'invitationId', 'details.modules.rsvp', 'showRsvpSection'];
+/** The switch in the details, or the one the old app wrote. Only these fields are read: cleaning a whole page takes too long here. */
+const takesReplies = ({ userId, invitationId, details, showRsvpSection }) => isId(userId) && isId(invitationId) && (details?.modules?.rsvp ?? showRsvpSection) !== false;
+
 /** Only the page itself may send replies for its guests. */
 function isSamePage(request) {
   const site = request.headers.get('sec-fetch-site');
@@ -45,24 +48,20 @@ export async function receiveReply({ request, env, db }, slug) {
   if (body.website) return json({ ok: true }, 201);
   const { id, ...reply } = readReply(body);
 
-  const site = (await db.get(db.site(slug)))?.data;
+  const site = (await db.get(db.site(slug), SITE_FIELDS))?.data;
   if (!site) throw new ApiError(404, 'page_not_found', 'This invitation was not found.');
   if (site.status === 'down') throw new ApiError(410, 'page_down', 'This invitation has been taken down.');
   const { userId, invitationId } = site;
-  if (!isId(userId) || !isId(invitationId) || !normalizeDetails(site.details ?? site).modules.rsvp) throw new ApiError(403, 'replies_closed', 'This invitation does not take replies here.');
+  if (!takesReplies(site)) throw new ApiError(403, 'replies_closed', 'This invitation does not take replies here.');
 
   const counter = db.counter(`rsvp_${slug}_${today()}`);
   const [invitation, used] = await db.getAll([db.invitation(userId, invitationId), counter], ['count']);
   if (!invitation) throw new ApiError(410, 'page_down', 'This invitation no longer takes replies.');
   if ((used?.data.count ?? 0) >= PER_DAY) throw new ApiError(429, 'too_many_replies', 'This page has had many replies today. Please try again tomorrow.');
-  try {
-    await db.commit([
-      create(db.rsvp(userId, invitationId, id), { userId, ...reply, createdAt: new Date() }),
-      increment(counter, 'count', { userId, expiresAt: counterExpiry() }),
-    ]);
-  } catch (error) {
-    // The same replyId again: the first try did arrive.
-    if (error.status !== 'ALREADY_EXISTS') throw error;
-  }
+  // The same replyId again is the same guest, trying once more or answering differently. Nobody else knows the id.
+  await db.commit([
+    put(db.rsvp(userId, invitationId, id), { userId, ...reply, createdAt: new Date() }),
+    increment(counter, 'count', { userId, expiresAt: counterExpiry() }),
+  ]);
   return json({ ok: true }, 201);
 }

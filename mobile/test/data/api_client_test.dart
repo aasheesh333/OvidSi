@@ -100,6 +100,33 @@ void main() {
     expect(requests.single.bodyBytes, [1, 2, 3]);
   });
 
+  test('the list of designs needs no sign-in', () async {
+    final body = await api(
+      (_) => answer(200, {'version': '1', 'templates': <Object>[]}),
+      token: null,
+    ).catalog();
+    expect(body['version'], '1');
+    final request = requests.single;
+    expect('${request.url}', 'https://api.example.com/v1/catalog');
+    expect(request.headers, isNot(contains('authorization')));
+  });
+
+  test('a large account is deleted in steps', () async {
+    await api(
+      (_) => requests.length < 3
+          ? error(503, 'not_finished')
+          : answer(200, {'deleted': true}),
+    ).deleteAccount();
+    expect(requests, hasLength(3));
+
+    requests.clear();
+    await expectLater(
+      api((_) => error(503, 'daily_limit')).deleteAccount(),
+      failsWith(FailureKind.dailyLimit),
+    );
+    expect(requests, hasLength(1));
+  });
+
   test('an old sign-in token is refreshed once', () async {
     final client = api(
       (request) => request.headers['authorization'] == 'Bearer fresh'
@@ -133,7 +160,10 @@ void main() {
     (403, 'pro_required'): FailureKind.proRequired,
     (422, 'template_not_found'): FailureKind.designGone,
     (429, 'ad_limit'): FailureKind.adLimit,
-    (429, 'rate_limited'): FailureKind.rateLimited,
+    (429, 'slow_down'): FailureKind.rateLimited,
+    (429, ''): FailureKind.dailyLimit,
+    (503, 'daily_limit'): FailureKind.dailyLimit,
+    (409, 'too_many_photos'): FailureKind.tooManyPhotos,
     (409, 'too_many_pages'): FailureKind.tooManyPages,
     (409, 'try_again'): FailureKind.busy,
     (410, 'intent_expired'): FailureKind.expired,

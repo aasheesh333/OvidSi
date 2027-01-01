@@ -1,12 +1,15 @@
 // OvidSi's only server: ovidsi.com, the admin panel, the API and every couple's page.
 
 import { api } from './api.js';
+import { cleanUp } from './clean-up.js';
+import { isOverLimit } from './google/firestore.js';
 import { guestHost } from './guest-page.js';
 import { belongsElsewhere, route } from './hosts.js';
-import { ApiError, errorResponse, text, unavailable } from './http.js';
+import { ApiError, errorResponse, outage, secondsToReset, text } from './http.js';
 import { screen } from './screens.js';
 import { serveStatic } from './static.js';
 import { openStore } from './store.js';
+import './warm-up.js';
 
 async function answer(context) {
   const { url, env } = context;
@@ -32,7 +35,13 @@ export default {
     } catch (error) {
       if (error instanceof ApiError) return errorResponse(error);
       console.error(context.url.pathname, error?.stack ?? error);
-      return request.method === 'GET' || request.method === 'HEAD' ? screen('busy') : errorResponse(unavailable());
+      if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse(outage(error));
+      return isOverLimit(error) ? screen('full', { 'retry-after': String(secondsToReset()) }) : screen('busy');
     }
+  },
+
+  /** Every morning, see wrangler.toml. */
+  async scheduled(controller, env) {
+    console.log('cleaned up', JSON.stringify(await cleanUp(openStore(env))));
   },
 };

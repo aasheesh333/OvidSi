@@ -12,6 +12,9 @@ export const FIELDS = freeze(data.fields);
 const BY_ID = new Map(FIELDS.map((field) => [field.id, field]));
 export const fieldOf = (id) => BY_ID.get(id) ?? null;
 
+/** Without these a page is no invitation, so no template can hide them. */
+export const ALWAYS_SHOWN = new Set(['name1', 'name2', 'date']);
+
 /** What the details hold for a field; undefined when there is nothing. */
 export const valueOf = (details, field) =>
   (field.path ?? field.id).split('.').reduce((value, key) => (Object.hasOwn(Object(value), key) ? value[key] : undefined), details);

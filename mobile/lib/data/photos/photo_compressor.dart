@@ -3,12 +3,14 @@ import 'package:image/image.dart' as img;
 
 import '../failure.dart';
 
-/// The server refuses more than 400 KB.
-const maxPhotoBytes = 400 * 1024;
-const _target = 380 * 1024;
-const _longestSide = 1600;
+/// The server refuses more (`cloudflare-worker/src/limits.js`): all photos of
+/// everybody share its free gigabyte.
+const maxPhotoBytes = 150 * 1024;
 
-/// A JPEG of at most 400 KB, turned the right way up and without the location
+/// Sharp at the full width of a phone. Nothing on a page is wider.
+const _longestSide = 1280;
+
+/// A JPEG of at most 150 KB, turned the right way up and without the location
 /// and camera data a phone adds. Runs on another isolate.
 Future<Uint8List> preparePhoto(Uint8List bytes) async {
   final jpeg = await compute(_prepare, bytes);
@@ -32,9 +34,13 @@ Uint8List? _prepare(Uint8List bytes) {
   var side = _longestSide;
   while (true) {
     final picture = _onWhite(_fit(source, side));
-    for (final quality in const [86, 78, 68, 58]) {
-      final jpeg = img.encodeJpg(picture, quality: quality);
-      if (jpeg.length <= _target) return jpeg;
+    for (final quality in const [84, 76, 68, 60]) {
+      final jpeg = img.encodeJpg(
+        picture,
+        quality: quality,
+        chroma: img.JpegChroma.yuv420,
+      );
+      if (jpeg.length <= maxPhotoBytes) return jpeg;
     }
     side = side * 3 ~/ 4;
   }

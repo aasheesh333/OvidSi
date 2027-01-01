@@ -16,6 +16,7 @@ import '../models/vocabulary.dart';
 import '../providers.dart';
 import '../repositories/user_backend.dart';
 import 'autosaver.dart';
+import 'drafts.dart';
 import 'invitation_actions.dart';
 
 @immutable
@@ -45,18 +46,36 @@ class ProfileEditor extends AsyncNotifier<ProfileEdit> {
   Future<ProfileEdit> build() async {
     final user = ref.watch(userBackendProvider);
     if (user == null) throw AppFailure.signedOut;
+    final drafts = ref.read(draftsProvider);
+    await drafts.ready;
+    final draft = drafts.profiles[occasion];
+    // A form that could not be loaded must not open empty: saving it would
+    // replace what was filled in before.
+    final stored = draft == null
+        ? await user.profiles.find(occasion)
+        : await _orUnknown(user.profiles.find(occasion));
+    final details =
+        draft ??
+        stored ??
+        startingProfile(occasion, await user.profiles.watchAll().first);
+    if (!ref.mounted) throw AppFailure.unknown;
     _saver = Autosaver(
-      save: user.profiles.save,
-      canSave: (details) => details.canBeSaved,
+      stored: stored,
+      keep: (details) async => details == null
+          ? drafts.removeProfile(occasion)
+          : await drafts.keepProfile(details),
+      send: user.profiles.save,
+      canSend: (details) => details.canBeSaved,
+      same: _sameDetails,
       onStatus: (status) {
         if (state.value case final edit?) {
           state = AsyncData(ProfileEdit(edit.details, status));
         }
       },
     );
-    _keepSafe(ref, _saver);
-    final profiles = await user.profiles.watchAll().first;
-    return ProfileEdit(startingProfile(occasion, profiles));
+    _keepSafe(ref, flush: _saver.flush, close: _saver.close);
+    if (draft != null) _saver.add(draft);
+    return ProfileEdit(details);
   }
 
   void change(Details Function(Details details) update) {
@@ -122,42 +141,73 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
   final String id;
   late Autosaver<Invitation> _saver;
   late UserBackend _user;
-  late Map<String, Invitation> _drafts;
+  late Drafts _drafts;
   bool _stored = false;
   bool _legacy = false;
 
-  /// The first invitation of an occasion also fills its profile.
-  bool _fillsProfile = false;
+  /// Sent in this visit, and not in the profile yet.
+  Details? _unfilled;
+
+  /// Whether this is the first invitation of an occasion, which also fills the
+  /// profile. Missing until the server has said so.
+  final _fills = <Occasion, bool>{};
 
   @override
   Future<InvitationEdit> build() async {
     final user = ref.watch(userBackendProvider);
     if (user == null) throw AppFailure.signedOut;
     _user = user;
-    _drafts = ref.read(invitationDraftsProvider);
-    _saver = Autosaver(
-      save: _save,
-      canSave: (invitation) => invitation.details.canBeSaved,
-      onStatus: (status) {
-        if (state.value case final edit?) {
-          state = AsyncData(edit._with(save: status));
-        }
-      },
-    );
-    _keepSafe(ref, _saver);
-    ref.listen(invitationProvider(id), (_, stored) => _takeFromServer(stored));
+    _drafts = ref.read(draftsProvider);
+    ref
+      ..listen(invitationProvider(id), (_, now) => _takeFromServer(now))
+      // Known while the form is open: the link of a live page stays.
+      ..listen(liveSiteProvider(id), (_, _) {});
+    await _drafts.ready;
 
-    final invitation = _drafts[id] ?? await user.invitations.find(id);
+    final draft = _drafts.invitation(id);
+    final unsent = draft != null && _drafts.isUnsent(id);
+    final stored = switch (draft) {
+      null => await user.invitations.find(id),
+      _ when unsent => await _orUnknown(user.invitations.find(id)),
+      _ => null,
+    };
+    final invitation = stored == null ? draft : _drafts.withDraft(stored);
     if (invitation == null) {
       throw const AppFailure(
         FailureKind.notFound,
         'This invitation was not found.',
       );
     }
+    if (!ref.mounted) throw AppFailure.unknown;
     _stored = invitation.isStored;
     _legacy = invitation.isLegacy;
-    final profiles = await user.profiles.watchAll().first;
-    _fillsProfile = !profiles.containsKey(invitation.details.occasion);
+    _saver = Autosaver(
+      stored: stored,
+      keep: _keep,
+      send: _send,
+      canSend: (invitation) => invitation.details.canBeSaved,
+      same: (a, b) =>
+          a.templateId == b.templateId &&
+          sanitizeSlug(a.slug) == sanitizeSlug(b.slug) &&
+          _sameDetails(a.details, b.details),
+      onStatus: (status) {
+        if (state.value case final edit?) {
+          state = AsyncData(edit._with(save: status));
+        }
+      },
+    );
+    _keepSafe(
+      ref,
+      flush: () {
+        unawaited(_saver.flush());
+        unawaited(_fillProfile());
+      },
+      close: () {
+        unawaited(_saver.close());
+        unawaited(_fillProfile());
+      },
+    );
+    if (unsent) _saver.add(invitation);
     return InvitationEdit(invitation);
   }
 
@@ -227,13 +277,14 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
     await releasePhotos(_user, [photoId], exceptInvitation: id);
   }
 
-  /// Stores the invitation even when nothing was changed, for the save button
-  /// and before publishing. The result is in [InvitationEdit.save].
+  /// Sends the invitation now, even when nothing was changed yet, for the save
+  /// button and before publishing. The result is in [InvitationEdit.save].
   Future<void> saveNow() async {
     final edit = state.value;
     if (edit == null) return;
     if (!_stored) _saver.add(edit.invitation);
     await _saver.flush();
+    unawaited(_fillProfile());
   }
 
   void _change(Invitation Function(Invitation invitation) update) {
@@ -245,7 +296,6 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
     final edit = state.value!;
     if (invitation == edit.invitation) return;
     state = AsyncData(edit._with(invitation: invitation));
-    if (!_stored) _drafts[id] = invitation;
     _saver.add(invitation);
   }
 
@@ -256,27 +306,50 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
     final followed =
         invitation.slug.isEmpty ||
         invitation.slug == suggestSlug(invitation.details);
-    return followed && ref.read(liveSiteProvider(id)) == null
-        ? suggestSlug(after)
-        : invitation.slug;
+    // One that was never stored cannot be live. Of any other that is known only
+    // once the pages are loaded.
+    final mayBeLive =
+        _stored &&
+        (!ref.read(sitesProvider).hasValue ||
+            ref.read(liveSiteProvider(id)) != null);
+    return followed && !mayBeLive ? suggestSlug(after) : invitation.slug;
   }
 
-  Future<void> _save(Invitation invitation) async {
+  Future<void> _keep(Invitation? invitation) async => invitation == null
+      ? _drafts.remove(id)
+      : await _drafts.keep(
+          invitation.copyWith(isStored: _stored, isLegacy: _legacy),
+        );
+
+  Future<void> _send(Invitation invitation) async {
+    if (_drafts.wasDeleted(id)) return;
     final (stored, legacy) = (_stored, _legacy);
     _stored = true;
     _legacy = false;
+    _unfilled = invitation.details;
     try {
-      await Future.wait([
-        _user.invitations.save(
-          invitation.copyWith(isStored: stored, isLegacy: legacy),
-        ),
-        if (_fillsProfile) _user.profiles.save(invitation.details),
-      ]);
-      _drafts.remove(id);
+      await _user.invitations.save(
+        invitation.copyWith(isStored: stored, isLegacy: legacy),
+      );
     } on Object {
       _stored = stored;
       _legacy = legacy;
       rethrow;
+    }
+  }
+
+  /// Once for each visit of the form, so that it does not double every save.
+  Future<void> _fillProfile() async {
+    final details = _unfilled;
+    if (details == null) return;
+    _unfilled = null;
+    try {
+      final fills = _fills[details.occasion] ??=
+          await _user.profiles.find(details.occasion) == null;
+      if (fills) await _user.profiles.save(details);
+    } on AppFailure {
+      // Nobody knows whether there is one already, so it is left alone.
+      _unfilled ??= details;
     }
   }
 
@@ -291,7 +364,7 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
           paidSource: stored.paidSource,
           createdAt: stored.createdAt,
           updatedAt: stored.updatedAt,
-          isStored: true,
+          isStored: stored.isStored,
           isLegacy: stored.isLegacy,
         ),
       ),
@@ -305,11 +378,27 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
   }
 }
 
+/// Cleaning drops what the server would drop, such as a space at the end.
+bool _sameDetails(Details a, Details b) => a.normalized() == b.normalized();
+
+/// What the server has, or null when it does not say so soon.
+Future<T?> _orUnknown<T>(Future<T?> question) async {
+  try {
+    return await question.timeout(const Duration(seconds: 4));
+  } on Exception {
+    return null;
+  }
+}
+
 /// Saves when the app goes to the background and when the form is left.
-void _keepSafe<T>(Ref ref, Autosaver<T> saver) {
-  final lifecycle = AppLifecycleListener(onHide: saver.flush);
+void _keepSafe(
+  Ref ref, {
+  required void Function() flush,
+  required void Function() close,
+}) {
+  final lifecycle = AppLifecycleListener(onHide: flush);
   ref.onDispose(() {
     lifecycle.dispose();
-    unawaited(saver.close());
+    close();
   });
 }

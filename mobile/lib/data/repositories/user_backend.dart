@@ -14,6 +14,12 @@ import '../models/vocabulary.dart';
 /// Futures of writes complete when the server has accepted them; offline they
 /// stay open while the change is already kept on the phone. All methods and
 /// streams throw only an AppFailure.
+///
+/// A list gives what this phone has at once, then every change. An empty list
+/// means that the server said so: when the server cannot be asked and the phone
+/// has nothing, the stream fails with the reason (offline, daily limit) and
+/// goes on once there is an answer. With `confirmed` a list comes only from the
+/// server; use that before something is deleted or replaced because of it.
 abstract interface class UserBackend {
   String get uid;
   AccountRepository get account;
@@ -26,10 +32,8 @@ abstract interface class UserBackend {
 }
 
 abstract interface class AccountRepository {
-  Stream<UserAccount> watch();
-
   /// Creates the account document on the first sign-in.
-  Future<void> ensure();
+  Stream<UserAccount> watch();
 
   /// Reads the account from the server, past the copy on the phone.
   Future<UserAccount> refresh();
@@ -43,7 +47,10 @@ abstract interface class AccountRepository {
 
 /// The fill-once details, one document for each occasion.
 abstract interface class ProfileRepository {
-  Stream<Map<Occasion, Details>> watchAll();
+  Stream<Map<Occasion, Details>> watchAll({bool confirmed = false});
+
+  /// The details of one occasion, or null when there surely are none.
+  Future<Details?> find(Occasion occasion);
   Future<void> save(Details details);
 }
 
@@ -51,7 +58,9 @@ abstract interface class InvitationRepository {
   String newId();
 
   /// Newest change first.
-  Stream<List<Invitation>> watchAll();
+  Stream<List<Invitation>> watchAll({bool confirmed = false});
+
+  /// null when there surely is none.
   Future<Invitation?> find(String id);
 
   /// Creates the document when it is not stored yet.
@@ -60,13 +69,14 @@ abstract interface class InvitationRepository {
   /// Removes the invitation and its replies.
   Future<void> delete(String id);
 
-  /// Completes when the server has every change made on this phone.
+  /// Completes when the server has every change made on this phone. Fails with
+  /// the reason when that takes too long; the changes stay on the phone.
   Future<void> waitForSync();
 }
 
 abstract interface class SiteRepository {
   /// Newest first, pages that were taken down included.
-  Stream<List<PublishedSite>> watchAll();
+  Stream<List<PublishedSite>> watchAll({bool confirmed = false});
   Future<SlugStatus> checkSlug(String slug, {String? invitationId});
   Future<void> takeDown(String slug);
 }
@@ -78,7 +88,7 @@ abstract interface class RsvpRepository {
 }
 
 abstract interface class PhotoRepository {
-  /// Takes a JPEG of at most 400 KB, see `preparePhoto`.
+  /// Takes a JPEG of at most 150 KB, see `preparePhoto`.
   Future<String> upload(Uint8List jpeg);
   Future<void> delete(String id);
   Uri urlOf(String id);

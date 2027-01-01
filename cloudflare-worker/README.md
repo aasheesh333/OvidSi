@@ -1,6 +1,6 @@
 # OvidSi Worker
 
-The only server of OvidSi. One Cloudflare Worker answers for every address:
+The only server of OvidSi. It runs on Cloudflare's **Workers Free** plan and Firebase's free **Spark** plan, with no card on either; "Staying on the free plans" below says how. One Cloudflare Worker answers for every address:
 
 | Address | What it serves |
 | --- | --- |
@@ -9,7 +9,7 @@ The only server of OvidSi. One Cloudflare Worker answers for every address:
 | `ovidsi.com/v1/...` | the API, also on `admin.ovidsi.com/v1/...` |
 | `api.ovidsi.com`, `beta.ovidsi.com`, `cdn.ovidsi.com` | not ours: other services use them. Names in `PASS_THROUGH` are passed on untouched. Add a name there, and to `src/reserved.js`, before giving it to anything else |
 | `<name>.ovidsi.com` | one invitation page, and `POST /rsvp` for its guests |
-| `/_a/...` on every address | art, posters and fonts, from `web/assets` |
+| `/_a/...` on every address | art, posters and fonts from `web/assets`, the built-in catalogue (`/_a/catalog.json`) and the website's scripts, styles and pictures. Cloudflare answers these without the Worker, free and without a daily limit |
 
 Before DNS is ready the same things answer on the `workers.dev` address: `/`, `/admin/`, `/v1/...` and `/s/<name>/`.
 
@@ -17,7 +17,7 @@ The full rules are in `docs/ARCHITECTURE.md`, section 8.
 
 ## Setting it up, step by step
 
-### 1. DNS (once)
+### 1. DNS and routes (once)
 
 In the Cloudflare dashboard, open `ovidsi.com`, then DNS, then Records. Two records are needed. Both must be **Proxied** (orange cloud).
 
@@ -26,10 +26,21 @@ In the Cloudflare dashboard, open `ovidsi.com`, then DNS, then Records. Two reco
 | A | `@` | `192.0.2.1` |
 | A | `*` | `192.0.2.1` |
 
-`192.0.2.1` is a placeholder; the Worker answers before it is ever used. The `*` record covers `www`, `admin`, `api` and every couple's page.
-A name that has its own record, for example a TXT or MX record on `mail`, is no longer covered by `*`.
+`192.0.2.1` is a placeholder; the Worker answers before it is ever used. A record that is not proxied (grey cloud) never reaches the Worker, so change the one for `@` if it is grey.
+The `*` record covers `www`, `admin` and every couple's page. A name that has its own record, for example `api`, or a TXT or MX record on `mail`, is not covered by `*`.
+
+Then open Workers Routes in the same zone. `api`, `beta` and `cdn` belong to other services, and our route `*.ovidsi.com/*` would catch them: each of their requests would count against our 100,000 a day. Do this **before the first deploy**:
+
+1. Look at the list. A name that already has its own route there, such as `beta.ovidsi.com/*` with its own Worker, needs nothing: the more exact route wins.
+2. For each of the other names, press Add route, enter `api.ovidsi.com/*` (or `beta`, `cdn`), and choose **None** as the Worker. Requests then go straight to the other service.
+3. Look at the list once more after the first deploy. `wrangler.toml` cannot hold such a route, and a deploy should leave it alone, but we could not try this without the real account.
+
+If a route is missing, the other service still works, because the Worker passes names in `PASS_THROUGH` on. It only costs us requests.
+
+Leave **Request limit failure mode** of our two routes at **Fail closed**, which is how Cloudflare makes them. Fail open would send visitors to `192.0.2.1`, where there is no server, so they would wait a long time for a fault instead of seeing one at once.
 
 In the same dashboard, under Security, leave **Bot Fight Mode off**. It can block the app, AdMob and Razorpay, and it cannot be told to skip them.
+The free plan has one rate limiting rule. Use it for the path `/rsvp`, for example 10 requests in 10 seconds: what it refuses does not count as a Worker request.
 
 ### 2. Secrets
 
@@ -65,13 +76,14 @@ These are in `wrangler.toml` under `[vars]`. Change them there and deploy.
 | `ROOT_DOMAIN` | `ovidsi.com` | The domain everything lives under |
 | `FIREBASE_PROJECT_ID` | set | The Firebase project |
 | `FIRESTORE_DATABASE_ID` | set | The named database in it |
-| `FIREBASE_PROJECT_NUMBER` | empty | Needed for App Check. Firebase console, Project settings, General, Project number |
-| `FIREBASE_APP_IDS` | empty | Optional. App ids allowed by App Check, separated by commas. Empty allows every app of the project |
+| `FIREBASE_PROJECT_NUMBER` | set | Needed for App Check. Firebase console, Project settings, General, Project number |
+| `FIREBASE_APP_IDS` | set | Optional. App ids allowed by App Check, separated by commas. Empty allows every app of the project |
+| `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID` | set | The web app of the same project, for signing in on the website. Every visitor can see them; that is how Firebase works |
 | `APP_CHECK` | `off` | `off`, `monitor` (only writes a line in the log) or `enforce` (refuses calls that do not come from our app). Go through `monitor` first |
 | `AD_VERIFICATION` | `client` | `client` believes the app that an ad was watched; right while Google's test ads are in use, because they send no callback. **Set to `ssv` before launch**: then only AdMob's own callback counts |
 | `ADMOB_AD_UNITS` | empty | The real rewarded ad units, separated by commas, for example `ca-app-pub-123/456, ca-app-pub-123/789`. Needed for `ssv` |
 | `PRO_PRICE_PAISE` | `14900` | The price of Pro in paise. 14900 is 149 rupees. Whole number, at least 100 |
-| `COUNT_VIEWS` | `on` | `off` stops counting page views. Each counted view is one database write |
+| `COUNT_VIEWS` | `on` | `off` stops counting page views. One visit in ten is written down and counts for ten, so the number is an estimate |
 
 ### 4. Callbacks from Google and Razorpay
 
@@ -79,9 +91,9 @@ These are in `wrangler.toml` under `[vars]`. Change them there and deploy.
 - **Razorpay**: Account and settings, Webhooks, Add new webhook. URL `https://ovidsi.com/v1/razorpay/webhook`, the secret from step 2, and the events `order.paid`, `payment.captured` and `refund.processed`. Set payment capture to automatic.
   Live and test mode have separate keys and separate webhooks.
 
-### 5. Database rules and clean-up
+### 5. Database rules and indexes
 
-From the top folder of the repository. This also sets the automatic removal of old publishing requests and daily counters.
+From the top folder of the repository. Without it the daily clean-up cannot find what has expired.
 
 ```bash
 npx firebase-tools@15.40.0 deploy --only firestore
@@ -106,7 +118,34 @@ GitHub does the same by itself on every change to `main`, or by hand from the Ac
 3. Send more than five replies within a minute from one phone. The page should ask to wait. Cloudflare counts these per location and only roughly.
 4. When everything works on `ovidsi.com`, set `workers_dev = false` in `wrangler.toml`, so that the trial address is closed.
 
-The Workers Paid plan is recommended. The free plan allows 10 ms of computing and 50 outside calls per request; drawing a page for the first time and deleting a large account can come close to both.
+5. The next day, open the Worker in the Cloudflare dashboard. Under Settings, Triggers, the cron must show twelve good runs a day, and the log of each says what it deleted. Under Metrics, look at **CPU time**: the 99th percentile should be below 10 ms, see below.
+
+## Staying on the free plans
+
+No paid plan is needed, as long as the following stays true. The limits and the cost of each action are in `docs/ARCHITECTURE.md`, section 0.
+
+| Limit | How we stay inside |
+| --- | --- |
+| 100,000 Worker requests a day | Everything that can be a file is one, under `/_a/`. A page is one request, and each of its photos one more, once per phone. So a day has room for 100,000 visits to pages without photos, or 14,000 to pages with six |
+| 50,000 Firestore reads | An open page is asked for once a minute at most, in each data centre. Nobody reads lists that everybody shares: those are `/_a/catalog.json` and `/v1/catalog` |
+| 20,000 Firestore writes | Ten visits are one write (`src/guest-page.js`) |
+| 20,000 Firestore deletes | Old publishing requests and counters go in small steps every morning, at most 4,800 a day (`src/clean-up.js`) |
+| 1 GiB in Firestore | 4,500 photos of 150 KB at most, which is 660 MB (`src/limits.js`, the only place for these numbers). When that is full, uploads are refused kindly and the log says "no room for more photos" |
+| 10 GiB sent out of Firestore a month | A data centre keeps a photo for a week and a template's picture for a month |
+| 50 outside calls for each request | The most is 43: publishing, when the address is taken from under somebody three times and Firestore stumbles at every step. Deleting an account takes at most 29 a step |
+| 10 ms of processor time for each request | See below |
+| 500 MB of logs a day, kept for a week | Our estimate is 2 to 4 KB for each request, which is 400 MB at most, so none are left out. Beyond the limit Cloudflare stops writing for the day; nothing fails |
+
+What people see when a daily limit is reached: a page that was open before still opens, for up to 24 hours. Other pages, replies, uploads and publishing say that OvidSi is full for today and when to come back (`daily_limit`), and store nothing.
+Firestore's day starts at 12:30 or 1:30 pm in India, the Worker's at 5:30 am.
+
+### Processor time
+
+Drawing a page is the heaviest thing the Worker does. It happens when a page was changed, when it has not been opened in that data centre for a day, and every six hours otherwise. To keep it short, the Worker draws a few sample pages while it starts (`src/warm-up.js`), when there is a whole second to spend.
+
+MEASUREMENTS
+
+The computer used for this is a shared one. We expect Cloudflare's to be faster, but could not measure there: look at CPU time after the first deploy. Cloudflare lets a single request go over now and then, and ends requests (error 1102) only when it happens all the time.
 
 ## Working on it
 
@@ -129,11 +168,14 @@ For `npm run dev`, secrets go into a file called `.dev.vars` in this folder, one
 | `src/publish.js` | going live, moving and taking down a page |
 | `src/slugs.js`, `src/reserved.js` | which addresses are allowed and free |
 | `src/details.js`, `src/templates.js`, `src/entitlement.js` | the checks before a page goes live |
-| `src/guest-page.js`, `src/page-cache.js`, `src/screens.js` | what guests see |
-| `src/rsvp.js`, `src/photos.js`, `src/images.js` | replies and pictures |
+| `src/guest-page.js`, `src/page-cache.js`, `src/screens.js` | what guests see, and the last good copy |
+| `src/rsvp.js`, `src/photos.js`, `src/images.js`, `src/limits.js` | replies, pictures and how many of them |
+| `src/catalog.js` | the templates and categories added in the admin panel, in one answer |
+| `src/clean-up.js` | what has expired, and the daily job that deletes it |
+| `src/warm-up.js` | draws sample pages while the Worker starts |
 | `src/rewards.js`, `src/admob.js` | the ad callback and its signature |
 | `src/payments.js`, `src/razorpay.js` | orders, unlocking, refunds |
-| `src/account.js`, `src/my-pages.js`, `src/health.js` | deleting an account, the unlock page's list, the health check |
+| `src/account.js`, `src/my-pages.js`, `src/my-account.js`, `src/site-config.js`, `src/health.js` | deleting an account, the account area of the website, the health check |
 | `src/static.js` | the website and the admin panel |
 | `src/google/`, `src/auth/`, `src/store.js`, `src/counters.js` | Firestore, sign-in and daily limits |
 | `src/engine.js` | the only import of the template engine |

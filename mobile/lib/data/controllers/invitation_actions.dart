@@ -11,13 +11,7 @@ import '../models/template.dart';
 import '../models/vocabulary.dart';
 import '../providers.dart';
 import '../repositories/user_backend.dart';
-
-/// New invitations that are not stored yet, because nothing was changed or a
-/// name is still missing. Forgotten when the person signs out.
-final invitationDraftsProvider = Provider<Map<String, Invitation>>((ref) {
-  ref.watch(userBackendProvider);
-  return {};
-});
+import 'drafts.dart';
 
 final invitationActionsProvider = Provider<InvitationActions>(
   InvitationActions.new,
@@ -25,9 +19,10 @@ final invitationActionsProvider = Provider<InvitationActions>(
 
 /// Waits for the server, but not for a connection: offline the change is
 /// already kept on the phone.
-Future<void> settled(Future<void> write) => write
-    .then<void>((_) {})
-    .timeout(const Duration(seconds: 4), onTimeout: () {});
+Future<void> settled(
+  Future<void> write, [
+  Duration limit = const Duration(seconds: 4),
+]) => write.then<void>((_) {}).timeout(limit, onTimeout: () {});
 
 /// What can be done with a whole invitation. Throws only an AppFailure.
 class InvitationActions {
@@ -35,14 +30,17 @@ class InvitationActions {
 
   final Ref _ref;
 
-  Map<String, Invitation> get _drafts => _ref.read(invitationDraftsProvider);
+  Drafts get _drafts => _ref.read(draftsProvider);
 
-  /// Opens [template] with the fill-once details of the occasion. Nothing is
-  /// stored until the person changes something, saves or publishes. Returns the
-  /// id for the editor.
+  /// Opens [template] with the fill-once details of the occasion, or with an
+  /// empty form when they cannot be loaded now. Nothing is stored until the
+  /// person changes something, saves or publishes. Returns the id for the
+  /// editor.
   Future<String> createFrom(TemplateSpec template, {Occasion? occasion}) async {
     final user = _ref.signedIn;
-    final profiles = await _orFailure(user.profiles.watchAll().first);
+    final drafts = _drafts;
+    await drafts.ready;
+    final profiles = {...await _profilesOf(user), ...drafts.profiles};
     final profile = startingProfile(
       occasionFor(template, occasion),
       profiles,
@@ -59,7 +57,7 @@ class InvitationActions {
       slug: suggestSlug(details),
       details: details,
     );
-    _drafts[invitation.id] = invitation;
+    drafts.open(invitation);
     return invitation.id;
   }
 
@@ -86,29 +84,45 @@ class InvitationActions {
   /// Takes the page down first, so no page is left without an owner's copy.
   Future<void> delete(String id) async {
     final user = _ref.signedIn;
-    if (_drafts.remove(id) case final draft?) {
-      await _release(user, draft.details, except: id);
-      return;
-    }
+    final drafts = _drafts;
     final invitation = await _find(user, id);
-    for (final site in await _orFailure(user.sites.watchAll().first)) {
-      if (site.invitationId == id && site.isLive) {
-        await user.sites.takeDown(site.slug);
+    if (invitation.isStored) {
+      for (final site in await user.sites.watchAll(confirmed: true).first) {
+        if (site.invitationId == id && site.isLive) {
+          await user.sites.takeDown(site.slug);
+        }
       }
+      // Longer than a write, because the replies are read first.
+      await settled(user.invitations.delete(id), const Duration(seconds: 15));
     }
-    await settled(user.invitations.delete(id));
+    drafts.delete(id);
     await _release(user, invitation.details, except: id);
   }
 
   Future<void> takeDown(String slug) => _ref.signedIn.sites.takeDown(slug);
 
-  Future<Invitation> _find(UserBackend user, String id) async =>
-      _drafts[id] ??
-      await user.invitations.find(id) ??
-      (throw const AppFailure(
-        FailureKind.notFound,
-        'This invitation was not found.',
-      ));
+  Future<Invitation> _find(UserBackend user, String id) async {
+    final drafts = _drafts;
+    await drafts.ready;
+    return drafts.invitation(id) ??
+        await user.invitations.find(id) ??
+        (throw const AppFailure(
+          FailureKind.notFound,
+          'This invitation was not found.',
+        ));
+  }
+
+  /// A design must open also when the server cannot be asked. The profile is
+  /// safe then: the form fills it only when there surely is none.
+  Future<Map<Occasion, Details>> _profilesOf(UserBackend user) async {
+    try {
+      return await user.profiles.watchAll().first.timeout(
+        const Duration(seconds: 6),
+      );
+    } on Exception {
+      return const {};
+    }
+  }
 
   Future<void> _release(
     UserBackend user,
@@ -119,8 +133,9 @@ class InvitationActions {
 
 /// Deletes photos nothing else uses, so they do not count against the limit of
 /// the account. [exceptInvitation] does not count as a use, and neither does the
-/// earlier version of the page of [replacedPageOf]. A photo that stays behind
-/// does no harm, so this never fails.
+/// earlier version of the page of [replacedPageOf]. Only the server's own lists
+/// decide: another phone may use a photo this one has not heard of. A photo
+/// that stays behind does no harm, so this never fails.
 Future<void> releasePhotos(
   UserBackend user,
   Iterable<String> photoIds, {
@@ -131,10 +146,10 @@ Future<void> releasePhotos(
   if (ids.isEmpty) return;
   try {
     final (invitations, sites, profiles) = await (
-      user.invitations.watchAll().first,
-      user.sites.watchAll().first,
-      user.profiles.watchAll().first,
-    ).wait;
+      user.invitations.watchAll(confirmed: true).first,
+      user.sites.watchAll(confirmed: true).first,
+      user.profiles.watchAll(confirmed: true).first,
+    ).wait.timeout(const Duration(seconds: 8));
     final used = {
       for (final i in invitations)
         if (i.id != exceptInvitation) ...i.details.photos,
@@ -147,13 +162,5 @@ Future<void> releasePhotos(
     }
   } on Object {
     return;
-  }
-}
-
-Future<T> _orFailure<T>(Future<T> future) async {
-  try {
-    return await future.timeout(const Duration(seconds: 10));
-  } catch (error) {
-    throw AppFailure.from(error);
   }
 }

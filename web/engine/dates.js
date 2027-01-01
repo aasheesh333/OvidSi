@@ -1,9 +1,20 @@
-// Dates are stored as date + time + time zone and only become words here. Intl only, no library.
+// Dates are stored as date + time + time zone and only become words here. Intl knows the time zones; asking it is slow, so
+// it is asked as seldom as possible: a page may use 10 ms on the server (contract section 7).
 
 import { textOf } from './text.js';
 
 export const DEFAULT_TZ = 'Asia/Kolkata';
-const LOCALE = { en: 'en-GB', hi: 'hi-IN' };
+const NAMES = {
+  en: {
+    months: 'January February March April May June July August September October November December'.split(' '),
+    weekdays: 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '),
+  },
+  hi: {
+    months: 'जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर'.split(' '),
+    weekdays: 'रविवार सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार'.split(' '),
+  },
+};
+const namesIn = (lang) => (lang === 'hi' ? NAMES.hi : NAMES.en);
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -15,11 +26,31 @@ export function isDate(value) {
 }
 export const isTime = (value) => typeof value === 'string' && TIME.test(value);
 
+// India, where most pages are for, has had one time since October 1945. Phones may still call it by its older name.
+const INDIA = new Set([DEFAULT_TZ, 'Asia/Calcutta']);
+const INDIA_AHEAD = 330;
+const INDIA_SINCE = Date.UTC(1946, 0, 1);
+
+const clocks = new Map();
+const MOST_CLOCKS = 40;
+/** The clock of a zone. Throws when there is no such zone. */
+function clockOf(tz) {
+  if (!clocks.has(tz)) {
+    const clock = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+    });
+    if (clocks.size >= MOST_CLOCKS) clocks.clear();
+    clocks.set(tz, clock);
+  }
+  return clocks.get(tz);
+}
+
 /** Names of the time zone list only. Newer engines also take offsets such as +05:30, which older phones refuse. */
 export function isTimeZone(tz) {
+  if (INDIA.has(tz)) return true;
   if (typeof tz !== 'string' || !/^[A-Za-z][\w+/-]{1,63}$/.test(tz)) return false;
   try {
-    return Boolean(new Intl.DateTimeFormat('en', { timeZone: tz }));
+    return Boolean(clockOf(tz));
   } catch {
     return false;
   }
@@ -27,9 +58,8 @@ export function isTimeZone(tz) {
 
 /** Minutes the zone is ahead of UTC at an instant. */
 function offsetAt(ms, tz) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
-  }).formatToParts(ms);
+  if (INDIA.has(tz) && ms >= INDIA_SINCE) return INDIA_AHEAD;
+  const parts = clockOf(tz).formatToParts(ms);
   const get = (type) => +parts.find((p) => p.type === type).value;
   const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
   return Math.round((wall - ms) / 60000);
@@ -57,17 +87,13 @@ export function addDays(date, days) {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-// A calendar date has no zone, so it is read and written in UTC.
-const dateFormat = (date, lang, options) => {
-  if (!isDate(date)) return '';
-  return new Intl.DateTimeFormat(LOCALE[lang] ?? LOCALE.en, { timeZone: 'UTC', numberingSystem: 'latn', ...options }).format(new Date(`${date}T00:00:00Z`));
-};
-
-export const longDate = (date, lang) => dateFormat(date, lang, { day: 'numeric', month: 'long', year: 'numeric' });
-export const weekday = (date, lang) => dateFormat(date, lang, { weekday: 'long' });
+// A calendar date has no zone, so its weekday is read in UTC.
+export const monthName = (date, lang) => (isDate(date) ? namesIn(lang).months[date.slice(5, 7) - 1] : '');
+export const weekday = (date, lang) => (isDate(date) ? namesIn(lang).weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()] : '');
 export const dayNumber = (date) => (isDate(date) ? String(+date.slice(8)) : '');
+export const longDate = (date, lang) => (isDate(date) ? `${dayNumber(date)} ${monthName(date, lang)} ${date.slice(0, 4)}` : '');
 // Hindi month names are short already, and their abbreviations look clipped.
-export const shortMonth = (date, lang) => dateFormat(date, lang, { month: lang === 'hi' ? 'long' : 'short' }).slice(0, lang === 'hi' ? 12 : 3);
+export const shortMonth = (date, lang) => (lang === 'hi' ? monthName(date, lang) : monthName(date, lang).slice(0, 3));
 
 const HINDI_DAYPARTS = [[4, 'रात'], [12, 'सुबह'], [16, 'दोपहर'], [20, 'शाम'], [24, 'रात']];
 
@@ -95,7 +121,7 @@ export function calendarUrl({ title, date, time, tz, hours = 3, place = '', note
   return `https://calendar.google.com/calendar/render?${query}`;
 }
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTHS = NAMES.en.months.map((name) => name.slice(0, 3).toLowerCase());
 
 /** Reads the labels the old app stored: '18 December 2026', '17 Dec 2026', 'Dec 18, 2026'. */
 export function parseDateLabel(label) {

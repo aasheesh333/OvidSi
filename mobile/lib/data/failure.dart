@@ -27,6 +27,10 @@ enum FailureKind {
   photoTooLarge,
   photoUnreadable,
   rateLimited,
+
+  /// The day's free allowance of the server is used up. It starts again once a
+  /// day; what was typed waits on the phone.
+  dailyLimit,
   notFound,
   expired,
   notAllowed,
@@ -93,6 +97,7 @@ class AppFailure implements Exception {
         'This photo is too large. Please choose another.',
       ),
       'not_an_image' => photoUnreadable,
+      'daily_limit' => dailyLimit,
       'recent_sign_in_required' => needsRecentSignIn,
       'app_check_failed' => const AppFailure(
         FailureKind.updateApp,
@@ -116,7 +121,9 @@ class AppFailure implements Exception {
             FailureKind.notFound,
             'This was not found. It may have been removed on another phone.',
           ),
-          429 => rateLimited,
+          // Without one of our codes it comes from the host, not from a check of
+          // ours: nobody's fault, and it lasts until the next day.
+          429 => code.isEmpty ? dailyLimit : rateLimited,
           409 || >= 500 => busy,
           _ => unknown,
         };
@@ -129,11 +136,12 @@ class AppFailure implements Exception {
   /// ('date', 'events.0.time').
   final Map<String, String> fields;
 
-  /// The same action may work a moment later.
+  /// The same action may work later.
   bool get canRetry => const {
     FailureKind.offline,
     FailureKind.timeout,
     FailureKind.rateLimited,
+    FailureKind.dailyLimit,
     FailureKind.busy,
     FailureKind.adUnconfirmed,
     FailureKind.expired,
@@ -167,6 +175,13 @@ class AppFailure implements Exception {
   static const rateLimited = AppFailure(
     FailureKind.rateLimited,
     'Too many tries. Please wait a few minutes.',
+  );
+
+  /// The hour is the one the server gives.
+  static const dailyLimit = AppFailure(
+    FailureKind.dailyLimit,
+    'Sorry, OvidSi is full for today. What you typed is safe on this phone. '
+    'Please try again after 2 pm, India time.',
   );
   static const busy = AppFailure(
     FailureKind.busy,
@@ -202,7 +217,8 @@ class AppFailure implements Exception {
       FailureKind.notFound,
       'This was not found. It may have been removed on another phone.',
     ),
-    'resource-exhausted' || 'too-many-requests' => rateLimited,
+    'resource-exhausted' || 'quota-exceeded' => dailyLimit,
+    'too-many-requests' => rateLimited,
     'requires-recent-login' => needsRecentSignIn,
     'user-mismatch' => const AppFailure(
       FailureKind.wrongPassword,

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { api, db, edit, invitation, publish, put, unique, visit } from './helpers.js';
+import { api, db, edit, env, http, HttpResponse, invitation, network, publish, put, recover, refuse, unique, visit } from './helpers.js';
 import { create } from '../src/google/firestore.js';
+import { PHOTOS } from '../src/limits.js';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9]);
@@ -35,25 +36,58 @@ it('refuses what is not a picture, whatever it claims to be', async () => {
   expect((await api('POST', '/v1/photos', { body: JPEG })).status).toBe(401);
 });
 
-it('takes 400 KB and not a byte more, also when the size is not announced', async () => {
+it('takes 150 KB and not a byte more, also when the size is not announced', async () => {
   const user = unique('user');
-  expect((await upload(user, sized(400 * 1024))).status).toBe(201);
-  expect((await upload(user, sized(400 * 1024 + 1))).status).toBe(413);
+  expect(PHOTOS.bytes).toBe(150 * 1024);
+  expect((await upload(user, sized(PHOTOS.bytes))).status).toBe(201);
+  expect((await upload(user, sized(PHOTOS.bytes + 1))).status).toBe(413);
   const { send, idToken } = await import('./helpers.js');
-  const stream = new ReadableStream({ start(c) { for (let i = 0; i < 9; i += 1) c.enqueue(sized(50 * 1024)); c.close(); } });
+  const stream = new ReadableStream({ start(c) { for (let i = 0; i < 4; i += 1) c.enqueue(sized(50 * 1024)); c.close(); } });
   const response = await send('https://ovidsi.com/v1/photos', { method: 'POST', body: stream, duplex: 'half', headers: { authorization: `Bearer ${await idToken(user)}` } });
   expect(response.status).toBe(413);
 });
 
-it('keeps 24 photos for an account, even when many arrive together', async () => {
+it('keeps 12 photos for an account, even when many arrive together', async () => {
   const user = unique('user');
-  await db.commit(Array.from({ length: 22 }, (_, i) => create(db.photo(`${user}-${i}`), { userId: user, mime: 'image/jpeg', bytes: JPEG, createdAt: new Date() })));
+  const have = (count, mark = '') => db.commit(Array.from({ length: count }, (_, i) => create(db.photo(`${user}-${mark}${i}`), { userId: user, mime: 'image/jpeg', bytes: JPEG, createdAt: new Date() })));
+  await have(PHOTOS.perAccount - 2);
   const results = await Promise.all(Array.from({ length: 6 }, () => upload(user, JPEG)));
   expect(results.filter((r) => r.status === 201).length).toBeLessThanOrEqual(2);
-  expect(await db.count({ from: 'site_photos', where: { userId: user } })).toBeLessThanOrEqual(24);
-  await put(db.photo(`${user}-x`), { userId: user, mime: 'image/jpeg', bytes: JPEG, createdAt: new Date() });
-  await put(db.photo(`${user}-y`), { userId: user, mime: 'image/jpeg', bytes: JPEG, createdAt: new Date() });
-  expect((await upload(user, JPEG)).body.error.code).toBe('too_many_photos');
+  expect(await db.count({ from: 'site_photos', where: { userId: user } })).toBeLessThanOrEqual(12);
+  await have(2, 'x');
+  const { error } = (await upload(user, JPEG)).body;
+  expect([error.code, error.message]).toEqual(['too_many_photos', 'An account can keep 12 photos. Please delete one first.']);
+});
+
+/** Firestore's answer to a count: all counts every photo there is, mine only this person's, null refuses. */
+const counts = ({ all = 0, mine }) => network.use(http.post(`${env.FIRESTORE_EMULATOR}/*`, async ({ request }) => {
+  if (!request.url.endsWith(':runAggregationQuery')) return undefined;
+  const { structuredAggregationQuery: { structuredQuery } } = await request.clone().json();
+  const n = structuredQuery.where ? mine.shift() : all;
+  if (n === null) return HttpResponse.json({ error: { status: 'RESOURCE_EXHAUSTED' } }, { status: 429 });
+  return HttpResponse.json([{ result: { aggregateFields: { n: { integerValue: String(n) } } } }]);
+}));
+
+it('leaves room in the free gigabyte for everything else', async () => {
+  expect(PHOTOS.inAll * PHOTOS.bytes).toBeLessThan(0.7 * 1024 ** 3);
+  counts({ all: PHOTOS.inAll, mine: [0] });
+  const { status, body } = await upload(unique('user'), JPEG);
+  expect([status, body.error.code]).toEqual([409, 'too_many_photos']);
+  expect(body.error.message).toContain('without');
+});
+
+it('does not say that a stored photo failed when only counting again did', async () => {
+  counts({ mine: [0, null] });
+  const { status, body } = await upload(unique('user'), JPEG);
+  expect(status).toBe(201);
+  expect(await db.get(db.photo(body.id), ['mime'])).not.toBeNull();
+});
+
+it('says when the daily limit is the reason', async () => {
+  refuse();
+  const { status, body } = await upload(unique('user'), JPEG);
+  expect([status, body.error.code]).toEqual([503, 'daily_limit']);
+  recover();
 });
 
 it('lets only the owner delete a photo, and then it is gone', async () => {
@@ -65,6 +99,12 @@ it('lets only the owner delete a photo, and then it is gone', async () => {
   expect((await api('DELETE', `/v1/photos/${id}`, { user })).body).toEqual({ id });
   expect((await api('GET', `/v1/photos/${id}`)).status).toBe(404);
   expect((await api('DELETE', `/v1/photos/${id}`, { user })).status).toBe(404);
+});
+
+it('lets browsers keep a picture for good, because its address never shows another one', async () => {
+  const { body: { id } } = await upload(unique('user'), JPEG);
+  const week = 7 * 86_400;
+  for (let round = 0; round < 2; round += 1) expect((await api('GET', `/v1/photos/${id}`)).headers.get('cache-control')).toBe(`public, max-age=31536000, s-maxage=${week}, immutable`);
 });
 
 it('shows the owner\'s photos on the page', async () => {
@@ -80,7 +120,7 @@ it('serves art from the admin panel for a long time, and only when it is a pictu
   await put(db.templateAsset(good), { mime: 'image/webp', bytes: WEBP, width: 1, height: 1, createdBy: 'a', createdAt: new Date() });
   await put(db.templateAsset(bad), { mime: 'image/png', bytes: textBytes('<svg onload="alert(1)"/>'), createdBy: 'a', createdAt: new Date() });
   const answer = await api('GET', `/v1/assets/${good}`);
-  expect([answer.status, answer.headers.get('content-type'), answer.headers.get('cache-control')]).toEqual([200, 'image/webp', 'public, max-age=2592000']);
+  expect([answer.status, answer.headers.get('content-type'), answer.headers.get('cache-control')]).toEqual([200, 'image/webp', 'public, max-age=31536000, s-maxage=2592000, immutable']);
   expect((await api('GET', `/v1/assets/${bad}`)).status).toBe(404);
   expect((await api('GET', '/v1/assets/nothing')).status).toBe(404);
   expect((await api('GET', '/v1/assets/a%2Fb')).status).toBe(404);

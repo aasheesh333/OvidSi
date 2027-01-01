@@ -26,8 +26,14 @@ async function suggest(db, typed) {
   if (!base) return [];
   const year = Number(today().slice(0, 4));
   const options = [base, `${base}-${year}`, `${base}-${year + 1}`, ...ENDINGS.map((ending) => `${base}-${ending}`)].filter((slug) => slug !== typed && !refusal(slug));
-  const held = await db.getAll(options.flatMap((slug) => [db.site(slug), db.tombstone(slug)]), ['userId']);
-  return options.filter((_, i) => !held[i * 2] && !held[i * 2 + 1]).slice(0, OFFERED);
+  // Each address costs two reads, and the first few are nearly always free.
+  const free = [];
+  for (let at = 0; at < options.length && free.length < OFFERED; at += OFFERED) {
+    const some = options.slice(at, at + OFFERED);
+    const held = await db.getAll(some.flatMap((slug) => [db.site(slug), db.tombstone(slug)]), ['userId']);
+    free.push(...some.filter((_, i) => !held[i * 2] && !held[i * 2 + 1]));
+  }
+  return free.slice(0, OFFERED);
 }
 
 /**

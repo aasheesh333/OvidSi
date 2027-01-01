@@ -40,6 +40,7 @@ class GlassField extends StatefulWidget {
     this.inputFormatters,
     this.autofillHints,
     this.autocorrect = true,
+    this.obscureText = false,
   });
 
   final String label;
@@ -65,6 +66,9 @@ class GlassField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
   final bool enabled, autofocus, autocorrect;
+
+  /// Hides the input, for a password. Needs a single line.
+  final bool obscureText;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
@@ -129,6 +133,8 @@ class _GlassFieldState extends State<GlassField> {
         inputFormatters: widget.inputFormatters,
         autofillHints: widget.autofillHints,
         autocorrect: widget.autocorrect,
+        obscureText: widget.obscureText,
+        enableSuggestions: !widget.obscureText,
         keyboardAppearance: Brightness.dark,
         cursorColor: OvColors.goldLabel,
         cursorRadius: const Radius.circular(2),

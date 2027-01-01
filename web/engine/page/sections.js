@@ -1,6 +1,6 @@
 // The cards below the hero. Each returns '' when it has nothing to show.
 
-import { calendarUrl, clockTime, dayNumber, instantOf, longDate, shortMonth, weekday } from '../dates.js';
+import { calendarUrl, clockTime, dayNumber, instantOf, longDate, monthName, shortMonth, weekday } from '../dates.js';
 import { coloursIn } from '../color.js';
 import { esc, escLines } from '../text.js';
 import { icon } from './icons.js';
@@ -16,12 +16,11 @@ const venueQuery = ({ venueName, venueQuery: query }) => query || venueName;
 function dateLockup({ d, lang, copy }) {
   if (!d.date) return '';
   const [year] = d.date.split('-');
-  const month = longDate(d.date, lang).replace(/[\d\s]+/g, ' ').trim();
   const time = clockTime(d.time, lang);
   // Without an hour the year moves up beside the day, so that both sides are filled.
   const [after, below] = time ? [time, year] : [year, ''];
   return `<div class="ov-date"><span class="ov-lead">${esc(copy.lead)}</span><time class="ov-vh" datetime="${d.date}${d.time ? `T${d.time}` : ''}">${esc([weekday(d.date, lang), longDate(d.date, lang), time].filter(Boolean).join(', '))}</time>
-<span class="ov-date-side" aria-hidden="true">${esc(weekday(d.date, lang))}</span><span class="ov-date-mid" aria-hidden="true"><span>${esc(month)}</span><b>${dayNumber(d.date)}</b>${below && `<span>${below}</span>`}</span><span class="ov-date-side" aria-hidden="true">${esc(after)}</span></div>`;
+<span class="ov-date-side" aria-hidden="true">${esc(weekday(d.date, lang))}</span><span class="ov-date-mid" aria-hidden="true"><span>${esc(monthName(d.date, lang))}</span><b>${dayNumber(d.date)}</b>${below && `<span>${below}</span>`}</span><span class="ov-date-side" aria-hidden="true">${esc(after)}</span></div>`;
 }
 
 function intro(c) {

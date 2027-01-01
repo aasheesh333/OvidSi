@@ -18,8 +18,8 @@ class DevicePhotoPicker implements PhotoPicker {
       // would take seconds and a lot of memory.
       final file = await _picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 2000,
-        maxHeight: 2000,
+        maxWidth: 1600,
+        maxHeight: 1600,
         imageQuality: 92,
         requestFullMetadata: false,
       );

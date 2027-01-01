@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { create } from '../src/google/firestore.js';
 import { api, db, env, http, HttpResponse, invitation, network, publish, put, read, seconds, unique, visit } from './helpers.js';
 import { deleteAccount } from '../src/account.js';
@@ -53,6 +53,40 @@ it('removes everything about a person and keeps only what the books need', async
   expect(await db.query({ under: db.invitation(other.uid, other.id), from: 'rsvps' })).toHaveLength(30);
   expect((await publish(await invitation({ slug: inv.slug }))).body.error.code).toBe('slug_taken');
   expect((await api('GET', `/v1/slug/${inv.slug}`, { user: 'someone' })).body).toMatchObject({ available: false, reason: 'taken' });
+});
+
+it('takes a very large account apart in steps that each fit the free plan', async () => {
+  const inv = await busyAccount();
+  const { uid } = inv;
+  const page = (i) => `${inv.slug}-${i}`;
+  await db.commit(Array.from({ length: 59 }, (_, i) => create(db.site(page(i)), { userId: uid, invitationId: `i${i}`, status: 'down' })));
+  await db.commit(Array.from({ length: 500 }, (_, i) => create(db.rsvp(uid, inv.id, `more-${i}`), { userId: uid, guestName: 'Guest' })));
+  const deleted = signIns();
+
+  const fetches = vi.spyOn(globalThis, 'fetch');
+  const forgets = vi.spyOn(caches.default, 'delete');
+  let steps = 0;
+  try {
+    for (let done = false; !done; steps += 1) {
+      fetches.mockClear();
+      forgets.mockClear();
+      done = await remove(uid).then(({ deleted: gone }) => gone, (error) => {
+        // An app that does not know about steps shows this as a passing fault, never as done.
+        expect([error.status, error.code]).toEqual([503, 'not_finished']);
+        return false;
+      });
+      expect(fetches.mock.calls.length + forgets.mock.calls.length).toBeLessThanOrEqual(45);
+      expect(deleted).toEqual(done ? [uid] : []);
+      expect(steps).toBeLessThan(10);
+    }
+  } finally {
+    fetches.mockRestore();
+    forgets.mockRestore();
+  }
+  expect(steps).toBeGreaterThan(1);
+  expect(await db.query({ under: db.user(uid) })).toEqual([]);
+  expect(await db.query({ from: 'published_sites', where: { userId: uid } })).toEqual([]);
+  expect(await db.getAll([db.tombstone(inv.slug), db.tombstone(page(0)), db.tombstone(page(58))])).not.toContain(null);
 });
 
 it('can be repeated when the last step failed', async () => {

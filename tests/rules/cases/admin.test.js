@@ -67,6 +67,9 @@ test('who made a template is recorded once', async () => {
   const create = (data) => setDoc(doc(admin, 'templates/second_one'), data);
   await denied(create(template('someone', { id: 'second_one' })));
   await denied(create(template('chief', { id: 'second_one', createdAt: EARLIER })));
+  await denied(create(template('chief', { id: 'second_one', updatedAt: EARLIER })));
+  await denied(create(template('chief', { id: 'second_one', card: 'paper' })), 'a wrong value in a new template');
+  await denied(saved({ updatedAt: EARLIER }));
   await denied(saved({ createdBy: 'helper' }));
   await denied(setDoc(doc(admin, 'templates/Bad-Id'), template('chief', { id: 'Bad-Id' })));
 });
@@ -136,6 +139,7 @@ test('pictures are real images of at most 900 KB', async () => {
   const save = (change) => setDoc(doc(admin, `template_assets/${Math.random().toString(36).slice(2)}`), asset('chief', change));
   const bytes = (size) => Bytes.fromUint8Array(new Uint8Array(size));
   await allowed(save({ bytes: bytes(900 * 1024) }));
+  await denied(setDoc(doc(admin, 'template_assets/a b'), asset('chief')), 'an id with a space');
   for (const change of [
     { bytes: bytes(900 * 1024 + 1) }, { bytes: bytes(0) }, { bytes: 'text' }, { mime: 'image/svg+xml' }, { mime: 'text/html' },
     { width: 0 }, { height: 1.5 }, { createdBy: 'helper' }, { createdAt: EARLIER }, { name: 'x' },

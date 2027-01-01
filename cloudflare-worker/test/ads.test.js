@@ -2,6 +2,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { beforeEach, expect, it } from 'vitest';
 import { api, b64url, db, env, http, HttpResponse, invitation, network, read, startPublish } from './helpers.js';
 import { derToRaw, verifyCallback } from '../src/admob.js';
+import { patch } from '../src/google/firestore.js';
 import { deploy } from '../src/publish.js';
 
 // The public test key pair of Google's own verifier (tink-java-apps, RewardedAdsVerifierTest). Not used in production.
@@ -69,6 +70,14 @@ it('accepts a genuine callback for something else without giving a reward', asyn
     const answer = await callback({ custom_data: intentId, user_id: uid, ...over });
     expect([answer.status, answer.body === 'rewarded'], JSON.stringify(over)).toEqual([200, false]);
   }
+  expect(await rewarded(intentId)).toBe(false);
+});
+
+it('gives nothing for an intent that has expired, whether it was cleaned up yet or not', async () => {
+  const { uid, intentId } = await pendingIntent();
+  await db.commit([patch(db.intent(intentId), { expiresAt: new Date(Date.now() - 1000) })]);
+  const answer = await callback({ custom_data: intentId, user_id: uid });
+  expect([answer.status, answer.body]).toEqual([200, 'unknown intent']);
   expect(await rewarded(intentId)).toBe(false);
 });
 

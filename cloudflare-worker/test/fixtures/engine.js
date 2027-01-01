@@ -9,9 +9,10 @@ export const DETAIL_LIMITS = {
 };
 
 const template = (id, tier) => ({ id, name: id.split('_').join(' '), tier, art: { layers: [{ src: `${id}/back.webp` }] } });
-const CATALOG = [template('blush_peony', 'free'), template('sacred_mandir_classic', 'free'), template('udaipur_lakeside_resort', 'pro')];
+export const CATALOG = [template('blush_peony', 'free'), template('sacred_mandir_classic', 'free'), template('udaipur_lakeside_resort', 'pro')];
 const ALIASES = { ayodhya_mandir_classic: 'sacred_mandir_classic', destination_sunset_pro: 'udaipur_lakeside_resort' };
 
+export const sampleDetails = (occasion) => ({ schema: 2, occasion, hosts: 'couple', language: 'en', name1: 'Asha', name2: 'Rohan' });
 export const resolveTemplate = (id) => CATALOG.find((spec) => spec.id === (ALIASES[id] ?? id)) ?? null;
 export const normalizeTemplate = (raw) => ({ id: raw.id, name: raw.name ?? raw.templateName ?? 'Untitled', tier: raw.tier ?? 'pro', art: raw.art ?? { layers: [{ src: 'sacred_mandir_classic/back.webp' }] } });
 

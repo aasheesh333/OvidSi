@@ -1,5 +1,7 @@
 // Answers, errors and reading request bodies.
 
+import { isOverLimit } from './google/firestore.js';
+
 const BASE_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -15,7 +17,21 @@ export class ApiError extends Error {
   }
 }
 
-export const unavailable = () => new ApiError(503, 'unavailable', 'The service is busy. Please try again in a moment.', { headers: { 'retry-after': '5' } });
+const unavailable = () => new ApiError(503, 'unavailable', 'The service is busy. Please try again in a moment.', { headers: { 'retry-after': '5' } });
+
+/**
+ * Firestore's free amounts for a day start again around midnight Pacific time, which is 12:30 or 13:30 in India.
+ * People are told 2 pm, India time: 08:30 UTC.
+ */
+const RESET_MINUTES = 8 * 60 + 30;
+export function secondsToReset(now = Date.now()) {
+  const day = 86_400;
+  return day - Math.floor(now / 1000 - RESET_MINUTES * 60) % day;
+}
+const dailyLimit = () => new ApiError(503, 'daily_limit', 'Sorry, OvidSi is full for today and this did not go through. Please try again after 2 pm, India time.', { headers: { 'retry-after': String(secondsToReset()) } });
+
+/** What to tell people when something failed on our side. */
+export const outage = (error) => (isOverLimit(error) ? dailyLimit() : unavailable());
 
 export function json(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers: { ...BASE_HEADERS, 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...headers } });

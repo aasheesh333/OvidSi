@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -16,6 +17,7 @@ import '../models/vocabulary.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/backend.dart';
 import '../repositories/bundled_catalog.dart';
+import '../repositories/phone_store.dart';
 import '../repositories/user_backend.dart';
 import 'demo_user.dart';
 import 'live_value.dart';
@@ -61,6 +63,8 @@ class DemoBackend implements Backend {
   final ConfigRepository config = const _DemoConfig();
   @override
   final PhotoPicker photoPicker = const DemoPhotoPicker();
+  @override
+  final MemoryPhoneStore phone = MemoryPhoneStore();
 
   late final LiveValue<UserAccount> account;
   final profiles = LiveValue<Map<Occasion, Details>>(const {});
@@ -75,6 +79,10 @@ class DemoBackend implements Backend {
   /// When set, the next server call fails with it once.
   AppFailure? failNext;
 
+  /// The free allowance of the day is used up: the server refuses everything,
+  /// and what is saved stays on this phone.
+  bool isFull = false;
+
   /// How many times a publish answers "waiting for the reward".
   int rewardDelay = 0;
 
@@ -86,10 +94,15 @@ class DemoBackend implements Backend {
 
   Future<void> server() async {
     await Future<void>.delayed(pause);
+    if (isFull) throw AppFailure.dailyLimit;
     final failure = failNext;
     failNext = null;
     if (failure != null) throw failure;
   }
+
+  /// A write is on the phone at once. Its future ends when the server has it.
+  Future<void> written() =>
+      isFull ? Completer<void>().future : Future<void>.value();
 
   void _seed() {
     final day = dateText(now.add(const Duration(days: 72)));
@@ -287,12 +300,12 @@ class DemoTemplates implements TemplateRepository {
   final _bundled = BundledCatalog();
 
   @override
-  Stream<Catalog> watch({required bool signedIn}) async* {
+  Stream<Catalog> watch() async* {
     yield _catalog ?? await _bundled.load();
   }
 
   @override
-  Future<TemplateSpec?> findOld(String id) async => null;
+  Future<TemplateSpec?> find(String id) async => null;
 
   @override
   Uri assetUrl(String assetId) =>

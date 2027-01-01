@@ -10,6 +10,7 @@ import '../providers.dart';
 import '../repositories/backend.dart';
 import '../repositories/user_backend.dart';
 import 'autosaver.dart';
+import 'drafts.dart';
 import 'editors.dart';
 import 'invitation_actions.dart';
 
@@ -79,18 +80,14 @@ class DeployController extends Notifier<DeployState> {
 
   final String invitationId;
 
-  static const _syncLimit = Duration(seconds: 12);
-
-  /// Between two questions to the server while an ad is being confirmed.
+  /// Between two questions to the server while an ad is being confirmed. Few,
+  /// because each costs the server several reads; normally the confirmed ad
+  /// itself ends the wait.
   static const confirmWaits = [
-    Duration(seconds: 2),
-    Duration(seconds: 3),
     Duration(seconds: 4),
-    Duration(seconds: 6),
     Duration(seconds: 8),
-    Duration(seconds: 10),
-    Duration(seconds: 12),
     Duration(seconds: 15),
+    Duration(seconds: 30),
   ];
 
   DeployIntent? _intent;
@@ -104,7 +101,10 @@ class DeployController extends Notifier<DeployState> {
 
   @override
   DeployState build() {
-    ref.onDispose(() => _run++);
+    ref
+      ..onDispose(() => _run++)
+      // Known before the page is replaced, for the photos it leaves behind.
+      ..listen(liveSiteProvider(invitationId), (_, _) {});
     return const DeployIdle();
   }
 
@@ -195,23 +195,24 @@ class DeployController extends Notifier<DeployState> {
       await ref.read(editor.notifier).saveNow();
       final save = ref.read(editor).value?.save;
       if (save?.phase == SavePhase.failed) throw save!.failure!;
-      if (save?.phase == SavePhase.incomplete) {
-        throw const AppFailure(
-          FailureKind.detailsInvalid,
-          'Add a name first.',
-          fields: {'name1': 'Add a name.'},
-        );
+      if (save?.phase == SavePhase.incomplete) throw _nameMissing;
+    } else {
+      final drafts = ref.read(draftsProvider);
+      await drafts.ready;
+      if (drafts.invitation(invitationId) case final draft?) {
+        if (!draft.details.canBeSaved) throw _nameMissing;
+        await settled(user.invitations.save(draft));
+        drafts.remove(invitationId);
       }
-    } else if (ref.read(invitationDraftsProvider)[invitationId]
-        case final draft?) {
-      await settled(user.invitations.save(draft));
-      ref.read(invitationDraftsProvider).remove(invitationId);
     }
-    await user.invitations.waitForSync().timeout(
-      _syncLimit,
-      onTimeout: () => throw AppFailure.offline,
-    );
+    await user.invitations.waitForSync();
   }
+
+  static const _nameMissing = AppFailure(
+    FailureKind.detailsInvalid,
+    'Add a name first.',
+    fields: {'name1': 'Add a name.'},
+  );
 
   Future<void> _publish(int run, UserBackend user, DeployIntent intent) async {
     final before = ref.read(liveSiteProvider(invitationId))?.details;
@@ -263,8 +264,12 @@ class DeployController extends Notifier<DeployState> {
 
   /// Photos the page showed before and does not show any more.
   Future<void> _releaseOldPhotos(UserBackend user, Details? before) async {
-    if (before == null) return;
-    await releasePhotos(user, before.photos, replacedPageOf: invitationId);
+    final now = ref.read(invitationProvider(invitationId))?.details.photos;
+    await releasePhotos(
+      user,
+      {...?before?.photos}.difference({...?now}),
+      replacedPageOf: invitationId,
+    );
   }
 
   Future<void> _step(int run, Future<void> Function() action) async {

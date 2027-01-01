@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { api, db, edit, invitation, oldSite, publish, put, read, unique, visit } from './helpers.js';
+import { api, db, edit, invitation, oldSite, publish, put, read, recover, refuse, unique, visit, watchFirestore } from './helpers.js';
 import { today } from '../src/counters.js';
 
 let visitors = 0;
@@ -42,6 +42,35 @@ it('counts a repeated reply once', async () => {
   expect((await reply(inv.slug, body)).status).toBe(201);
   expect((await reply(inv.slug, body)).status).toBe(201);
   expect(await stored(inv)).toHaveLength(1);
+});
+
+it('replaces a reply when the guest changes it', async () => {
+  const inv = await live();
+  const replyId = crypto.randomUUID();
+  await reply(inv.slug, { ...coming, replyId });
+  expect((await reply(inv.slug, { ...coming, replyId, attending: false, message: 'Sorry, we cannot come' })).status).toBe(201);
+  expect((await stored(inv)).map(({ data }) => data)).toMatchObject([{ guestName: 'Neha Verma', attending: false, guestCount: 1, message: 'Sorry, we cannot come' }]);
+});
+
+it('says so when the daily limit is the reason, and never thanks for a reply that was not stored', async () => {
+  const inv = await live();
+  for (const [status, code] of [['RESOURCE_EXHAUSTED', 'daily_limit'], ['UNAVAILABLE', 'unavailable']]) {
+    refuse(status);
+    const response = await reply(inv.slug, coming);
+    const { error } = await response.json();
+    expect([response.status, error.code]).toEqual([503, code]);
+    expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(0);
+    if (code === 'daily_limit') expect(error.message).toMatch(/full for today.*did not go through.*after 2 pm, India time/);
+  }
+  recover();
+  expect(await stored(inv)).toHaveLength(0);
+});
+
+it('costs three reads and two writes', async () => {
+  const inv = await live();
+  const calls = watchFirestore();
+  await reply(inv.slug, coming);
+  expect(calls.map(({ verb, size }) => [verb, size])).toEqual([['batchGet', 1], ['batchGet', 2], ['commit', 2]]);
 });
 
 it('refuses what does not fit, field by field', async () => {
@@ -95,6 +124,9 @@ it('is closed when the page is', async () => {
 
   const off = await live({ modules: { rsvp: false } });
   expect((await reply(off.slug, coming)).status).toBe(403);
+  const old = unique('meera-dev');
+  await put(db.site(old), oldSite(off.uid, old, { invitationId: off.id, showRsvpSection: false }));
+  expect((await reply(old, coming)).status).toBe(403);
 
   const down = await live();
   await api('POST', '/v1/undeploy', { user: down.uid, body: { slug: down.slug } });

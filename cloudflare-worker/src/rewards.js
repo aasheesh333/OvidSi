@@ -3,6 +3,7 @@
 import { verifyCallback } from './admob.js';
 import { create, isConflict, patch } from './google/firestore.js';
 import { isId, text } from './http.js';
+import { isExpired } from './clean-up.js';
 
 /** The number of an ad unit, whether it was written in full (ca-app-pub-1/2) or short. */
 const unitNumber = (id) => id.trim().split('/').pop();
@@ -14,7 +15,7 @@ async function grant(db, env, callback) {
   if (!ours.includes(unit)) return 'not our ad unit';
   if (!isId(intentId) || !isId(transactionId)) return 'not a publishing ad';
   const intent = await db.get(db.intent(intentId));
-  if (!intent || (uid && uid !== intent.data.userId)) return 'unknown intent';
+  if (!intent || isExpired(intent) || (uid && uid !== intent.data.userId)) return 'unknown intent';
   if (intent.data.rewarded || intent.data.usedAt) return 'already counted';
   try {
     await db.commit([

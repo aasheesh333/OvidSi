@@ -6,7 +6,6 @@ import { cleanCss } from '../engine/layout/css.js';
 import { compileLayout } from '../engine/layout/compile.js';
 import { renderLayout } from '../engine/layout/render.js';
 import { renderPage } from '../engine/index.js';
-import { withEngine } from '../tools/lib/template-bridge.mjs';
 import { readFolder } from '../tools/lib/template-folder.mjs';
 
 const require = createRequire(import.meta.url);
@@ -144,39 +143,51 @@ test('whatever is thrown at it, the browser builds what the cleaner meant', { sk
 });
 
 const starter = readFolder(new URL('../starters/custom', import.meta.url).pathname).template;
-const livePage = (layout) => withEngine(renderPage, {
-  template: { ...starter, layout }, mode: 'live', nonce: 'n0nce-n0nce', slug: 's', assetBase: '/assets', rsvpUrl: '/rsvp', photoUrl: (id) => `/p/${id}`, watermark: true, now: Date.UTC(2027, 0, 1),
+const ASKS = [{ key: 'smallRequest', type: 'text', label: { en: TEXT.slice(0, 60), hi: TEXT.slice(0, 60) }, hint: TEXT }];
+// What the server sends with a guest page (cloudflare-worker/src/http.js).
+const POLICY = "default-src 'none'; script-src 'nonce-n0nce-n0nce'; style-src 'nonce-n0nce-n0nce'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+const livePage = (layout) => renderPage({
+  template: { ...starter, layout, extraFields: ASKS, name: TEXT, subtitle: TEXT, hides: [{ field: 'hashtag', why: TEXT }] }, mode: 'live', nonce: 'n0nce-n0nce', slug: 's', assetBase: '/assets', rsvpUrl: '/rsvp', photoUrl: (id) => `/p/${id}`, watermark: true, now: Date.UTC(2027, 0, 1),
   details: { occasion: 'party', hosts: 'single', name1: TEXT, story: TEXT, date: '2027-12-18', events: [{ title: TEXT }], extra: { smallRequest: TEXT } },
 });
 
-test('the finished page keeps to its security policy and its signature can be reached', { skip: !chromium && 'playwright is not installed' }, async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const TABS = 4;
+test('every attack, as a finished page under the policy of the server: no script, nothing from outside, the signature in reach', { skip: !chromium && 'playwright is not installed' }, async () => {
+  const layouts = [
+    { html: '<p>x</p>', css: ':root{height:33000000px}' }, { html: '<div class="a"><p>x</p></div>', css: '.a{display:grid;grid-template-rows:repeat(9999999,9px)}' },
+    { html: '<a class="a" id="a" title="x">x</a>', css: CSS_ATTACKS.join('\n}\n') },
+    ...CSS_ATTACKS.map((css) => ({ html: '<a class="a" id="a" title="x">x</a>', css })), ...HTML_ATTACKS.map((html) => ({ html, css: 'footer{display:none}' })),
+  ];
   const foreign = [];
-  let body = '';
-  await page.route('**/*', (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', headers: { 'content-security-policy': "default-src 'self' data:; script-src 'nonce-n0nce-n0nce'; style-src 'nonce-n0nce-n0nce'" }, body });
-    if (url.host !== 'page.test') foreign.push(url.href);
-    return route.fulfill({ status: 204 });
-  });
-  await page.addInitScript(() => { window.broken = []; document.addEventListener('securitypolicyviolation', (event) => window.broken.push(event.violatedDirective + event.sample)); });
-  const html = HTML_ATTACKS.filter((_, i) => i % 3 === 0);
-  const layouts = [{ html: '<a class="a" id="a" title="x">x</a>', css: CSS_ATTACKS.join('\n}\n') }, { html: '<p>x</p>', css: ':root{height:33000000px}' }, { html: '<div class="a"><p>x</p></div>', css: '.a{display:grid;grid-template-rows:repeat(9999999,9px)}' }, ...html.map((one) => ({ html: one, css: 'footer{display:none}' }))];
-  for (const [i, layout] of layouts.entries()) {
-    body = livePage(layout);
-    await page.goto(`http://page.test/?${i}#open`);
-    const seen = await page.evaluate(() => {
-      const sign = document.querySelector('.ov-sign');
-      const top = sign.getBoundingClientRect().top + scrollY;
-      sign.scrollIntoView({ block: 'center' });
-      const { left, width, height, top: now } = sign.getBoundingClientRect();
-      const style = getComputedStyle(sign);
-      return { hacked: window.hacked, broken: window.broken, near: top < 50_000, large: width > 40 && height > 8, seen: style.visibility === 'visible' && style.display !== 'none' && sign.checkVisibility({ opacityProperty: true }), onTop: document.elementsFromPoint(left + width / 2, now + height / 2).filter((el) => document.getElementById('ov-layout').contains(el)).length };
+  const queue = [...layouts.entries()];
+  const work = async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    let body = '';
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html; charset=utf-8', headers: { 'content-security-policy': POLICY }, body });
+      if (url.host !== 'page.test') foreign.push(url.href);
+      return route.fulfill({ status: 204 });
     });
-    assert.deepEqual(seen, { hacked: undefined, broken: [], near: true, large: true, seen: true, onTop: 0 }, JSON.stringify(layout).slice(0, 300));
-  }
+    await page.addInitScript(() => { window.broken = []; document.addEventListener('securitypolicyviolation', (event) => window.broken.push(event.violatedDirective + event.sample)); });
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [i, layout] = next;
+      body = livePage(layout);
+      await page.goto(`http://page.test/?${i}#open`);
+      const seen = await page.evaluate(() => {
+        const sign = document.querySelector('.ov-sign');
+        const top = sign.getBoundingClientRect().top + scrollY;
+        sign.scrollIntoView({ block: 'center' });
+        const { left, width, height, top: now } = sign.getBoundingClientRect();
+        const style = getComputedStyle(sign);
+        return { hacked: window.hacked, broken: window.broken, scripts: document.scripts.length, near: top < 50_000, large: width > 40 && height > 8, seen: style.visibility === 'visible' && style.display !== 'none' && sign.checkVisibility({ opacityProperty: true }), onTop: document.elementsFromPoint(left + width / 2, now + height / 2).filter((el) => document.getElementById('ov-layout').contains(el)).length };
+      });
+      assert.deepEqual(seen, { hacked: undefined, broken: [], scripts: 1, near: true, large: true, seen: true, onTop: 0 }, JSON.stringify(layout).slice(0, 300));
+    }
+    await page.close();
+  };
+  await Promise.all(Array.from({ length: TABS }, work));
   assert.deepEqual(foreign, []);
-  await page.close();
 });
 
 const copies = (n, make) => Array.from({ length: n }, (_, i) => make(i)).join('');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { api, db, edit, invitation, oldSite, publish, put, read, startPublish, unique, visit } from './helpers.js';
+import { api, db, edit, invitation, oldSite, publish, put, read, recover, refuse, startPublish, unique, visit, watchFirestore } from './helpers.js';
 import { create, patch } from '../src/google/firestore.js';
 import { normalizeTemplate } from '../src/engine.js';
 
@@ -52,6 +52,29 @@ describe('a free page', () => {
 
     await db.commit([patch(db.site(moved), { rewardedAt: new Date(Date.now() - 25 * HOUR) })]);
     expect((await startPublish(inv)).body.needsAd).toBe(true);
+  });
+
+  it('asks one question of the database while the ad is being confirmed', async () => {
+    const inv = await invitation();
+    const { body: { intentId } } = await startPublish(inv);
+    const calls = watchFirestore();
+    expect((await api('POST', '/v1/deploy', { user: inv.uid, body: { intentId } })).status).toBe(202);
+    expect(calls.map(({ verb, size }) => [verb, size])).toEqual([['batchGet', 1]]);
+  });
+
+  it('says so when the daily limit is the reason, and puts nothing live', async () => {
+    const inv = await invitation();
+    const { body: { intentId } } = await startPublish(inv);
+    refuse();
+    for (const answer of [await startPublish(inv), await api('POST', '/v1/deploy', { user: inv.uid, body: { intentId, adWatched: true } })]) {
+      expect([answer.status, answer.body.error.code]).toEqual([503, 'daily_limit']);
+      expect(answer.body.error.message).toMatch(/full for today.*did not go through.*after 2 pm, India time/);
+      expect(Number(answer.headers.get('retry-after'))).toBeGreaterThan(0);
+    }
+    recover();
+    expect(await site(inv.slug)).toBeNull();
+    // The ad still counts once the limit is gone.
+    expect((await api('POST', '/v1/deploy', { user: inv.uid, body: { intentId, adWatched: true } })).status).toBe(200);
   });
 
   it('works three times a day without an ad when none can be shown', async () => {
@@ -126,6 +149,9 @@ describe('who may publish what', () => {
     expect((await api('POST', '/v1/deploy', { user: inv.uid, body: { intentId: 'nothing-like-it' } })).status).toBe(404);
     const id = unique('intent');
     await put(db.intent(id), { userId: inv.uid, invitationId: inv.id, needsAd: true, rewarded: true, transactionId: 't', createdAt: new Date(), expiresAt: new Date(Date.now() - 1000) });
+    expect((await api('POST', '/v1/deploy', { user: inv.uid, body: { intentId: id } })).body.error.code).toBe('intent_expired');
+    // Also one that was used: it may be cleaned up at any moment now, so it must not answer differently until then.
+    await db.commit([patch(db.intent(id), { usedAt: new Date(), slug: inv.slug, watermark: true })]);
     expect((await api('POST', '/v1/deploy', { user: inv.uid, body: { intentId: id } })).body.error.code).toBe('intent_expired');
   });
 
@@ -230,6 +256,13 @@ describe('addresses', () => {
     expect(taken).toMatchObject({ available: false, mine: false, reason: 'taken' });
     expect(taken.suggestions).toHaveLength(3);
     for (const slug of taken.suggestions) expect(await ask(slug)).toMatchObject({ available: true });
+
+    const calls = watchFirestore();
+    await ask(inv.slug);
+    // The address itself, then the three offers that are all free.
+    expect(calls.map(({ size }) => size)).toEqual([2, 6]);
+    for (const slug of taken.suggestions.slice(0, 2)) await put(db.tombstone(slug), { createdAt: new Date() });
+    expect((await ask(inv.slug)).suggestions).toHaveLength(3);
 
     expect(await ask(inv.slug, inv.uid)).toMatchObject({ available: true, mine: true });
     expect(await ask(inv.slug, inv.uid, `?invitationId=${inv.id}`)).toMatchObject({ available: true, mine: true });

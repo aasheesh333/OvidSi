@@ -20,7 +20,7 @@ const template = CATALOG.find((t) => t.id === 'emerald_noor_nikah');
 const details = sampleDetails('wedding', template, NOW);
 const hindi = {
   ...details, language: 'hi', name1: 'अनन्या', name2: 'रोहन', family1: 'श्री राजेश शर्मा', family2: 'श्री विक्रम मेहरा', blessing: 'बड़ों के आशीर्वाद से',
-  welcome: 'आप सपरिवार सादर आमंत्रित हैं।', story: 'हमारी कहानी।', venueName: 'सूर्या गार्डन, जयपुर', dressCode: 'केसरिया', nearby: 'हवा महल', hashtag: 'अनन्यारोहन',
+  welcome: 'आप सपरिवार सादर आमंत्रित हैं।', story: 'हमारी कहानी।', venueName: 'सूर्या गार्डन, जयपुर', dressCode: 'केसरिया', nearby: 'हवा महल', hashtag: 'अनन्यारोहन', contactName: 'कविता',
   events: [{ title: 'शुभ विवाह', date: details.date, time: '17:30', venue: 'मुख्य लॉन', dress: 'लाल' }],
 };
 

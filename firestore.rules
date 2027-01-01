@@ -418,7 +418,6 @@ service cloud.firestore {
       allow create, update: if isAdmin()
                             && incoming().keys().hasOnly(['glassAndroid', 'softWebViewHardware'])
                             && incoming().get('glassAndroid', 'balanced').matches('^(balanced|full)$')
-                            && incoming().get('softWebViewHardware', []) is list
                             && incoming().get('softWebViewHardware', []).size() <= 200
                             && incoming().get('softWebViewHardware', []).join('').size() <= 8000;
 

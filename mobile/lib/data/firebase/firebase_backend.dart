@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/env.dart';
 import '../ads/admob_ads.dart';
@@ -13,8 +14,10 @@ import '../api/api_client.dart';
 import '../photos/device_photo_picker.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/backend.dart';
+import '../repositories/phone_store.dart';
 import '../repositories/user_backend.dart';
 import 'firebase_auth_repository.dart';
+import 'firestore_reader.dart';
 import 'firestore_repositories.dart';
 
 /// Firebase for sign-in and data, the Worker for everything the server decides.
@@ -63,6 +66,7 @@ class FirebaseBackend implements Backend {
   late final TemplateRepository templates = FirestoreTemplateRepository(
     _db,
     _api,
+    phone,
   );
 
   @override
@@ -75,8 +79,18 @@ class FirebaseBackend implements Backend {
   late final PhotoPicker photoPicker = DevicePhotoPicker();
 
   @override
-  UserBackend forUser(AuthUser user) =>
-      _FirebaseUser(user, auth, _db, _api, _env.siteDomain);
+  final PhoneStore phone = FilePhoneStore(getApplicationSupportDirectory);
+
+  @override
+  UserBackend forUser(AuthUser user) => _FirebaseUser(
+    user,
+    FirestoreReader.of(_db, user.uid),
+    auth,
+    _db,
+    _api,
+    phone,
+    _env.siteDomain,
+  );
 
   /// The server decides whether a missing token matters, so the app starts
   /// without one.
@@ -109,16 +123,18 @@ class FirebaseBackend implements Backend {
 class _FirebaseUser implements UserBackend {
   _FirebaseUser(
     AuthUser user,
+    FirestoreReader reader,
     FirebaseAuthRepository auth,
     FirebaseFirestore db,
     ApiClient api,
+    PhoneStore phone,
     String siteDomain,
   ) : uid = user.uid,
-      account = FirestoreAccountRepository(db, user, auth, api),
-      profiles = FirestoreProfileRepository(db, user.uid),
-      invitations = FirestoreInvitationRepository(db, user.uid),
-      sites = FirestoreSiteRepository(db, user.uid, api, siteDomain),
-      rsvps = FirestoreRsvpRepository(db, user.uid),
+      account = FirestoreAccountRepository(db, reader, user, auth, api, phone),
+      profiles = FirestoreProfileRepository(db, reader, user.uid),
+      invitations = FirestoreInvitationRepository(db, reader, user.uid),
+      sites = FirestoreSiteRepository(db, reader, user.uid, api, siteDomain),
+      rsvps = FirestoreRsvpRepository(db, reader, user.uid),
       photos = ApiPhotoRepository(api),
       deploys = FirestoreDeployRepository(db, api);
 

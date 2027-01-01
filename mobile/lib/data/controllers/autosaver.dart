@@ -8,15 +8,18 @@ enum SavePhase {
   /// Nothing was changed yet.
   idle,
 
-  /// Changed, and about to be saved.
+  /// Changed a moment ago.
   pending,
   saving,
+
+  /// The server has it.
   saved,
 
-  /// Kept on this phone; sent once there is a connection.
+  /// Kept on this phone. It is sent after a pause in typing, or once there is a
+  /// connection.
   savedOffline,
 
-  /// A name is missing, so it cannot be stored yet.
+  /// A name is missing, so it stays on this phone.
   incomplete,
   failed,
 }
@@ -48,74 +51,115 @@ class SaveStatus {
   int get hashCode => Object.hash(phase, failure);
 }
 
-/// Saves the latest value shortly after typing stops, and at least every few
-/// seconds while it goes on.
+/// Keeps a form safe with as few writes to the server as possible. The phone
+/// has every change a second after it was made; the server gets the latest
+/// value once typing has stopped for a while, or at [flush]. A value the server
+/// has already is never sent again.
 class Autosaver<T> {
   Autosaver({
-    required this._save,
+    required this._keep,
+    required this._send,
     required this._onStatus,
-    required this._canSave,
-    this.quiet = const Duration(milliseconds: 700),
-    this.longest = const Duration(seconds: 5),
+    required this._canSend,
+    required this._same,
+    T? stored,
+    this.settle = const Duration(seconds: 1),
+    this.quiet = const Duration(seconds: 20),
     this.patience = const Duration(seconds: 4),
-  });
+  }) : _sent = stored == null ? null : (value: stored);
 
-  final Future<void> Function(T value) _save;
+  /// Keeps a value on this phone; null once there is nothing left to send.
+  final Future<void> Function(T? value) _keep;
+  final Future<void> Function(T value) _send;
   final void Function(SaveStatus status) _onStatus;
-  final bool Function(T value) _canSave;
+  final bool Function(T value) _canSend;
 
-  /// How long typing must pause.
+  /// Nothing would change for the server.
+  final bool Function(T a, T b) _same;
+
+  /// How long typing must pause before the phone keeps a change.
+  final Duration settle;
+
+  /// How long typing must pause before the change is sent.
   final Duration quiet;
-
-  /// How long a change may wait while typing goes on.
-  final Duration longest;
 
   /// How long the server may take before the save counts as made offline.
   final Duration patience;
 
+  Timer? _keepTimer;
   Timer? _quietTimer;
-  Timer? _longTimer;
+
+  /// Changed and not sent yet.
   ({T value})? _waiting;
+
+  /// What the server has, or is about to have.
+  ({T value})? _sent;
+
+  /// Sends the server has not answered.
+  int _open = 0;
   int _turn = 0;
   bool _closed = false;
+  SavePhase _phase = SavePhase.idle;
 
   void add(T value) {
+    _stopTimers();
+    if (_sent case final sent? when _same(sent.value, value)) {
+      // Typed and taken back.
+      final changed = _waiting != null;
+      _waiting = null;
+      if (changed) unawaited(_keepNow(null));
+      if (_open == 0) _report(const SaveStatus(SavePhase.saved));
+      return;
+    }
     _waiting = (value: value);
-    _quietTimer?.cancel();
-    if (!_canSave(value)) {
-      _longTimer?.cancel();
-      _longTimer = null;
+    _keepTimer = Timer(settle, () => unawaited(_keepWaiting()));
+    if (!_canSend(value)) {
       _report(const SaveStatus(SavePhase.incomplete));
       return;
     }
     _report(const SaveStatus(SavePhase.pending));
-    _quietTimer = Timer(quiet, flush);
-    _longTimer ??= Timer(longest, flush);
+    _quietTimer = Timer(quiet, _sendAfterPause);
   }
 
-  /// Saves now. Completes when the value is stored, on the server or, without
+  /// Sends now. Completes when the value is stored, on the server or, without
   /// a connection, on this phone. Failures are reported through the status.
   Future<void> flush() async {
-    _quietTimer?.cancel();
-    _longTimer?.cancel();
-    _longTimer = null;
+    _stopTimers();
     final waiting = _waiting;
-    if (waiting == null || !_canSave(waiting.value)) return;
+    if (waiting == null) return;
+    if (!_canSend(waiting.value)) return _keepWaiting();
     _waiting = null;
+    final before = _sent;
+    _sent = waiting;
+    _open++;
     final turn = ++_turn;
-    void report(SaveStatus status) {
-      if (turn == _turn && _waiting == null) _report(status);
-    }
+    bool isLatest() => turn == _turn && _waiting == null;
 
-    report(const SaveStatus(SavePhase.saving));
-    final saved = _save(waiting.value).then<void>(
-      (_) => report(const SaveStatus(SavePhase.saved)),
-      onError: (Object error) =>
-          report(SaveStatus(SavePhase.failed, AppFailure.from(error))),
+    if (_phase != SavePhase.savedOffline) {
+      _report(const SaveStatus(SavePhase.saving));
+    }
+    final answered = _send(waiting.value).then<void>(
+      (_) {
+        _open--;
+        isLatest() ? _report(const SaveStatus(SavePhase.saved)) : _sendLater();
+      },
+      onError: (Object error) {
+        _open--;
+        if (_sent == waiting) _sent = before;
+        if (!isLatest()) return _sendLater();
+        // Stays here; the next change or the next flush tries again.
+        _waiting = waiting;
+        unawaited(_keepNow(waiting.value));
+        _report(SaveStatus(SavePhase.failed, AppFailure.from(error)));
+      },
     );
-    await saved.timeout(
+    // From here on Firestore keeps it on the phone until the server has it.
+    unawaited(_keepNow(null));
+    await answered.timeout(
       patience,
-      onTimeout: () => report(const SaveStatus(SavePhase.savedOffline)),
+      onTimeout: () {
+        if (isLatest()) _report(const SaveStatus(SavePhase.savedOffline));
+      },
     );
   }
 
@@ -125,7 +169,50 @@ class Autosaver<T> {
     return flush();
   }
 
+  /// Offline every send would wait in a queue and count as one write each
+  /// later, so a pause sends nothing while an answer is missing.
+  void _sendAfterPause() {
+    if (_open == 0) unawaited(flush());
+  }
+
+  /// An answer came while something newer was waiting.
+  void _sendLater() {
+    final waiting = _waiting;
+    if (_closed || _open > 0 || waiting == null) return;
+    if (!_canSend(waiting.value) || (_quietTimer?.isActive ?? false)) return;
+    _quietTimer = Timer(quiet, _sendAfterPause);
+  }
+
+  Future<void> _keepWaiting() async {
+    final waiting = _waiting;
+    if (waiting == null) return;
+    final kept = await _keepNow(waiting.value);
+    if (_waiting != waiting || !_canSend(waiting.value)) return;
+    if (kept) {
+      _report(const SaveStatus(SavePhase.savedOffline));
+    } else {
+      await flush();
+    }
+  }
+
+  /// false when the phone could not keep it, for example because it is full.
+  Future<bool> _keepNow(T? value) async {
+    try {
+      await _keep(value);
+      return true;
+    } on Exception catch (error) {
+      debugPrint('Not kept on this phone: $error');
+      return false;
+    }
+  }
+
+  void _stopTimers() {
+    _keepTimer?.cancel();
+    _quietTimer?.cancel();
+  }
+
   void _report(SaveStatus status) {
+    _phase = status.phase;
     if (!_closed) _onStatus(status);
   }
 }

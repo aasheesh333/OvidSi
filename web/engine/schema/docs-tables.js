@@ -7,6 +7,7 @@ import { EXTRA_LIMITS, EXTRA_TYPES } from './extra.js';
 import { FIELDS, FORM_GROUPS, fieldOf } from './fields.js';
 import { OWN_WORDS, WORDS } from './category.js';
 import { REGISTRY } from './registry.js';
+import * as LAYOUT from '../layout/slots.js';
 
 const code = (value) => (value ? `\`${value}\`` : '');
 const codes = (values) => values.map(code).join(' ');
@@ -64,9 +65,23 @@ const TABLES = {
     const { copy } = registry.category('wedding');
     return table(['Word', 'Needed', 'English, for a wedding', 'Hindi, for a wedding'], WORDS.map((key) => [code(key), OWN_WORDS.includes(key) ? 'yes' : '', copy.en[key], copy.hi[key]]));
   },
+
+  // What layout.html can use (contract section 11.3).
+  slots: () => table(['Slot', 'What it shows'], LAYOUT.SLOTS.map(({ name, about }) => [code(`{{${name}}}`), about])),
+
+  lists: () => LAYOUT.LISTS.map(({ name, about, items }) => `${code(`{{#each ${name}}}`)} ${about}\n\n${table(['Slot inside it', 'What it shows'], items.map((item) => [code(`{{${item.name}}}`), item.about]))}`).join('\n\n'),
+
+  conditions: () => table(['Condition', 'True when'], LAYOUT.CONDITIONS.map(({ name, about }) => [code(`{{#if ${name}}}`), about])),
+
+  pageWords: () => table(['Word', 'What it says'], LAYOUT.WORDS.map(({ name, about }) => [code(`{{${name}}}`), about])),
+
+  components: () => table(['Component', 'What it draws', 'How often', 'Parts you can style'],
+    LAYOUT.COMPONENTS.map(({ tag, about, once, parts }) => [code(`<${tag}></${tag}>`), about, once ? 'once' : 'any number', parts])),
+
+  variables: () => table(['Variable', 'What it is'], LAYOUT.VARIABLES.map(({ names, about }) => [codes(names.map((name) => `--${name}`)), about])),
 };
 
-/** { groups, categories, fields, events, extras, words }, each a piece of Markdown. */
+/** { groups, categories, fields, events, extras, words, slots, lists, conditions, pageWords, components, variables }, each a piece of Markdown. */
 export const docsTables = (registry = REGISTRY) => Object.fromEntries(Object.entries(TABLES).map(([name, build]) => [name, build(registry)]));
 
 /** The guide with every marked table written anew. Throws when a mark names a table that does not exist. */

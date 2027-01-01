@@ -3,8 +3,9 @@ import 'models/template.dart';
 import 'repositories/backend.dart';
 import 'repositories/user_backend.dart';
 
-/// What `OvidSiEngine.mount` in the bundled preview page takes. Without
-/// [details] the page shows sample people.
+/// What `OvidSiEngine.mount` in the bundled preview page takes. [template] comes
+/// from `previewTemplateProvider`. Without [details] the page shows sample
+/// people.
 Map<String, Object?> previewPayload({
   required TemplateSpec template,
   required TemplateRepository templates,
