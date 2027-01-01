@@ -1,0 +1,6 @@
+// Values Info.plist needs at build time. These are Google's sample ids: real ones go into
+// AppConfig.local.xcconfig next to this file, which git ignores. See config/README.md.
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-set
+
+#include? "AppConfig.local.xcconfig"

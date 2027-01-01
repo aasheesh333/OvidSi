@@ -1,0 +1,2398 @@
+{
+ "details": [
+  {
+   "raw": {},
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": null,
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "userId": "u1",
+    "templateId": "ayodhya_mandir_classic",
+    "templateTier": "free",
+    "paid": false,
+    "slug": "ananya-rohan",
+    "hostSide": "groom",
+    "brideName": "Ananya",
+    "groomName": "Rohan",
+    "familyBlessing": "Together with their families",
+    "weddingDateMillis": 1797552000000,
+    "weddingDateLabel": "18 December 2026",
+    "openingStyle": "envelope",
+    "primaryVenueName": "City Palace Courtyard, Udaipur",
+    "primaryVenueMapQuery": "City Palace, Udaipur",
+    "welcomeMessage": "With joy in our hearts",
+    "videoLink": "",
+    "wardrobeGuide": "Haldi: Sunshine Yellow • Sangeet: Glam • Wedding: Royal Ethnic",
+    "nearbyPlaces": "Lake Pichola • City Palace Museum | Fort",
+    "showCountdown": true,
+    "showScratchDate": false,
+    "showRsvpSection": true,
+    "events": [
+     {
+      "title": "Haldi",
+      "dateLabel": "17 Dec 2026",
+      "timeLabel": "10:30 AM",
+      "venue": "Veranda",
+      "dressCode": "Yellow",
+      "mapQuery": "Udaipur"
+     },
+     {
+      "title": "Pheras",
+      "dateLabel": "Dec 18th, 2026",
+      "timeLabel": "6 PM",
+      "venue": "Lawn",
+      "dressCode": "",
+      "mapQuery": ""
+     },
+     {
+      "title": "",
+      "dateLabel": "soon",
+      "timeLabel": "",
+      "venue": "",
+      "dressCode": "",
+      "mapQuery": ""
+     }
+    ]
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "Ananya",
+    "name2": "Rohan",
+    "hostSide": "second",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "Together with their families",
+    "welcome": "With joy in our hearts",
+    "story": "",
+    "date": "2026-12-18",
+    "time": "18:00",
+    "tz": "Asia/Kolkata",
+    "venueName": "City Palace Courtyard, Udaipur",
+    "venueQuery": "City Palace, Udaipur",
+    "dressCode": "Haldi: Sunshine Yellow\nSangeet: Glam\nWedding: Royal Ethnic",
+    "nearby": "Lake Pichola, City Palace Museum, Fort",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "envelope",
+    "modules": {
+     "countdown": true,
+     "scratch": false,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": [
+     {
+      "title": "Haldi",
+      "date": "2026-12-17",
+      "time": "10:30",
+      "venue": "Veranda",
+      "dress": "Yellow",
+      "query": "Udaipur"
+     },
+     {
+      "title": "Pheras",
+      "date": "2026-12-18",
+      "time": "18:00",
+      "venue": "Lawn",
+      "dress": "",
+      "query": ""
+     }
+    ]
+   }
+  },
+  {
+   "raw": {
+    "userId": "u1",
+    "templateId": "ayodhya_mandir_classic",
+    "templateTier": "free",
+    "paid": false,
+    "slug": "ananya-rohan",
+    "hostSide": "groom",
+    "brideName": "Ananya",
+    "groomName": "Rohan",
+    "familyBlessing": "Together with their families",
+    "weddingDateMillis": 1797552000000,
+    "weddingDateLabel": "soon",
+    "openingStyle": "envelope",
+    "primaryVenueName": "City Palace Courtyard, Udaipur",
+    "primaryVenueMapQuery": "City Palace, Udaipur",
+    "welcomeMessage": "With joy in our hearts",
+    "videoLink": "",
+    "wardrobeGuide": "Haldi: Sunshine Yellow • Sangeet: Glam • Wedding: Royal Ethnic",
+    "nearbyPlaces": "Lake Pichola • City Palace Museum | Fort",
+    "showCountdown": true,
+    "showScratchDate": false,
+    "showRsvpSection": true,
+    "events": [
+     {
+      "title": "Haldi",
+      "dateLabel": "17 Dec 2026",
+      "timeLabel": "10:30 AM",
+      "venue": "Veranda",
+      "dressCode": "Yellow",
+      "mapQuery": "Udaipur"
+     },
+     {
+      "title": "Pheras",
+      "dateLabel": "Dec 18th, 2026",
+      "timeLabel": "6 PM",
+      "venue": "Lawn",
+      "dressCode": "",
+      "mapQuery": ""
+     },
+     {
+      "title": "",
+      "dateLabel": "soon",
+      "timeLabel": "",
+      "venue": "",
+      "dressCode": "",
+      "mapQuery": ""
+     }
+    ]
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "Ananya",
+    "name2": "Rohan",
+    "hostSide": "second",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "Together with their families",
+    "welcome": "With joy in our hearts",
+    "story": "",
+    "date": "2026-12-18",
+    "time": "18:00",
+    "tz": "Asia/Kolkata",
+    "venueName": "City Palace Courtyard, Udaipur",
+    "venueQuery": "City Palace, Udaipur",
+    "dressCode": "Haldi: Sunshine Yellow\nSangeet: Glam\nWedding: Royal Ethnic",
+    "nearby": "Lake Pichola, City Palace Museum, Fort",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "envelope",
+    "modules": {
+     "countdown": true,
+     "scratch": false,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": [
+     {
+      "title": "Haldi",
+      "date": "2026-12-17",
+      "time": "10:30",
+      "venue": "Veranda",
+      "dress": "Yellow",
+      "query": "Udaipur"
+     },
+     {
+      "title": "Pheras",
+      "date": "2026-12-18",
+      "time": "18:00",
+      "venue": "Lawn",
+      "dress": "",
+      "query": ""
+     }
+    ]
+   }
+  },
+  {
+   "raw": {
+    "brideName": "A",
+    "events": "none"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "A",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "birthday",
+    "hosts": "single",
+    "name1": "  Aarav‮  Kumar ",
+    "name2": "ignored",
+    "hostSide": "first",
+    "age": 5.9,
+    "headline": "is turning\nfive",
+    "family1": "Priya",
+    "family2": "",
+    "blessing": "Line one  \n\n\n\nLine two",
+    "welcome": "",
+    "story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "date": "2027-02-30",
+    "time": "25:00",
+    "tz": "Asia/Dubai",
+    "venueName": "Hall",
+    "venueQuery": "",
+    "dressCode": "Blue\r\nGreen",
+    "nearby": "Park,\nLake",
+    "film": "https://example.com",
+    "hashtag": "##Aarav Turns 5!",
+    "contactName": "Kavita",
+    "contactPhone": "+91 98765-43210 ext",
+    "photos": [
+     "a1",
+     "a1",
+     "bad id",
+     7,
+     "b2"
+    ],
+    "cover": "a1",
+    "language": "hi",
+    "reveal": "lotus",
+    "modules": {
+     "rsvp": false,
+     "story": "no"
+    },
+    "events": [
+     {
+      "title": "Cake",
+      "date": "2027-02-14",
+      "time": "17:00",
+      "venue": "Hall",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "venue": "no title"
+     },
+     null
+    ]
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "birthday",
+    "hosts": "single",
+    "name1": "Aarav Kumar",
+    "name2": "",
+    "hostSide": "first",
+    "age": 5,
+    "headline": "is turning five",
+    "family1": "Priya",
+    "family2": "",
+    "blessing": "Line one\n\nLine two",
+    "welcome": "",
+    "story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Dubai",
+    "venueName": "Hall",
+    "venueQuery": "",
+    "dressCode": "Blue\nGreen",
+    "nearby": "Park, Lake",
+    "film": "https://example.com/",
+    "hashtag": "#AaravTurns5",
+    "contactName": "Kavita",
+    "contactPhone": "+91 98765-43210",
+    "photos": [
+     "a1",
+     "b2"
+    ],
+    "cover": "a1",
+    "language": "hi",
+    "reveal": "lotus",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": false,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": [
+     {
+      "title": "Cake",
+      "date": "2027-02-14",
+      "time": "17:00",
+      "venue": "Hall",
+      "dress": "",
+      "query": ""
+     }
+    ]
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "unknown",
+    "hosts": "many",
+    "name1": "  Aarav‮  Kumar ",
+    "name2": "ignored",
+    "hostSide": "first",
+    "age": 200,
+    "headline": "is turning\nfive",
+    "family1": "Priya",
+    "family2": "",
+    "blessing": "Line one  \n\n\n\nLine two",
+    "welcome": "",
+    "story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "date": "2027-02-30",
+    "time": "25:00",
+    "tz": "Asia/Dubai",
+    "venueName": "Hall",
+    "venueQuery": "",
+    "dressCode": "Blue\r\nGreen",
+    "nearby": "Park,\nLake",
+    "film": "http://example.com/a",
+    "hashtag": "##Aarav Turns 5!",
+    "contactName": "Kavita",
+    "contactPhone": "12",
+    "photos": "x",
+    "cover": "a1",
+    "language": "fr",
+    "reveal": "boom",
+    "modules": {
+     "rsvp": false,
+     "story": "no"
+    },
+    "events": [
+     {
+      "title": "Cake",
+      "date": "2027-02-14",
+      "time": "17:00",
+      "venue": "Hall",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "venue": "no title"
+     },
+     null
+    ]
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "Aarav Kumar",
+    "name2": "ignored",
+    "hostSide": "first",
+    "age": 0,
+    "headline": "is turning five",
+    "family1": "Priya",
+    "family2": "",
+    "blessing": "Line one\n\nLine two",
+    "welcome": "",
+    "story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Dubai",
+    "venueName": "Hall",
+    "venueQuery": "",
+    "dressCode": "Blue\nGreen",
+    "nearby": "Park, Lake",
+    "film": "",
+    "hashtag": "#AaravTurns5",
+    "contactName": "Kavita",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "a1",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": false,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": [
+     {
+      "title": "Cake",
+      "date": "2027-02-14",
+      "time": "17:00",
+      "venue": "Hall",
+      "dress": "",
+      "query": ""
+     }
+    ]
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "birthday",
+    "hosts": "single",
+    "name1": "अनन्या 🎉",
+    "name2": "ignored",
+    "hostSide": "first",
+    "age": "30",
+    "headline": "is turning\nfive",
+    "family1": "Priya",
+    "family2": "",
+    "blessing": "Line one  \n\n\n\nLine two",
+    "welcome": "",
+    "story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "date": "2027-02-14",
+    "time": "25:00",
+    "tz": "",
+    "venueName": "Hall",
+    "venueQuery": "",
+    "dressCode": "Blue\r\nGreen",
+    "nearby": "Park,\nLake",
+    "film": "https://user:pw@example.com",
+    "hashtag": "हल्दी की रात",
+    "contactName": "Kavita",
+    "contactPhone": "+91 98765-43210 ext",
+    "photos": [
+     "a1",
+     "a1",
+     "bad id",
+     7,
+     "b2"
+    ],
+    "cover": "a1",
+    "language": "hi",
+    "reveal": "lotus",
+    "modules": {
+     "rsvp": false,
+     "story": "no"
+    },
+    "events": [
+     {
+      "title": "Cake",
+      "date": "2027-02-14",
+      "time": "17:00",
+      "venue": "Hall",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "venue": "no title"
+     },
+     null
+    ]
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "birthday",
+    "hosts": "single",
+    "name1": "अनन्या 🎉",
+    "name2": "",
+    "hostSide": "first",
+    "age": 30,
+    "headline": "is turning five",
+    "family1": "Priya",
+    "family2": "",
+    "blessing": "Line one\n\nLine two",
+    "welcome": "",
+    "story": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "date": "2027-02-14",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "Hall",
+    "venueQuery": "",
+    "dressCode": "Blue\nGreen",
+    "nearby": "Park, Lake",
+    "film": "",
+    "hashtag": "#हल्दीकीरात",
+    "contactName": "Kavita",
+    "contactPhone": "+91 98765-43210",
+    "photos": [
+     "a1",
+     "b2"
+    ],
+    "cover": "a1",
+    "language": "hi",
+    "reveal": "lotus",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": false,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": [
+     {
+      "title": "Cake",
+      "date": "2027-02-14",
+      "time": "17:00",
+      "venue": "Hall",
+      "dress": "",
+      "query": ""
+     }
+    ]
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "haldi",
+    "name1": 42,
+    "name2": "Rohan",
+    "film": "https://youtu.be/abc?x=1",
+    "events": [
+     {
+      "title": "E0"
+     },
+     {
+      "title": "E1"
+     },
+     {
+      "title": "E2"
+     },
+     {
+      "title": "E3"
+     },
+     {
+      "title": "E4"
+     },
+     {
+      "title": "E5"
+     },
+     {
+      "title": "E6"
+     },
+     {
+      "title": "E7"
+     },
+     {
+      "title": "E8"
+     },
+     {
+      "title": "E9"
+     },
+     {
+      "title": "E10"
+     },
+     {
+      "title": "E11"
+     },
+     {
+      "title": "E12"
+     },
+     {
+      "title": "E13"
+     },
+     {
+      "title": "E14"
+     }
+    ]
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "haldi",
+    "hosts": "couple",
+    "name1": "42",
+    "name2": "Rohan",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "https://youtu.be/abc?x=1",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": [
+     {
+      "title": "E0",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E1",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E2",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E3",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E4",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E5",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E6",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E7",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E8",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E9",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E10",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     },
+     {
+      "title": "E11",
+      "date": "",
+      "time": "",
+      "venue": "",
+      "dress": "",
+      "query": ""
+     }
+    ]
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "wedding",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "wedding",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "savethedate",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "savethedate",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "engagement",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "engagement",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "haldi",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "haldi",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "mehendi",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "mehendi",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "sangeet",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "sangeet",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "reception",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "reception",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "anniversary",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "anniversary",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "birthday",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "birthday",
+    "hosts": "single",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "party",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "party",
+    "hosts": "single",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "garba",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "garba",
+    "hosts": "single",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "babyshower",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "babyshower",
+    "hosts": "couple",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "naming",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "naming",
+    "hosts": "single",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "housewarming",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "housewarming",
+    "hosts": "single",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  },
+  {
+   "raw": {
+    "schema": 2,
+    "occasion": "pooja",
+    "name1": "Name"
+   },
+   "clean": {
+    "schema": 2,
+    "occasion": "pooja",
+    "hosts": "single",
+    "name1": "Name",
+    "name2": "",
+    "hostSide": "both",
+    "age": 0,
+    "headline": "",
+    "family1": "",
+    "family2": "",
+    "blessing": "",
+    "welcome": "",
+    "story": "",
+    "date": "",
+    "time": "",
+    "tz": "Asia/Kolkata",
+    "venueName": "",
+    "venueQuery": "",
+    "dressCode": "",
+    "nearby": "",
+    "film": "",
+    "hashtag": "",
+    "contactName": "",
+    "contactPhone": "",
+    "photos": [],
+    "cover": "",
+    "language": "en",
+    "reveal": "",
+    "modules": {
+     "countdown": true,
+     "scratch": true,
+     "rsvp": true,
+     "gallery": true,
+     "story": true,
+     "nearby": true
+    },
+    "events": []
+   }
+  }
+ ],
+ "templates": [
+  {
+   "raw": {},
+   "clean": {
+    "id": "custom",
+    "name": "Untitled",
+    "subtitle": "",
+    "occasions": [
+     "wedding"
+    ],
+    "hosts": "couple",
+    "style": "palace",
+    "tier": "pro",
+    "order": 9999,
+    "palette": {
+     "ink": "#6E1F12",
+     "accent": "#C6922E",
+     "surface": "#FBF6EC",
+     "wash": "#A16D65",
+     "deep": "#3D110A",
+     "onDeep": "#FFF6EA"
+    },
+    "fonts": {
+     "display": "playfair",
+     "heading": "playfair",
+     "upper": false,
+     "scale": 1.1
+    },
+    "art": {
+     "layers": [
+      {
+       "src": "sacred_mandir_classic/back.webp",
+       "depth": 0.15,
+       "anim": "none"
+      }
+     ],
+     "tint": "",
+     "tintOpacity": 0
+    },
+    "nameBox": {
+     "x": 50,
+     "y": 48,
+     "w": 62,
+     "h": 30,
+     "depth": 0.15,
+     "tone": "dark"
+    },
+    "card": "ivory",
+    "reveal": "doors",
+    "ambient": "none",
+    "defaults": {
+     "blessing": "",
+     "welcome": "",
+     "dressCode": "",
+     "nearby": "",
+     "events": []
+    }
+   }
+  },
+  {
+   "raw": {
+    "id": "one",
+    "name": "One",
+    "occasions": [
+     "party",
+     "nope"
+    ],
+    "tier": "free",
+    "card": "night",
+    "order": 3,
+    "palette": {
+     "ink": "#102030"
+    },
+    "art": {
+     "layers": [
+      {
+       "src": "db:abc",
+       "depth": 2,
+       "anim": "sway"
+      },
+      {
+       "src": "../x.webp"
+      }
+     ]
+    },
+    "nameBox": {
+     "x": 5,
+     "w": 200
+    },
+    "reveal": "scroll",
+    "ambient": "snow",
+    "defaults": {
+     "events": [
+      {
+       "title": "Doors",
+       "dayOffset": 99,
+       "time": "9"
+      },
+      {}
+     ]
+    }
+   },
+   "clean": {
+    "id": "one",
+    "name": "One",
+    "subtitle": "",
+    "occasions": [
+     "party"
+    ],
+    "hosts": "couple",
+    "style": "palace",
+    "tier": "free",
+    "order": 3,
+    "palette": {
+     "ink": "#102030",
+     "accent": "#C6922E",
+     "surface": "#FBF6EC",
+     "wash": "#646E78",
+     "deep": "#09121A",
+     "onDeep": "#FFF6EA"
+    },
+    "fonts": {
+     "display": "playfair",
+     "heading": "playfair",
+     "upper": false,
+     "scale": 1.1
+    },
+    "art": {
+     "layers": [
+      {
+       "src": "db:abc",
+       "depth": 1,
+       "anim": "sway"
+      }
+     ],
+     "tint": "",
+     "tintOpacity": 0
+    },
+    "nameBox": {
+     "x": 10,
+     "y": 48,
+     "w": 96,
+     "h": 30,
+     "depth": 1,
+     "tone": "light"
+    },
+    "card": "night",
+    "reveal": "scroll",
+    "ambient": "snow",
+    "defaults": {
+     "blessing": "",
+     "welcome": "",
+     "dressCode": "",
+     "nearby": "",
+     "events": [
+      {
+       "title": "Doors",
+       "dayOffset": 30,
+       "time": "",
+       "venue": "",
+       "dress": ""
+      }
+     ]
+    }
+   }
+  },
+  {
+   "raw": {
+    "id": "Old1",
+    "name": "Old",
+    "subtitle": "S",
+    "culture": "NIKAH_WALIMA",
+    "tier": "pro",
+    "artworkKey": "nikah_heritage",
+    "primaryHex": "#0C4733",
+    "accentHex": "#C6922E",
+    "surfaceHex": "#FAF6F0",
+    "openingStyle": "arch",
+    "ambientEffect": "starlight",
+    "fontStyle": "cinzel"
+   },
+   "clean": {
+    "id": "Old1",
+    "name": "Old",
+    "subtitle": "S",
+    "occasions": [
+     "wedding"
+    ],
+    "hosts": "couple",
+    "style": "nikah",
+    "tier": "pro",
+    "order": 9999,
+    "palette": {
+     "ink": "#0C4733",
+     "accent": "#C6922E",
+     "surface": "#FAF6F0",
+     "wash": "#78A574",
+     "deep": "#07271C",
+     "onDeep": "#FFF6EA"
+    },
+    "fonts": {
+     "display": "cinzel",
+     "heading": "playfair",
+     "upper": true,
+     "scale": 1
+    },
+    "art": {
+     "layers": [
+      {
+       "src": "emerald_noor_nikah/back.webp",
+       "depth": 0.15,
+       "anim": "none"
+      }
+     ],
+     "tint": "",
+     "tintOpacity": 0
+    },
+    "nameBox": {
+     "x": 50,
+     "y": 50,
+     "w": 42,
+     "h": 36,
+     "depth": 0.15,
+     "tone": "dark"
+    },
+    "card": "ivory",
+    "reveal": "arch",
+    "ambient": "starlight",
+    "defaults": {
+     "blessing": "",
+     "welcome": "",
+     "dressCode": "",
+     "nearby": "",
+     "events": []
+    }
+   }
+  }
+ ],
+ "dates": [
+  {
+   "date": "2026-12-18",
+   "en": "18 December 2026",
+   "hi": "18 दिसंबर 2026"
+  },
+  {
+   "date": "2027-02-14",
+   "en": "14 February 2027",
+   "hi": "14 फ़रवरी 2027"
+  },
+  {
+   "date": "2027-08-01",
+   "en": "1 August 2027",
+   "hi": "1 अगस्त 2027"
+  }
+ ],
+ "times": [
+  {
+   "time": "00:00",
+   "en": "12:00 am",
+   "hi": "रात 12 बजे"
+  },
+  {
+   "time": "06:30",
+   "en": "6:30 am",
+   "hi": "सुबह 6:30 बजे"
+  },
+  {
+   "time": "12:00",
+   "en": "12:00 pm",
+   "hi": "दोपहर 12 बजे"
+  },
+  {
+   "time": "15:45",
+   "en": "3:45 pm",
+   "hi": "दोपहर 3:45 बजे"
+  },
+  {
+   "time": "18:00",
+   "en": "6:00 pm",
+   "hi": "शाम 6 बजे"
+  },
+  {
+   "time": "23:05",
+   "en": "11:05 pm",
+   "hi": "रात 11:05 बजे"
+  }
+ ],
+ "headlines": [
+  {
+   "occasion": "wedding",
+   "age": 0,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "wedding",
+   "age": 1,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "wedding",
+   "age": 5,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "wedding",
+   "age": 25,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "wedding",
+   "age": 50,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "savethedate",
+   "age": 0,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "savethedate",
+   "age": 1,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "savethedate",
+   "age": 5,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "savethedate",
+   "age": 25,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "savethedate",
+   "age": 50,
+   "en": "are getting married"
+  },
+  {
+   "occasion": "engagement",
+   "age": 0,
+   "en": "are getting engaged"
+  },
+  {
+   "occasion": "engagement",
+   "age": 1,
+   "en": "are getting engaged"
+  },
+  {
+   "occasion": "engagement",
+   "age": 5,
+   "en": "are getting engaged"
+  },
+  {
+   "occasion": "engagement",
+   "age": 25,
+   "en": "are getting engaged"
+  },
+  {
+   "occasion": "engagement",
+   "age": 50,
+   "en": "are getting engaged"
+  },
+  {
+   "occasion": "haldi",
+   "age": 0,
+   "en": "Haldi ceremony"
+  },
+  {
+   "occasion": "haldi",
+   "age": 1,
+   "en": "Haldi ceremony"
+  },
+  {
+   "occasion": "haldi",
+   "age": 5,
+   "en": "Haldi ceremony"
+  },
+  {
+   "occasion": "haldi",
+   "age": 25,
+   "en": "Haldi ceremony"
+  },
+  {
+   "occasion": "haldi",
+   "age": 50,
+   "en": "Haldi ceremony"
+  },
+  {
+   "occasion": "mehendi",
+   "age": 0,
+   "en": "Mehendi celebration"
+  },
+  {
+   "occasion": "mehendi",
+   "age": 1,
+   "en": "Mehendi celebration"
+  },
+  {
+   "occasion": "mehendi",
+   "age": 5,
+   "en": "Mehendi celebration"
+  },
+  {
+   "occasion": "mehendi",
+   "age": 25,
+   "en": "Mehendi celebration"
+  },
+  {
+   "occasion": "mehendi",
+   "age": 50,
+   "en": "Mehendi celebration"
+  },
+  {
+   "occasion": "sangeet",
+   "age": 0,
+   "en": "Sangeet night"
+  },
+  {
+   "occasion": "sangeet",
+   "age": 1,
+   "en": "Sangeet night"
+  },
+  {
+   "occasion": "sangeet",
+   "age": 5,
+   "en": "Sangeet night"
+  },
+  {
+   "occasion": "sangeet",
+   "age": 25,
+   "en": "Sangeet night"
+  },
+  {
+   "occasion": "sangeet",
+   "age": 50,
+   "en": "Sangeet night"
+  },
+  {
+   "occasion": "reception",
+   "age": 0,
+   "en": "Wedding reception"
+  },
+  {
+   "occasion": "reception",
+   "age": 1,
+   "en": "Wedding reception"
+  },
+  {
+   "occasion": "reception",
+   "age": 5,
+   "en": "Wedding reception"
+  },
+  {
+   "occasion": "reception",
+   "age": 25,
+   "en": "Wedding reception"
+  },
+  {
+   "occasion": "reception",
+   "age": 50,
+   "en": "Wedding reception"
+  },
+  {
+   "occasion": "anniversary",
+   "age": 0,
+   "en": "Wedding anniversary"
+  },
+  {
+   "occasion": "anniversary",
+   "age": 1,
+   "en": "One year together"
+  },
+  {
+   "occasion": "anniversary",
+   "age": 5,
+   "en": "5 years together"
+  },
+  {
+   "occasion": "anniversary",
+   "age": 25,
+   "en": "25 years together"
+  },
+  {
+   "occasion": "anniversary",
+   "age": 50,
+   "en": "50 years together"
+  },
+  {
+   "occasion": "birthday",
+   "age": 0,
+   "en": "Birthday celebration"
+  },
+  {
+   "occasion": "birthday",
+   "age": 1,
+   "en": "is turning one"
+  },
+  {
+   "occasion": "birthday",
+   "age": 5,
+   "en": "is turning five"
+  },
+  {
+   "occasion": "birthday",
+   "age": 25,
+   "en": "is turning 25"
+  },
+  {
+   "occasion": "birthday",
+   "age": 50,
+   "en": "is turning fifty"
+  },
+  {
+   "occasion": "party",
+   "age": 0,
+   "en": "You are invited"
+  },
+  {
+   "occasion": "party",
+   "age": 1,
+   "en": "You are invited"
+  },
+  {
+   "occasion": "party",
+   "age": 5,
+   "en": "You are invited"
+  },
+  {
+   "occasion": "party",
+   "age": 25,
+   "en": "You are invited"
+  },
+  {
+   "occasion": "party",
+   "age": 50,
+   "en": "You are invited"
+  },
+  {
+   "occasion": "garba",
+   "age": 0,
+   "en": "Garba night"
+  },
+  {
+   "occasion": "garba",
+   "age": 1,
+   "en": "Garba night"
+  },
+  {
+   "occasion": "garba",
+   "age": 5,
+   "en": "Garba night"
+  },
+  {
+   "occasion": "garba",
+   "age": 25,
+   "en": "Garba night"
+  },
+  {
+   "occasion": "garba",
+   "age": 50,
+   "en": "Garba night"
+  },
+  {
+   "occasion": "babyshower",
+   "age": 0,
+   "en": "Baby shower"
+  },
+  {
+   "occasion": "babyshower",
+   "age": 1,
+   "en": "Baby shower"
+  },
+  {
+   "occasion": "babyshower",
+   "age": 5,
+   "en": "Baby shower"
+  },
+  {
+   "occasion": "babyshower",
+   "age": 25,
+   "en": "Baby shower"
+  },
+  {
+   "occasion": "babyshower",
+   "age": 50,
+   "en": "Baby shower"
+  },
+  {
+   "occasion": "naming",
+   "age": 0,
+   "en": "Naming ceremony"
+  },
+  {
+   "occasion": "naming",
+   "age": 1,
+   "en": "Naming ceremony"
+  },
+  {
+   "occasion": "naming",
+   "age": 5,
+   "en": "Naming ceremony"
+  },
+  {
+   "occasion": "naming",
+   "age": 25,
+   "en": "Naming ceremony"
+  },
+  {
+   "occasion": "naming",
+   "age": 50,
+   "en": "Naming ceremony"
+  },
+  {
+   "occasion": "housewarming",
+   "age": 0,
+   "en": "Housewarming"
+  },
+  {
+   "occasion": "housewarming",
+   "age": 1,
+   "en": "Housewarming"
+  },
+  {
+   "occasion": "housewarming",
+   "age": 5,
+   "en": "Housewarming"
+  },
+  {
+   "occasion": "housewarming",
+   "age": 25,
+   "en": "Housewarming"
+  },
+  {
+   "occasion": "housewarming",
+   "age": 50,
+   "en": "Housewarming"
+  },
+  {
+   "occasion": "pooja",
+   "age": 0,
+   "en": "Pooja"
+  },
+  {
+   "occasion": "pooja",
+   "age": 1,
+   "en": "Pooja"
+  },
+  {
+   "occasion": "pooja",
+   "age": 5,
+   "en": "Pooja"
+  },
+  {
+   "occasion": "pooja",
+   "age": 25,
+   "en": "Pooja"
+  },
+  {
+   "occasion": "pooja",
+   "age": 50,
+   "en": "Pooja"
+  }
+ ],
+ "occasions": [
+  {
+   "id": "wedding",
+   "label": "Wedding",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "heart"
+  },
+  {
+   "id": "savethedate",
+   "label": "Save the date",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "calendar-heart"
+  },
+  {
+   "id": "engagement",
+   "label": "Engagement",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "gem"
+  },
+  {
+   "id": "haldi",
+   "label": "Haldi",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "sun"
+  },
+  {
+   "id": "mehendi",
+   "label": "Mehendi",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "hand"
+  },
+  {
+   "id": "sangeet",
+   "label": "Sangeet",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "music"
+  },
+  {
+   "id": "reception",
+   "label": "Reception",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "wine"
+  },
+  {
+   "id": "anniversary",
+   "label": "Anniversary",
+   "group": "wedding",
+   "hosts": "couple",
+   "icon": "infinity"
+  },
+  {
+   "id": "birthday",
+   "label": "Birthday",
+   "group": "birthday",
+   "hosts": "single",
+   "icon": "cake"
+  },
+  {
+   "id": "party",
+   "label": "Party",
+   "group": "party",
+   "hosts": "single",
+   "icon": "party-popper"
+  },
+  {
+   "id": "garba",
+   "label": "Garba night",
+   "group": "party",
+   "hosts": "single",
+   "icon": "drum"
+  },
+  {
+   "id": "babyshower",
+   "label": "Baby shower",
+   "group": "baby",
+   "hosts": "couple",
+   "icon": "baby"
+  },
+  {
+   "id": "naming",
+   "label": "Naming ceremony",
+   "group": "baby",
+   "hosts": "single",
+   "icon": "sparkles"
+  },
+  {
+   "id": "housewarming",
+   "label": "Housewarming",
+   "group": "home",
+   "hosts": "single",
+   "icon": "house"
+  },
+  {
+   "id": "pooja",
+   "label": "Pooja",
+   "group": "home",
+   "hosts": "single",
+   "icon": "flame"
+  }
+ ],
+ "aliases": {
+  "table": {
+   "exact": {
+    "ayodhya_mandir_classic": "sacred_mandir_classic",
+    "ayodhya_mandir_signature": "sacred_mandir_signature",
+    "ayodhya_mandir_royale": "sacred_mandir_royale",
+    "shiv_parvati_divine": "kailash_divine_union",
+    "radha_krishna_vrindavan": "vrindavan_peacock_flute",
+    "ganpati_mangal_utsav": "mangal_ganpati_utsav",
+    "royal_indian_free": "marigold_jharokha",
+    "royal_indian_pro": "maharaja_velvet_darbar",
+    "south_indian_signature": "temple_border_silk",
+    "anand_karaj_golden": "golden_sarovar_heritage",
+    "jaipur_haveli_royale": "pink_city_haveli_royale",
+    "nikah_heritage_free": "emerald_noor_nikah",
+    "nikah_heritage_pro": "shahi_zardozi_walima",
+    "nizam_ivory_nikah": "nizam_pearl_crescent",
+    "ivory_floral_free": "blush_peony",
+    "ivory_floral_pro": "atelier_botanical_couture",
+    "destination_sunset_pro": "udaipur_lakeside_resort",
+    "destination_venue_free": "himalayan_mist_estate"
+   },
+   "bySuffix": {
+    "grand_entrance": "deepmala_dwar",
+    "palace_story": "chandni_mahal",
+    "golden_journey": "marigold_jharokha",
+    "fairytale_shaadi": "maharaja_velvet_darbar",
+    "garden_doors": "pastel_botanical_soiree",
+    "moonlight_mahal": "chandni_mahal",
+    "royal_imperial": "maharaja_velvet_darbar",
+    "royal_majesty": "udaipur_lakeside_resort",
+    "royal_monarch": "himalayan_mist_estate",
+    "royal_vintage": "editorial_ivory_monogram",
+    "royal_prism": "white_rose_chapel_vows",
+    "royal_marine": "himalayan_mist_estate",
+    "royal_pearlsky": "goa_palms_sunset_vows",
+    "royal_moonveil": "shahi_zardozi_walima",
+    "royal_violet": "atelier_botanical_couture",
+    "royal_crest": "blush_peony",
+    "royal_legacy": "rajwadi_darbar_gold",
+    "crimson_royale": "sacred_mandir_royale",
+    "modern_minimal": "editorial_ivory_monogram"
+   }
+  },
+  "today": {
+   "ayodhya_mandir_classic": "sacred_mandir_classic",
+   "ayodhya_mandir_signature": "sacred_mandir_signature",
+   "ayodhya_mandir_royale": "sacred_mandir_royale",
+   "shiv_parvati_divine": "kailash_divine_union",
+   "radha_krishna_vrindavan": "vrindavan_peacock_flute",
+   "ganpati_mangal_utsav": "mangal_ganpati_utsav",
+   "royal_indian_free": "marigold_jharokha",
+   "royal_indian_pro": "maharaja_velvet_darbar",
+   "south_indian_signature": "temple_border_silk",
+   "anand_karaj_golden": "golden_sarovar_heritage",
+   "jaipur_haveli_royale": "pink_city_haveli_royale",
+   "nikah_heritage_free": "emerald_noor_nikah",
+   "nikah_heritage_pro": "shahi_zardozi_walima",
+   "nizam_ivory_nikah": "nizam_pearl_crescent",
+   "ivory_floral_free": "blush_peony",
+   "ivory_floral_pro": "atelier_botanical_couture",
+   "destination_sunset_pro": "udaipur_lakeside_resort",
+   "destination_venue_free": "himalayan_mist_estate",
+   "set_grand_entrance": "deepmala_dwar",
+   "set_palace_story": "chandni_mahal",
+   "set_golden_journey": "marigold_jharokha",
+   "set_fairytale_shaadi": "maharaja_velvet_darbar",
+   "set_garden_doors": "pastel_botanical_soiree",
+   "set_moonlight_mahal": "chandni_mahal",
+   "set_royal_imperial": "maharaja_velvet_darbar",
+   "set_royal_majesty": "udaipur_lakeside_resort",
+   "set_royal_monarch": "himalayan_mist_estate",
+   "set_royal_vintage": "editorial_ivory_monogram",
+   "set_royal_prism": "white_rose_chapel_vows",
+   "set_royal_marine": "himalayan_mist_estate",
+   "set_royal_pearlsky": "goa_palms_sunset_vows",
+   "set_royal_moonveil": "shahi_zardozi_walima",
+   "set_royal_violet": "atelier_botanical_couture",
+   "set_royal_crest": "blush_peony",
+   "set_royal_legacy": "rajwadi_darbar_gold",
+   "set_crimson_royale": "sacred_mandir_royale",
+   "set_modern_minimal": "editorial_ivory_monogram",
+   "blush_peony": "blush_peony",
+   "plain": "plain"
+  }
+ }
+}

@@ -1,0 +1,145 @@
+name: Flutter app
+
+# Checks the app and builds it. Nothing is ever published from here.
+on:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/flutter.yml"]
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/flutter.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: 3.50.4
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/flutter
+            ~/.pub-cache
+          key: flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+      - name: Install Flutter
+        run: &install |
+          [ -d ~/flutter ] || git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git ~/flutter
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
+  # An app to install and try, filled with demo data. It also proves that the Android project builds.
+  demo:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/flutter
+            ~/.pub-cache
+          key: flutter-${{ env.FLUTTER_VERSION }}-${{ hashFiles('mobile/pubspec.lock') }}
+      - name: Install Flutter
+        run: *install
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --debug --dart-define=DEMO=true
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ovidsi-demo-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # Not on pull requests: their code must not get near the upload key.
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Look for the release secrets
+        id: secrets
+        working-directory: .
+        env:
+          APP_CONFIG: ${{ secrets.MOBILE_APP_CONFIG }}
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$APP_CONFIG" ] || missing="$missing MOBILE_APP_CONFIG"
+          [ -n "$KEYSTORE" ] || missing="$missing UPLOAD_KEYSTORE_BASE64"
+          [ -n "$STORE_PASSWORD" ] || missing="$missing STORE_PASSWORD"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing KEY_PASSWORD"
+          if [ -z "$missing" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=No release build::Missing repository secrets:$missing. See mobile/config/README.md."
+          fi
+      - uses: actions/checkout@v6
+        if: steps.secrets.outputs.found
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        if: steps.secrets.outputs.found
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Flutter
+        if: steps.secrets.outputs.found
+        run: *install
+      - name: Build
+        if: steps.secrets.outputs.found
+        env:
+          APP_CONFIG: ${{ secrets.MOBILE_APP_CONFIG }}
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
+        run: |
+          umask 077
+          trap 'rm -f "$KEYSTORE_PATH" config/app.json' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$KEYSTORE_PATH"
+          printf '%s' "$APP_CONFIG" > config/app.json
+          flutter pub get --enforce-lockfile
+          # Google Play wants a higher number for every upload.
+          options=(--release --dart-define-from-file=config/app.json --build-number=$((200 + GITHUB_RUN_NUMBER))
+            --obfuscate)
+          flutter build appbundle "${options[@]}" --split-debug-info=build/symbols/bundle
+          flutter build apk "${options[@]}" --split-debug-info=build/symbols/apk
+      - uses: actions/upload-artifact@v6
+        if: steps.secrets.outputs.found
+        with:
+          name: ovidsi-release
+          path: |
+            mobile/build/app/outputs/bundle/release/app-release.aab
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            mobile/build/app/outputs/mapping/release/mapping.txt
+            mobile/build/symbols
+          if-no-files-found: error
+          retention-days: 30

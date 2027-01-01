@@ -1,0 +1,156 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+import '../../core/env.dart';
+import '../ads/admob_ads.dart';
+import '../api/api_client.dart';
+import '../photos/device_photo_picker.dart';
+import '../repositories/auth_repository.dart';
+import '../repositories/backend.dart';
+import '../repositories/user_backend.dart';
+import 'firebase_auth_repository.dart';
+import 'firestore_repositories.dart';
+
+/// Firebase for sign-in and data, the Worker for everything the server decides.
+class FirebaseBackend implements Backend {
+  FirebaseBackend._(this._env, FirebaseAuth firebaseAuth, this._db, this._api)
+    : auth = FirebaseAuthRepository(
+        auth: firebaseAuth,
+        googleWebClientId: _env.googleWebClientId,
+        googleIosClientId: _env.googleIosClientId,
+      );
+
+  static const _cacheBytes = 40 * 1024 * 1024;
+
+  static Future<FirebaseBackend> start(Env env) async {
+    final app = await Firebase.initializeApp(options: env.firebaseOptions());
+    await _startAppCheck();
+    final auth = FirebaseAuth.instanceFor(app: app);
+    // Always the named database: FirebaseFirestore.instance would be another.
+    final db =
+        FirebaseFirestore.instanceFor(
+            app: app,
+            databaseId: env.firestoreDatabaseId,
+          )
+          ..settings = const Settings(
+            persistenceEnabled: true,
+            cacheSizeBytes: _cacheBytes,
+          );
+    final api = ApiClient(
+      base: env.apiUri,
+      client: http.Client(),
+      idToken: ({refresh = false}) async =>
+          auth.currentUser?.getIdToken(refresh),
+      appCheckToken: _appCheckToken,
+    );
+    return FirebaseBackend._(env, auth, db, api);
+  }
+
+  final Env _env;
+  final FirebaseFirestore _db;
+  final ApiClient _api;
+
+  @override
+  final FirebaseAuthRepository auth;
+
+  @override
+  late final TemplateRepository templates = FirestoreTemplateRepository(
+    _db,
+    _api,
+  );
+
+  @override
+  late final ConfigRepository config = FirestoreConfigRepository(_db);
+
+  @override
+  late final AdsService ads = AdMobAds(_env.rewardedUnit());
+
+  @override
+  late final PhotoPicker photoPicker = DevicePhotoPicker();
+
+  @override
+  UserBackend forUser(AuthUser user) =>
+      _FirebaseUser(user, auth, _db, _api, _env.siteDomain);
+
+  /// The server decides whether a missing token matters, so the app starts
+  /// without one.
+  static Future<void> _startAppCheck() async {
+    try {
+      await FirebaseAppCheck.instance.activate(
+        providerAndroid: kDebugMode
+            ? const AndroidDebugProvider()
+            : const AndroidPlayIntegrityProvider(),
+        providerApple: kDebugMode
+            ? const AppleDebugProvider()
+            : const AppleAppAttestWithDeviceCheckFallbackProvider(),
+      );
+    } on Exception catch (error) {
+      debugPrint('App Check did not start: $error');
+    }
+  }
+
+  static Future<String?> _appCheckToken() async {
+    try {
+      return await FirebaseAppCheck.instance.getToken().timeout(
+        const Duration(seconds: 6),
+      );
+    } on Exception {
+      return null;
+    }
+  }
+}
+
+class _FirebaseUser implements UserBackend {
+  _FirebaseUser(
+    AuthUser user,
+    FirebaseAuthRepository auth,
+    FirebaseFirestore db,
+    ApiClient api,
+    String siteDomain,
+  ) : uid = user.uid,
+      account = FirestoreAccountRepository(db, user, auth, api),
+      profiles = FirestoreProfileRepository(db, user.uid),
+      invitations = FirestoreInvitationRepository(db, user.uid),
+      sites = FirestoreSiteRepository(db, user.uid, api, siteDomain),
+      rsvps = FirestoreRsvpRepository(db, user.uid),
+      photos = ApiPhotoRepository(api),
+      deploys = FirestoreDeployRepository(db, api);
+
+  @override
+  final String uid;
+  @override
+  final AccountRepository account;
+  @override
+  final ProfileRepository profiles;
+  @override
+  final InvitationRepository invitations;
+  @override
+  final SiteRepository sites;
+  @override
+  final RsvpRepository rsvps;
+  @override
+  final PhotoRepository photos;
+  @override
+  final DeployRepository deploys;
+}
+
+class ApiPhotoRepository implements PhotoRepository {
+  ApiPhotoRepository(this._api);
+
+  final ApiClient _api;
+
+  @override
+  Future<String> upload(Uint8List jpeg) => _api.uploadPhoto(jpeg);
+
+  @override
+  Future<void> delete(String id) => _api.deletePhoto(id);
+
+  @override
+  Uri urlOf(String id) => _api.photoUrl(id);
+}

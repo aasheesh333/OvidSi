@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The same choice as in data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="sharedpref" path="FlutterSharedPreferences.xml" />
+    <include domain="file" path="datastore/FlutterSharedPreferences.preferences_pb" />
+</full-backup-content>

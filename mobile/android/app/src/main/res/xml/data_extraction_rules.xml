@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. Only the app's own settings travel to a new phone. Invitations come back after
+     signing in, and sign-in tokens do not work on another phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="FlutterSharedPreferences.xml" />
+        <include domain="file" path="datastore/FlutterSharedPreferences.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="FlutterSharedPreferences.xml" />
+        <include domain="file" path="datastore/FlutterSharedPreferences.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

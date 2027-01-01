@@ -1,0 +1,4 @@
+# The filled in copies of app.example.json.
+app.json
+*.local.json
+firebase/
