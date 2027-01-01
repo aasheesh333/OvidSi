@@ -2,23 +2,79 @@ name: Deploy OvidSi Cloudflare Worker (*.ovidsi.com)
 
 on:
   push:
+    branches: [main]
     paths:
       - "cloudflare-worker/**"
+      - "web/**"
       - ".github/workflows/deploy-cloudflare-worker.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
 jobs:
   deploy-worker:
-    name: Deploy *.ovidsi.com Edge Host
+    name: Build, test and deploy
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: "false"
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy Cloudflare Worker via Wrangler
-        uses: cloudflare/wrangler-action@v3
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: cloudflare-worker
+          node-version: "22"
+
+      - name: Set up Java for the Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Keep the Firestore emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firestore-emulator-1.22.0
+
+      # The web build draws posters with a browser.
+      - name: Build the template engine and its pictures
+        working-directory: web
+        run: |
+          npm ci
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm run build
+
+      - name: Build the website and the admin panel
+        working-directory: web
+        run: |
+          for part in site admin; do
+            if [ -f "$part/package.json" ]; then
+              (cd "$part" && npm ci && npm run build)
+            fi
+          done
+
+      - name: Install the Worker's tools
+        working-directory: cloudflare-worker
+        run: npm ci
+
+      - name: Test the Worker
+        working-directory: cloudflare-worker
+        run: npm test
+
+      # Stops here when the website or the admin panel was not built.
+      - name: Deploy
+        working-directory: cloudflare-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run deploy

@@ -1,19 +1,52 @@
 name = "ovidsi-subdomain-host"
 main = "src/index.js"
-compatibility_date = "2026-03-01"
+compatibility_date = "2026-12-15"
 workers_dev = true
+preview_urls = false
+upload_source_maps = true
 
-# Wildcard & root routes for ovidsi.com (ensure *.ovidsi.com & ovidsi.com are proxied DNS records in Cloudflare)
 routes = [
-  { pattern = "*.ovidsi.com/*", zone_name = "ovidsi.com" },
-  { pattern = "ovidsi.com/*", zone_name = "ovidsi.com" }
+  { pattern = "ovidsi.com/*", zone_name = "ovidsi.com" },
+  { pattern = "*.ovidsi.com/*", zone_name = "ovidsi.com" }
 ]
+
+# Everything except /_a/ reaches the Worker first. Without this line the site's own index.html
+# would answer on every couple's address.
+[assets]
+directory = "./public/"
+binding = "ASSETS"
+run_worker_first = ["/*", "!/_a/*"]
+html_handling = "none"
+not_found_handling = "none"
 
 [vars]
 ROOT_DOMAIN = "ovidsi.com"
-FIREBASE_PROJECT_ID = "gen-lang-client-0233069115"
-FIRESTORE_DATABASE_ID = "ai-studio-android-ovidsi-061abf5d-590c-4870-ba2f-a8d1a9790fbb"
+# Names under ovidsi.com that another service already uses. Their requests are passed on untouched.
+PASS_THROUGH = "api,beta,cdn"
+FIREBASE_PROJECT_ID = "ovidsi-app"
+FIRESTORE_DATABASE_ID = "(default)"
+FIREBASE_PROJECT_NUMBER = "800243361813"
+FIREBASE_APP_IDS = "1:800243361813:android:fc47679d76e52b59cec61c,1:800243361813:ios:c9870001602d276dcec61c,1:800243361813:web:6089c1c33cb8ca26cec61c"
+APP_CHECK = "off"
+AD_VERIFICATION = "client"
+ADMOB_AD_UNITS = ""
+PRO_PRICE_PAISE = "14900"
+COUNT_VIEWS = "on"
 
-# Required Cloudflare Encrypted Secrets (never commit these to git):
-#   npx wrangler secret put FIREBASE_CLIENT_EMAIL
-#   npx wrangler secret put FIREBASE_PRIVATE_KEY
+[[ratelimits]]
+name = "API_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "RSVP_LIMIT"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "VIEW_LIMIT"
+namespace_id = "1003"
+simple = { limit = 1, period = 60 }
+
+[observability]
+enabled = true
