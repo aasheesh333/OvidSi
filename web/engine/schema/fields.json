@@ -1,0 +1,99 @@
+{
+  "groups": [
+    { "id": "people", "icon": "heart", "label": { "en": "The people", "hi": "नाम और परिवार" }, "hint": "" },
+    { "id": "when", "icon": "calendar-heart", "label": { "en": "Date and time", "hi": "तारीख़ और समय" }, "hint": "" },
+    { "id": "venue", "icon": "map-pin", "label": { "en": "Place", "hi": "जगह" }, "hint": "" },
+    { "id": "guests", "icon": "shirt", "label": { "en": "For your guests", "hi": "मेहमानों के लिए" }, "hint": "" },
+    { "id": "photos", "icon": "image", "label": { "en": "Photos", "hi": "फ़ोटो" }, "hint": "Up to 6 photos. The cover photo is shown first." },
+    { "id": "events", "icon": "party-popper", "label": { "en": "The plan", "hi": "कार्यक्रम" }, "hint": "Up to 12, each with its own time and place." },
+    { "id": "extras", "icon": "wand-sparkles", "label": { "en": "The page itself", "hi": "पेज की बनावट" }, "hint": "" }
+  ],
+
+  "fields": [
+    { "id": "name1", "group": "people", "type": "text", "max": 60, "slot": "name1", "component": "ov-names",
+      "label": { "en": "Name", "hi": "नाम" }, "hint": "", "example": "Ananya" },
+    { "id": "name2", "group": "people", "type": "text", "max": 60, "slot": "name2", "component": "ov-names", "hosts": "couple",
+      "label": { "en": "Second name", "hi": "दूसरा नाम" }, "hint": "", "example": "Rohan" },
+    { "id": "hostSide", "group": "people", "type": "choice", "hosts": "couple",
+      "label": { "en": "Whose name comes first", "hi": "किसका नाम पहले आए" }, "hint": "",
+      "options": [
+        { "id": "both", "label": { "en": "Both", "hi": "दोनों" } },
+        { "id": "first", "label": { "en": "First name", "hi": "पहला नाम" } },
+        { "id": "second", "label": { "en": "Second name", "hi": "दूसरा नाम" } }
+      ] },
+    { "id": "age", "group": "people", "type": "number", "max": 120, "slot": "age",
+      "label": { "en": "Age", "hi": "उम्र" }, "hint": "Leave empty to keep it off the page.", "example": "30" },
+    { "id": "headline", "group": "people", "type": "text", "max": 80, "slot": "headline",
+      "label": { "en": "Line under the name", "hi": "नाम के नीचे की पंक्ति" }, "hint": "Leave empty to use our wording.", "example": "You are invited" },
+    { "id": "family1", "group": "people", "type": "text", "max": 120, "slot": "family1",
+      "label": { "en": "Hosted by", "hi": "निवेदक" }, "hint": "", "example": "Sunita and Anil Mehra" },
+    { "id": "family2", "group": "people", "type": "text", "max": 120, "slot": "family2", "hosts": "couple",
+      "label": { "en": "Second family", "hi": "दूसरा परिवार" }, "hint": "", "example": "Neelam and Vikram Mehra" },
+    { "id": "blessing", "group": "people", "type": "longtext", "max": 220, "slot": "blessing",
+      "label": { "en": "Opening line", "hi": "शुरुआती पंक्ति" }, "hint": "", "example": "Together with our families" },
+    { "id": "welcome", "group": "people", "type": "longtext", "max": 500, "slot": "welcome",
+      "label": { "en": "Welcome note", "hi": "स्वागत संदेश" }, "hint": "", "example": "We would love to have you with us." },
+    { "id": "story", "group": "people", "type": "longtext", "max": 800, "slot": "story",
+      "label": { "en": "Story", "hi": "कहानी" }, "hint": "", "example": "A few lines about the occasion" },
+
+    { "id": "date", "group": "when", "type": "date", "slot": "date.long", "component": "ov-calendar-button",
+      "label": { "en": "Date", "hi": "तारीख़" }, "hint": "" },
+    { "id": "time", "group": "when", "type": "time", "slot": "time",
+      "label": { "en": "Time", "hi": "समय" }, "hint": "", "suggested": "18:00" },
+
+    { "id": "venueName", "group": "venue", "type": "text", "max": 140, "slot": "venueName",
+      "label": { "en": "Venue", "hi": "स्थान" }, "hint": "", "example": "Surya Garden, Jaipur" },
+    { "id": "venueQuery", "group": "venue", "type": "text", "max": 250, "slot": "venueQuery", "component": "ov-map-button",
+      "label": { "en": "Address for the map", "hi": "नक्शे के लिए पता" }, "hint": "Leave empty to search for the place by its name.", "example": "Street, area and city" },
+
+    { "id": "dressCode", "group": "guests", "type": "longtext", "max": 300, "slot": "dressCode",
+      "label": { "en": "What to wear", "hi": "पहनावा" }, "hint": "", "example": "Festive and comfortable" },
+    { "id": "nearby", "group": "guests", "type": "text", "max": 300, "slot": "nearby",
+      "label": { "en": "Places nearby", "hi": "आसपास की जगहें" }, "hint": "Separate places with a comma.", "example": "Hawa Mahal, Amber Fort, Johari Bazaar" },
+    { "id": "film", "group": "guests", "type": "url", "max": 300, "slot": "film", "component": "ov-film",
+      "label": { "en": "Film or live stream link", "hi": "फ़िल्म या लाइव प्रसारण का लिंक" }, "hint": "", "example": "https://" },
+    { "id": "contactName", "group": "guests", "type": "text", "max": 60, "slot": "contactName", "component": "ov-contact",
+      "label": { "en": "Who guests can ask", "hi": "मेहमान किससे पूछें" }, "hint": "", "example": "Kavita" },
+    { "id": "contactPhone", "group": "guests", "type": "phone", "max": 20, "slot": "contactPhone", "component": "ov-contact",
+      "label": { "en": "Their phone number", "hi": "उनका फ़ोन नंबर" }, "hint": "Anyone with the link can see this number.", "example": "+91 98765 43210" },
+    { "id": "hashtag", "group": "guests", "type": "text", "max": 40, "slot": "hashtag",
+      "label": { "en": "Hashtag", "hi": "हैशटैग" }, "hint": "", "example": "#AForeverThing" },
+
+    { "id": "photos", "group": "photos", "type": "photos", "max": 6, "component": "ov-gallery",
+      "label": { "en": "Photos", "hi": "फ़ोटो" }, "hint": "" },
+    { "id": "cover", "group": "photos", "type": "photo", "component": "ov-photo",
+      "label": { "en": "Cover photo", "hi": "मुख्य फ़ोटो" }, "hint": "" },
+
+    { "id": "events", "group": "events", "type": "events", "max": 12, "slot": "events", "component": "ov-events",
+      "label": { "en": "The plan", "hi": "कार्यक्रम" }, "hint": "", "addLabel": { "en": "Add to the plan", "hi": "कार्यक्रम में जोड़ें" },
+      "item": [
+        { "id": "title", "type": "text", "max": 80, "required": true, "label": { "en": "Name", "hi": "नाम" }, "example": "Dinner" },
+        { "id": "date", "type": "date", "label": { "en": "Date", "hi": "तारीख़" } },
+        { "id": "time", "type": "time", "label": { "en": "Time", "hi": "समय" } },
+        { "id": "venue", "type": "text", "max": 120, "label": { "en": "Place", "hi": "जगह" }, "example": "Main lawn" },
+        { "id": "dress", "type": "text", "max": 60, "label": { "en": "What to wear", "hi": "पहनावा" }, "example": "Festive" },
+        { "id": "query", "type": "text", "max": 200, "label": { "en": "Address for the map", "hi": "नक्शे के लिए पता" }, "example": "Street, area and city" }
+      ] },
+
+    { "id": "reveal", "group": "extras", "type": "choice", "optionsFrom": "reveals",
+      "label": { "en": "How the page opens", "hi": "पेज कैसे खुले" }, "hint": "" },
+    { "id": "language", "group": "extras", "type": "choice",
+      "label": { "en": "Page language", "hi": "पेज की भाषा" }, "hint": "",
+      "options": [
+        { "id": "en", "label": { "en": "English", "hi": "English" } },
+        { "id": "hi", "label": { "en": "हिन्दी", "hi": "हिन्दी" } }
+      ] },
+    { "id": "showCountdown", "group": "extras", "type": "toggle", "path": "modules.countdown", "component": "ov-countdown",
+      "label": { "en": "Countdown", "hi": "उलटी गिनती" }, "hint": "Counts down to the day." },
+    { "id": "showScratch", "group": "extras", "type": "toggle", "path": "modules.scratch", "component": "ov-scratch-date",
+      "label": { "en": "Scratch to see the date", "hi": "खुरचकर तारीख़ देखें" }, "hint": "Guests rub the gold foil to find the date." },
+    { "id": "showRsvp", "group": "extras", "type": "toggle", "path": "modules.rsvp", "component": "ov-rsvp",
+      "label": { "en": "Replies and wishes", "hi": "जवाब और शुभकामनाएँ" }, "hint": "Guests tell you if they are coming. Only you see it." },
+    { "id": "showGallery", "group": "extras", "type": "toggle", "path": "modules.gallery",
+      "label": { "en": "Photo gallery", "hi": "फ़ोटो गैलरी" }, "hint": "Shown once you add photos." },
+    { "id": "showStory", "group": "extras", "type": "toggle", "path": "modules.story", "switchFor": "story",
+      "label": { "en": "Story", "hi": "कहानी" }, "hint": "Shown once you write it." },
+    { "id": "showNearby", "group": "extras", "type": "toggle", "path": "modules.nearby", "switchFor": "nearby",
+      "label": { "en": "Places nearby", "hi": "आसपास की जगहें" }, "hint": "Shown once you add a place." }
+  ]
+}

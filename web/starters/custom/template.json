@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ovidsi.com/schema/template.schema.json",
+  "specVersion": 1,
+  "kind": "custom",
+  "id": "starter",
+  "name": "Mirror Ball Sunrise",
+  "subtitle": "A dance floor poster with a ticket, a record and a sun made of stripes",
+  "occasions": ["party"],
+  "hosts": "single",
+  "style": "glam",
+  "tier": "free",
+  "order": 5000,
+  "palette": { "ink": "#3A1136", "accent": "#B83217", "surface": "#FFEBD6", "wash": "#F08A5D", "deep": "#2B0B2B", "onDeep": "#FFE9CF" },
+  "fonts": { "display": "rozha", "heading": "rozha", "upper": false, "scale": 2.1 },
+  "art": { "layers": [{ "src": "starter/ball.webp", "depth": 0.3, "anim": "none" }], "tint": "", "tintOpacity": 0 },
+  "nameBox": { "x": 50, "y": 46, "w": 86, "h": 30 },
+  "card": "ivory",
+  "reveal": "curtain",
+  "ambient": "none",
+  "defaults": { "blessing": "", "welcome": "", "dressCode": "", "nearby": "", "events": [] },
+  "extraFields": [
+    { "key": "smallRequest", "type": "text", "label": { "en": "A small request", "hi": "एक छोटा अनुरोध" }, "hint": "For example: no gifts, bring a song instead.", "max": 120 },
+    { "key": "plusOne", "type": "toggle", "label": { "en": "Bring a friend", "hi": "एक दोस्त को साथ लाएँ" } }
+  ]
+}

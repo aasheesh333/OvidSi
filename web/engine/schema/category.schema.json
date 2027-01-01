@@ -1,0 +1,1316 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://ovidsi.com/schema/category.schema.json",
+ "title": "OvidSi category",
+ "description": "One kind of celebration: what the form asks, what the page says and in which order.",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "status": {
+   "enum": [
+    "draft",
+    "live"
+   ]
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]{1,31}$"
+  },
+  "group": {
+   "enum": [
+    "wedding",
+    "birthday",
+    "party",
+    "baby",
+    "home",
+    "other"
+   ]
+  },
+  "label": {
+   "$ref": "#/$defs/label"
+  },
+  "icon": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+   "description": "A Lucide icon name",
+   "maxLength": 40
+  },
+  "hosts": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "couple",
+     "single"
+    ]
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "description": "The usual number of names first"
+  },
+  "order": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 100000
+  },
+  "uses": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "couple",
+     "host",
+     "bridal"
+    ]
+   },
+   "uniqueItems": true,
+   "description": "Shared words this category starts from"
+  },
+  "form": {
+   "type": "object",
+   "properties": {
+    "required": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "name1",
+       "name2",
+       "hostSide",
+       "age",
+       "headline",
+       "family1",
+       "family2",
+       "blessing",
+       "welcome",
+       "story",
+       "date",
+       "time",
+       "venueName",
+       "venueQuery",
+       "dressCode",
+       "nearby",
+       "film",
+       "contactName",
+       "contactPhone",
+       "hashtag",
+       "photos",
+       "cover",
+       "events",
+       "reveal",
+       "language"
+      ]
+     },
+     "uniqueItems": true,
+     "allOf": [
+      {
+       "contains": {
+        "const": "name1"
+       }
+      },
+      {
+       "contains": {
+        "const": "date"
+       }
+      }
+     ]
+    },
+    "optional": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "name1",
+       "name2",
+       "hostSide",
+       "age",
+       "headline",
+       "family1",
+       "family2",
+       "blessing",
+       "welcome",
+       "story",
+       "date",
+       "time",
+       "venueName",
+       "venueQuery",
+       "dressCode",
+       "nearby",
+       "film",
+       "contactName",
+       "contactPhone",
+       "hashtag",
+       "photos",
+       "cover",
+       "events",
+       "reveal",
+       "language",
+       "showCountdown",
+       "showScratch",
+       "showRsvp",
+       "showGallery",
+       "showStory",
+       "showNearby"
+      ]
+     },
+     "uniqueItems": true
+    },
+    "startOff": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "showCountdown",
+       "showScratch",
+       "showRsvp",
+       "showGallery",
+       "showStory",
+       "showNearby"
+      ]
+     },
+     "uniqueItems": true,
+     "description": "Switches that start off"
+    },
+    "titles": {
+     "$ref": "#/$defs/titles"
+    },
+    "labels": {
+     "$ref": "#/$defs/labels"
+    },
+    "hints": {
+     "$ref": "#/$defs/hints"
+    },
+    "examples": {
+     "$ref": "#/$defs/examples"
+    },
+    "options": {
+     "$ref": "#/$defs/options"
+    },
+    "suggested": {
+     "$ref": "#/$defs/suggested"
+    },
+    "addEvent": {
+     "$ref": "#/$defs/label"
+    },
+    "variants": {
+     "type": "object",
+     "properties": {
+      "single": {
+       "type": "object",
+       "properties": {
+        "titles": {
+         "$ref": "#/$defs/titles"
+        },
+        "labels": {
+         "$ref": "#/$defs/labels"
+        },
+        "hints": {
+         "$ref": "#/$defs/hints"
+        },
+        "examples": {
+         "$ref": "#/$defs/examples"
+        },
+        "options": {
+         "$ref": "#/$defs/options"
+        },
+        "suggested": {
+         "$ref": "#/$defs/suggested"
+        },
+        "addEvent": {
+         "$ref": "#/$defs/label"
+        },
+        "eventSuggestions": {
+         "$ref": "#/$defs/eventSuggestions"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "couple": {
+       "type": "object",
+       "properties": {
+        "titles": {
+         "$ref": "#/$defs/titles"
+        },
+        "labels": {
+         "$ref": "#/$defs/labels"
+        },
+        "hints": {
+         "$ref": "#/$defs/hints"
+        },
+        "examples": {
+         "$ref": "#/$defs/examples"
+        },
+        "options": {
+         "$ref": "#/$defs/options"
+        },
+        "suggested": {
+         "$ref": "#/$defs/suggested"
+        },
+        "addEvent": {
+         "$ref": "#/$defs/label"
+        },
+        "eventSuggestions": {
+         "$ref": "#/$defs/eventSuggestions"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "child": {
+       "type": "object",
+       "properties": {
+        "titles": {
+         "$ref": "#/$defs/titles"
+        },
+        "labels": {
+         "$ref": "#/$defs/labels"
+        },
+        "hints": {
+         "$ref": "#/$defs/hints"
+        },
+        "examples": {
+         "$ref": "#/$defs/examples"
+        },
+        "options": {
+         "$ref": "#/$defs/options"
+        },
+        "suggested": {
+         "$ref": "#/$defs/suggested"
+        },
+        "addEvent": {
+         "$ref": "#/$defs/label"
+        },
+        "eventSuggestions": {
+         "$ref": "#/$defs/eventSuggestions"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "childSingle": {
+       "type": "object",
+       "properties": {
+        "titles": {
+         "$ref": "#/$defs/titles"
+        },
+        "labels": {
+         "$ref": "#/$defs/labels"
+        },
+        "hints": {
+         "$ref": "#/$defs/hints"
+        },
+        "examples": {
+         "$ref": "#/$defs/examples"
+        },
+        "options": {
+         "$ref": "#/$defs/options"
+        },
+        "suggested": {
+         "$ref": "#/$defs/suggested"
+        },
+        "addEvent": {
+         "$ref": "#/$defs/label"
+        },
+        "eventSuggestions": {
+         "$ref": "#/$defs/eventSuggestions"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      },
+      "childCouple": {
+       "type": "object",
+       "properties": {
+        "titles": {
+         "$ref": "#/$defs/titles"
+        },
+        "labels": {
+         "$ref": "#/$defs/labels"
+        },
+        "hints": {
+         "$ref": "#/$defs/hints"
+        },
+        "examples": {
+         "$ref": "#/$defs/examples"
+        },
+        "options": {
+         "$ref": "#/$defs/options"
+        },
+        "suggested": {
+         "$ref": "#/$defs/suggested"
+        },
+        "addEvent": {
+         "$ref": "#/$defs/label"
+        },
+        "eventSuggestions": {
+         "$ref": "#/$defs/eventSuggestions"
+        }
+       },
+       "required": [],
+       "additionalProperties": false
+      }
+     },
+     "required": [],
+     "additionalProperties": false,
+     "description": "Words that differ for the other number of names, or for a child"
+    }
+   },
+   "required": [
+    "required",
+    "optional"
+   ],
+   "additionalProperties": false
+  },
+  "copy": {
+   "type": "object",
+   "properties": {
+    "en": {
+     "type": "object",
+     "properties": {
+      "headline": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "lead": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "until": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "today": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "invitation": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "families": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "story": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "schedule": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "gallery": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "film": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "filmText": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "rsvp": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "message": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "messageHint": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "thanksYes": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "thanksNo": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "past": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "dress": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "headlineWithAge": {
+       "type": "object",
+       "patternProperties": {
+        "^(?:other|[1-9]\\d{0,2})$": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80
+        }
+       },
+       "additionalProperties": false,
+       "description": "Used when an age is filled in. {age} is the number, {ageWord} the number in words."
+      }
+     },
+     "required": [
+      "headline",
+      "lead",
+      "until",
+      "today",
+      "invitation"
+     ],
+     "additionalProperties": false
+    },
+    "hi": {
+     "type": "object",
+     "properties": {
+      "headline": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      "lead": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "until": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "today": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "invitation": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "families": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "story": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "schedule": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "gallery": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "film": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "filmText": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "rsvp": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "message": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "messageHint": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "thanksYes": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "thanksNo": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "past": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "dress": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "headlineWithAge": {
+       "type": "object",
+       "patternProperties": {
+        "^(?:other|[1-9]\\d{0,2})$": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80
+        }
+       },
+       "additionalProperties": false,
+       "description": "Used when an age is filled in. {age} is the number, {ageOrdinal} the Hindi ordinal."
+      }
+     },
+     "required": [
+      "headline",
+      "lead",
+      "until",
+      "today",
+      "invitation"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "en",
+    "hi"
+   ],
+   "additionalProperties": false
+  },
+  "sections": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "intro",
+     "families",
+     "countdown",
+     "scratch",
+     "events",
+     "story",
+     "portrait",
+     "gallery",
+     "dress",
+     "nearby",
+     "film",
+     "rsvp",
+     "contact",
+     "hashtag"
+    ]
+   },
+   "uniqueItems": true,
+   "description": "The order of the page. Sections left out follow at the end."
+  },
+  "eventSuggestions": {
+   "$ref": "#/$defs/eventSuggestions"
+  },
+  "sample": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60,
+     "description": "Used when the page has one name"
+    },
+    "name1": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 60
+    },
+    "name2": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 60
+    },
+    "headline": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 80
+    },
+    "family1": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 120
+    },
+    "family2": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 120
+    },
+    "blessing": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 220
+    },
+    "welcome": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 500
+    },
+    "story": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 800
+    },
+    "venueName": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 140
+    },
+    "venueQuery": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 250
+    },
+    "dressCode": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 300
+    },
+    "nearby": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 300
+    },
+    "contactName": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 60
+    },
+    "hashtag": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 40
+    },
+    "age": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 120
+    },
+    "time": {
+     "type": "string",
+     "pattern": "^(?:([01]\\d|2[0-3]):([0-5]\\d))?$",
+     "description": "HH:MM, 24 hours, or empty",
+     "minLength": 5
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "time": {
+        "type": "string",
+        "pattern": "^(?:([01]\\d|2[0-3]):([0-5]\\d))?$",
+        "description": "HH:MM, 24 hours, or empty"
+       },
+       "venue": {
+        "type": "string",
+        "minLength": 0,
+        "maxLength": 120
+       },
+       "dress": {
+        "type": "string",
+        "minLength": 0,
+        "maxLength": 60
+       },
+       "dayOffset": {
+        "type": "integer",
+        "minimum": -30,
+        "maximum": 30,
+        "description": "Days before (-) or after the main date"
+       }
+      },
+      "required": [
+       "title"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 12
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "Fictional details for previews"
+  }
+ },
+ "required": [
+  "id",
+  "group",
+  "label",
+  "icon",
+  "hosts",
+  "order",
+  "form",
+  "copy",
+  "sections"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "label": {
+   "type": "object",
+   "properties": {
+    "en": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "hi": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    }
+   },
+   "required": [
+    "en",
+    "hi"
+   ],
+   "additionalProperties": false
+  },
+  "titles": {
+   "type": "object",
+   "properties": {
+    "people": {
+     "$ref": "#/$defs/label"
+    },
+    "when": {
+     "$ref": "#/$defs/label"
+    },
+    "venue": {
+     "$ref": "#/$defs/label"
+    },
+    "guests": {
+     "$ref": "#/$defs/label"
+    },
+    "photos": {
+     "$ref": "#/$defs/label"
+    },
+    "events": {
+     "$ref": "#/$defs/label"
+    },
+    "extras": {
+     "$ref": "#/$defs/label"
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "Names of form sections, where the usual one does not fit"
+  },
+  "labels": {
+   "type": "object",
+   "properties": {
+    "name1": {
+     "$ref": "#/$defs/label"
+    },
+    "name2": {
+     "$ref": "#/$defs/label"
+    },
+    "hostSide": {
+     "$ref": "#/$defs/label"
+    },
+    "age": {
+     "$ref": "#/$defs/label"
+    },
+    "headline": {
+     "$ref": "#/$defs/label"
+    },
+    "family1": {
+     "$ref": "#/$defs/label"
+    },
+    "family2": {
+     "$ref": "#/$defs/label"
+    },
+    "blessing": {
+     "$ref": "#/$defs/label"
+    },
+    "welcome": {
+     "$ref": "#/$defs/label"
+    },
+    "story": {
+     "$ref": "#/$defs/label"
+    },
+    "date": {
+     "$ref": "#/$defs/label"
+    },
+    "time": {
+     "$ref": "#/$defs/label"
+    },
+    "venueName": {
+     "$ref": "#/$defs/label"
+    },
+    "venueQuery": {
+     "$ref": "#/$defs/label"
+    },
+    "dressCode": {
+     "$ref": "#/$defs/label"
+    },
+    "nearby": {
+     "$ref": "#/$defs/label"
+    },
+    "film": {
+     "$ref": "#/$defs/label"
+    },
+    "contactName": {
+     "$ref": "#/$defs/label"
+    },
+    "contactPhone": {
+     "$ref": "#/$defs/label"
+    },
+    "hashtag": {
+     "$ref": "#/$defs/label"
+    },
+    "photos": {
+     "$ref": "#/$defs/label"
+    },
+    "cover": {
+     "$ref": "#/$defs/label"
+    },
+    "events": {
+     "$ref": "#/$defs/label"
+    },
+    "reveal": {
+     "$ref": "#/$defs/label"
+    },
+    "language": {
+     "$ref": "#/$defs/label"
+    },
+    "showCountdown": {
+     "$ref": "#/$defs/label"
+    },
+    "showScratch": {
+     "$ref": "#/$defs/label"
+    },
+    "showRsvp": {
+     "$ref": "#/$defs/label"
+    },
+    "showGallery": {
+     "$ref": "#/$defs/label"
+    },
+    "showStory": {
+     "$ref": "#/$defs/label"
+    },
+    "showNearby": {
+     "$ref": "#/$defs/label"
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "Names of fields, where the usual one does not fit"
+  },
+  "hints": {
+   "type": "object",
+   "properties": {
+    "name1": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "name2": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "hostSide": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "age": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "headline": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "family1": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "family2": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "blessing": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "welcome": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "story": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "date": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "time": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "venueName": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "venueQuery": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "dressCode": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "nearby": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "film": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "contactName": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "contactPhone": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "hashtag": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "photos": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "cover": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "events": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "reveal": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "language": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "showCountdown": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "showScratch": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "showRsvp": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "showGallery": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "showStory": {
+     "type": "string",
+     "maxLength": 120
+    },
+    "showNearby": {
+     "type": "string",
+     "maxLength": 120
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "One line of help under a field"
+  },
+  "examples": {
+   "type": "object",
+   "properties": {
+    "name1": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "name2": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "hostSide": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "age": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 3
+    },
+    "headline": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "family1": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "family2": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "blessing": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "welcome": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "story": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "date": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "time": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "venueName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "venueQuery": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "dressCode": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "nearby": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "film": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "contactName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "contactPhone": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 20
+    },
+    "hashtag": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40
+    },
+    "photos": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 6
+    },
+    "cover": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "events": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 12
+    },
+    "reveal": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "language": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "showCountdown": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "showScratch": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "showRsvp": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "showGallery": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "showStory": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "showNearby": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "Shown inside an empty field"
+  },
+  "options": {
+   "type": "object",
+   "properties": {
+    "hostSide": {
+     "type": "object",
+     "properties": {
+      "both": {
+       "$ref": "#/$defs/label"
+      },
+      "first": {
+       "$ref": "#/$defs/label"
+      },
+      "second": {
+       "$ref": "#/$defs/label"
+      }
+     },
+     "required": [],
+     "additionalProperties": false
+    },
+    "language": {
+     "type": "object",
+     "properties": {
+      "en": {
+       "$ref": "#/$defs/label"
+      },
+      "hi": {
+       "$ref": "#/$defs/label"
+      }
+     },
+     "required": [],
+     "additionalProperties": false
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "suggested": {
+   "type": "object",
+   "properties": {
+    "time": {
+     "type": "string",
+     "pattern": "^(?:([01]\\d|2[0-3]):([0-5]\\d))?$",
+     "description": "HH:MM, 24 hours, or empty",
+     "minLength": 5
+    }
+   },
+   "required": [],
+   "additionalProperties": false,
+   "description": "Where the clock starts"
+  },
+  "eventSuggestions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "object",
+      "properties": {
+       "en": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "hi": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       }
+      },
+      "required": [
+       "en",
+       "hi"
+      ],
+      "additionalProperties": false
+     },
+     "time": {
+      "type": "string",
+      "pattern": "^(?:([01]\\d|2[0-3]):([0-5]\\d))?$",
+      "description": "HH:MM, 24 hours, or empty"
+     },
+     "dayOffset": {
+      "type": "integer",
+      "minimum": -30,
+      "maximum": 30,
+      "description": "Days before (-) or after the main date"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false
+   },
+   "maxItems": 12
+  }
+ }
+}

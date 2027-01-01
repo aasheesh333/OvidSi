@@ -1,0 +1,789 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://ovidsi.com/schema/template.schema.json",
+ "title": "OvidSi template",
+ "description": "One invitation design. Read docs/TEMPLATES.md for the meaning of every value.",
+ "type": "object",
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "specVersion": {
+   "const": 1
+  },
+  "kind": {
+   "enum": [
+    "scene",
+    "custom"
+   ],
+   "description": "scene: the engine draws the page. custom: you also write layout.html and layout.css."
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+   "description": "Lowercase words joined by underscores. Never changes once the template is live.",
+   "maxLength": 64
+  },
+  "name": {
+   "type": "string",
+   "minLength": 2,
+   "maxLength": 64
+  },
+  "subtitle": {
+   "type": "string",
+   "minLength": 2,
+   "maxLength": 120,
+   "description": "One line for the gallery"
+  },
+  "occasions": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z][a-z0-9_]{1,31}$",
+    "examples": [
+     "wedding",
+     "savethedate",
+     "engagement",
+     "haldi",
+     "mehendi",
+     "sangeet",
+     "reception",
+     "anniversary",
+     "birthday",
+     "party",
+     "garba",
+     "babyshower",
+     "naming",
+     "housewarming",
+     "pooja",
+     "invitation"
+    ]
+   },
+   "minItems": 1,
+   "uniqueItems": true,
+   "description": "Category ids. The first is the one the design was made for."
+  },
+  "hosts": {
+   "enum": [
+    "couple",
+    "single"
+   ],
+   "description": "couple: two names. single: one name."
+  },
+  "style": {
+   "enum": [
+    "temple",
+    "palace",
+    "nikah",
+    "sikh",
+    "south",
+    "textile",
+    "floral",
+    "modern",
+    "destination",
+    "kids",
+    "glam",
+    "festive"
+   ]
+  },
+  "tier": {
+   "enum": [
+    "free",
+    "pro"
+   ]
+  },
+  "order": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1000000,
+   "description": "Place in the gallery; lower comes first"
+  },
+  "palette": {
+   "type": "object",
+   "properties": {
+    "ink": {
+     "type": "string",
+     "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "accent": {
+     "type": "string",
+     "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "surface": {
+     "type": "string",
+     "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "wash": {
+     "type": "string",
+     "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "deep": {
+     "type": "string",
+     "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "onDeep": {
+     "type": "string",
+     "pattern": "^#[0-9A-Fa-f]{6}$"
+    }
+   },
+   "required": [
+    "ink",
+    "accent",
+    "surface",
+    "wash",
+    "deep",
+    "onDeep"
+   ],
+   "additionalProperties": false
+  },
+  "fonts": {
+   "type": "object",
+   "properties": {
+    "display": {
+     "enum": [
+      "playfair",
+      "cinzel",
+      "great_vibes",
+      "cormorant",
+      "marcellus",
+      "italiana",
+      "pinyon",
+      "yeseva",
+      "bodoni",
+      "limelight",
+      "fredoka",
+      "baloo",
+      "rozha",
+      "tiro",
+      "amita",
+      "jakarta",
+      "mukta"
+     ]
+    },
+    "heading": {
+     "enum": [
+      "playfair",
+      "cinzel",
+      "great_vibes",
+      "cormorant",
+      "marcellus",
+      "italiana",
+      "pinyon",
+      "yeseva",
+      "bodoni",
+      "limelight",
+      "fredoka",
+      "baloo",
+      "rozha",
+      "tiro",
+      "amita",
+      "jakarta",
+      "mukta"
+     ]
+    },
+    "upper": {
+     "type": "boolean"
+    },
+    "scale": {
+     "type": "number",
+     "minimum": 0.5,
+     "maximum": 2.5
+    }
+   },
+   "required": [
+    "display",
+    "heading",
+    "upper"
+   ],
+   "additionalProperties": false
+  },
+  "art": {
+   "type": "object",
+   "properties": {
+    "layers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "src": {
+        "type": "string",
+        "pattern": "^(?:db:[A-Za-z0-9_-]{1,128}|(?!.*\\.\\.)[A-Za-z0-9_-]+(?:\\/[A-Za-z0-9_-]+)*\\.(?:webp|png|jpg|jpeg|svg|avif))$"
+       },
+       "depth": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "anim": {
+        "enum": [
+         "none",
+         "sway",
+         "float",
+         "glow",
+         "twinkle",
+         "drift"
+        ]
+       }
+      },
+      "required": [
+       "src",
+       "depth",
+       "anim"
+      ],
+      "additionalProperties": false
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "tint": {
+     "type": "string",
+     "pattern": "^(?:#[0-9A-Fa-f]{6})?$"
+    },
+    "tintOpacity": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "required": [
+    "layers"
+   ],
+   "additionalProperties": false
+  },
+  "nameBox": {
+   "type": "object",
+   "properties": {
+    "x": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "y": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 80
+    },
+    "w": {
+     "type": "number",
+     "minimum": 20,
+     "maximum": 96
+    },
+    "h": {
+     "type": "number",
+     "minimum": 10,
+     "maximum": 60
+    },
+    "depth": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "tone": {
+     "enum": [
+      "light",
+      "dark"
+     ]
+    }
+   },
+   "required": [
+    "x",
+    "y",
+    "w"
+   ],
+   "additionalProperties": false,
+   "description": "Where the names stand, in percent of the 390 x 560 picture: centre x, centre y, width."
+  },
+  "card": {
+   "enum": [
+    "ivory",
+    "night"
+   ]
+  },
+  "reveal": {
+   "enum": [
+    "doors",
+    "arch",
+    "envelope",
+    "curtain",
+    "lotus",
+    "jharokha",
+    "diya",
+    "scroll"
+   ]
+  },
+  "ambient": {
+   "enum": [
+    "petals",
+    "marigold",
+    "gold_dust",
+    "starlight",
+    "fireflies",
+    "snow",
+    "confetti",
+    "bubbles",
+    "none"
+   ]
+  },
+  "defaults": {
+   "type": "object",
+   "properties": {
+    "blessing": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 220
+    },
+    "welcome": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 500
+    },
+    "dressCode": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 300
+    },
+    "nearby": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 300
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "dayOffset": {
+        "type": "integer",
+        "minimum": -30,
+        "maximum": 30,
+        "description": "Days before (-) or after the main date"
+       },
+       "time": {
+        "type": "string",
+        "pattern": "^(?:([01]\\d|2[0-3]):([0-5]\\d))?$",
+        "description": "HH:MM, 24 hours, or empty"
+       },
+       "venue": {
+        "type": "string",
+        "minLength": 0,
+        "maxLength": 120
+       },
+       "dress": {
+        "type": "string",
+        "minLength": 0,
+        "maxLength": 60
+       }
+      },
+      "required": [
+       "title",
+       "dayOffset"
+      ],
+      "additionalProperties": false
+     },
+     "maxItems": 12
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "needs": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "name1",
+     "name2",
+     "hostSide",
+     "age",
+     "headline",
+     "family1",
+     "family2",
+     "blessing",
+     "welcome",
+     "story",
+     "date",
+     "time",
+     "venueName",
+     "venueQuery",
+     "dressCode",
+     "nearby",
+     "film",
+     "contactName",
+     "contactPhone",
+     "hashtag",
+     "photos",
+     "cover",
+     "events",
+     "reveal",
+     "language"
+    ]
+   },
+   "uniqueItems": true,
+   "description": "Fields that must be filled before this template can go live, beyond what the category requires"
+  },
+  "extraFields": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]{1,31}$",
+      "description": "The name of the slot: {{extra.returnGift}}. Use the same key as other templates for the same question."
+     },
+     "type": {
+      "enum": [
+       "text",
+       "longtext",
+       "number",
+       "date",
+       "time",
+       "url",
+       "choice",
+       "toggle"
+      ]
+     },
+     "label": {
+      "type": "object",
+      "properties": {
+       "en": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       },
+       "hi": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40
+       }
+      },
+      "required": [
+       "en",
+       "hi"
+      ],
+      "additionalProperties": false
+     },
+     "hint": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 120,
+      "description": "One line of help under the field"
+     },
+     "max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000,
+      "description": "Most characters, or the largest number"
+     },
+     "required": {
+      "type": "boolean"
+     },
+     "options": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$"
+        },
+        "label": {
+         "type": "object",
+         "properties": {
+          "en": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 40
+          },
+          "hi": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 40
+          }
+         },
+         "required": [
+          "en",
+          "hi"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "id",
+        "label"
+       ],
+       "additionalProperties": false
+      },
+      "maxItems": 12
+     }
+    },
+    "required": [
+     "key",
+     "type",
+     "label"
+    ],
+    "additionalProperties": false,
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "choice"
+        }
+       }
+      },
+      "then": {
+       "required": [
+        "options"
+       ],
+       "properties": {
+        "options": {
+         "minItems": 2
+        }
+       }
+      },
+      "else": {
+       "properties": {
+        "options": {
+         "maxItems": 0
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "text"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": {
+         "maximum": 300
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "longtext"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": {
+         "maximum": 800
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "url"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": {
+         "maximum": 300
+        }
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "date"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": false
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "time"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": false
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "choice"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": false
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "toggle"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "max": false
+       }
+      }
+     },
+     {
+      "if": {
+       "properties": {
+        "type": {
+         "const": "toggle"
+        }
+       }
+      },
+      "then": {
+       "properties": {
+        "required": {
+         "const": false
+        }
+       }
+      }
+     }
+    ]
+   },
+   "maxItems": 8,
+   "description": "Questions only this design asks"
+  },
+  "hides": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "field": {
+      "enum": [
+       "name1",
+       "name2",
+       "hostSide",
+       "age",
+       "headline",
+       "family1",
+       "family2",
+       "blessing",
+       "welcome",
+       "story",
+       "date",
+       "time",
+       "venueName",
+       "venueQuery",
+       "dressCode",
+       "nearby",
+       "film",
+       "contactName",
+       "contactPhone",
+       "hashtag",
+       "photos",
+       "cover",
+       "events",
+       "reveal",
+       "language"
+      ]
+     },
+     "why": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "field",
+     "why"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Fields this design leaves out on purpose"
+  },
+  "layout": {
+   "type": "object",
+   "properties": {
+    "html": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 61440
+    },
+    "css": {
+     "type": "string",
+     "minLength": 0,
+     "maxLength": 61440
+    }
+   },
+   "required": [
+    "html",
+    "css"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "required": [
+  "id",
+  "name",
+  "subtitle",
+  "occasions",
+  "hosts",
+  "style",
+  "tier",
+  "order",
+  "palette",
+  "fonts",
+  "art",
+  "nameBox",
+  "card",
+  "reveal",
+  "ambient"
+ ],
+ "additionalProperties": false,
+ "if": {
+  "properties": {
+   "kind": {
+    "const": "custom"
+   }
+  },
+  "required": [
+   "kind"
+  ]
+ },
+ "then": {
+  "required": [
+   "layout"
+  ]
+ },
+ "else": {
+  "properties": {
+   "layout": false
+  }
+ }
+}

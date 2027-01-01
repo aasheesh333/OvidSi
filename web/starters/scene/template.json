@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ovidsi.com/schema/template.schema.json",
+  "specVersion": 1,
+  "kind": "scene",
+  "id": "starter",
+  "name": "Lantern Garden",
+  "subtitle": "Paper lanterns over a flowering garden at first light",
+  "occasions": ["wedding"],
+  "hosts": "couple",
+  "style": "floral",
+  "tier": "free",
+  "order": 5000,
+  "palette": { "ink": "#4A2545", "accent": "#A8642A", "surface": "#FDF6EC", "wash": "#E0907A", "deep": "#33182F", "onDeep": "#FFF1E0" },
+  "fonts": { "display": "yeseva", "heading": "yeseva", "upper": false, "scale": 1.15 },
+  "art": {
+    "layers": [
+      { "src": "starter/back.webp", "depth": 0.1, "anim": "none" },
+      { "src": "starter/lanterns.webp", "depth": 0.35, "anim": "sway" },
+      { "src": "starter/front.webp", "depth": 0.6, "anim": "none" }
+    ],
+    "tint": "",
+    "tintOpacity": 0
+  },
+  "nameBox": { "x": 50, "y": 46, "w": 66, "h": 30 },
+  "card": "ivory",
+  "reveal": "arch",
+  "ambient": "petals",
+  "defaults": { "blessing": "", "welcome": "", "dressCode": "", "nearby": "", "events": [] }
+}

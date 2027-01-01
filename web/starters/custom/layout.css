@@ -1,0 +1,139 @@
+/* :root is the whole layout. Nothing in this file can reach anything outside of it.
+   Ready variables: --color-ink --color-accent --color-surface --color-wash --color-deep --color-on-deep (the palette),
+   --font-names --font-heading --font-text, --art-1 (the first picture) and --unit, a 390th of the page width. */
+:root {
+  --coral: #F2673A;
+  --sun: #F9A03F;
+  --cream: #FFF3E0;
+  --gap: 72px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font-size: 16px;
+  line-height: 1.6;
+}
+h2, h3 { font-family: var(--font-heading); font-weight: 400; line-height: 1.2; text-wrap: balance; }
+/* > keeps this away from the sections inside the ready components. */
+:root > section, .actions, .photos, .film, .notes { width: min(100% - 40px, 440px); margin: 0 auto var(--gap); }
+
+/* The poster */
+:root > .stage {
+  position: relative;
+  width: 100%;
+  height: calc(600 * var(--unit));
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-on-deep);
+  text-align: center;
+  background: radial-gradient(90% 60% at 50% 20%, #6B1F55, transparent 75%), linear-gradient(#3A1040, #571848 62%, #7C2347);
+}
+.sparkle {
+  position: absolute;
+  inset: -20%;
+  background-image:
+    radial-gradient(ellipse 7px 10px, #FFD9A8cc 30%, transparent 75%), radial-gradient(ellipse 5px 7px, #FF9C7Acc 30%, transparent 75%),
+    radial-gradient(ellipse 4px 6px, #FFF3E0b3 30%, transparent 75%), radial-gradient(ellipse 6px 8px, #F6A3C0a6 30%, transparent 75%);
+  background-size: 173px 197px, 127px 223px, 89px 157px, 211px 139px;
+  background-position: 12px 20px, 40px 66px, 25px 9px, 70px 90px;
+  opacity: .6;
+  mask-image: radial-gradient(60% 52% at 50% 24%, transparent 20%, #000 50%, transparent 82%);
+  animation: turn 46s ease-in-out infinite alternate;
+}
+@keyframes turn { from { transform: rotate(-9deg) } to { transform: rotate(9deg) } }
+.ball { position: absolute; left: 50%; top: calc(-18 * var(--unit)); width: calc(230 * var(--unit)); height: calc(330 * var(--unit)); margin-left: calc(-115 * var(--unit)); transform-origin: 50% 0; animation: swing 7s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: rotate(-1.6deg) } to { transform: rotate(1.6deg) } }
+.kind { position: absolute; left: 0; right: 0; top: calc(20 * var(--unit)); display: flex; justify-content: space-between; padding: 0 22px; font-size: 13px; font-weight: 600; }
+.names { position: absolute; left: 50%; top: calc(174 * var(--unit)); translate: -50% 0; }
+.names h1 { line-height: 1; }
+.names i { color: var(--sun); }
+.headline { position: absolute; left: 8%; right: 8%; bottom: calc(208 * var(--unit)); font-weight: 600; text-wrap: balance; }
+.arcs { position: absolute; left: 50%; bottom: 0; width: calc(390 * var(--unit)); translate: -50% 0; }
+.sun { position: absolute; left: 0; right: 0; bottom: calc(21 * var(--unit)); color: var(--color-ink); font-family: var(--font-heading); line-height: 1; }
+.sun b { display: block; font-size: calc(50 * var(--unit)); font-weight: 400; }
+.sun span { font-size: calc(18 * var(--unit)); }
+
+/* The ribbon */
+.ribbon { position: relative; display: flex; width: 104%; margin: calc(-10px - 1.6vw) -2% calc(var(--gap) - 12px); overflow: hidden; rotate: -1.6deg; color: var(--color-ink); background: var(--cream); box-shadow: 0 10px 24px -14px #2B0B2B99; }
+.ribbon p { display: flex; flex: none; align-items: center; justify-content: space-around; min-width: 100%; padding: 13px 0; font-family: var(--font-heading); font-size: 17px; white-space: nowrap; animation: run 30s linear infinite; }
+.ribbon span { padding: 0 16px; }
+.ribbon i { width: 11px; height: 11px; border-radius: 50%; background: var(--color-accent); }
+@keyframes run { to { transform: translateX(-100%) } }
+
+/* Words */
+.hello { text-align: center; }
+.blessing { margin-bottom: 14px; font-weight: 600; color: var(--color-accent); text-wrap: balance; }
+.welcome { font-family: var(--font-heading); font-size: clamp(21px, 6vw, 27px); line-height: 1.38; text-wrap: pretty; }
+
+/* The ticket: two punched halves with a torn line between them */
+:root > .ticket { display: grid; grid-template-columns: 128px 1fr; margin-bottom: 18px; filter: drop-shadow(0 16px 20px #7C234740); }
+.ticket > div { padding: 22px 18px; border-radius: 18px; }
+.when { color: var(--cream); text-align: center; background: linear-gradient(170deg, #B83217, #96231A); mask: radial-gradient(circle 9px at 100% 0, transparent 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 100% 100%, transparent 97%, #000) bottom / 100% 51% no-repeat; }
+.when h2 { font-size: 16px; }
+.when time { display: block; margin: 8px 0; font-weight: 600; line-height: 1.35; }
+.when b { display: block; font-family: var(--font-heading); font-size: 62px; font-weight: 400; line-height: 1; }
+.when span { display: block; }
+.hour { padding-top: 8px; border-top: 1.5px solid #FFF3E066; font-weight: 700; }
+.where { display: flex; flex-direction: column; border-left: 2px dashed #3A113659; background: var(--cream); mask: radial-gradient(circle 9px at 0 0, transparent 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at 0 100%, transparent 97%, #000) bottom / 100% 51% no-repeat; }
+.venue { font-family: var(--font-heading); font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
+.address { margin-top: 6px; font-size: 14px; line-height: 1.45; }
+.barcode { height: 38px; margin-top: auto; translate: 0 4px; background: repeating-linear-gradient(90deg, var(--color-ink) 0 2px, transparent 2px 5px, var(--color-ink) 5px 6px, transparent 6px 8px, var(--color-ink) 8px 12px, transparent 12px 15px); mask: linear-gradient(90deg, #000 72%, transparent 72%); }
+
+/* A component is recoloured through its variables, and its elements can be styled like any other. */
+.actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; --fill: #3A1136; --fill-hi: #5C2050; --on-fill: #FFE9CF; }
+.actions a { width: 100%; }
+.quiet { --fill: #FFFFFF; --fill-hi: #FFFFFF; --on-fill: #3A1136; }
+
+/* Night: the bands that carry the countdown and the replies */
+:root > .night { width: 100%; padding: 44px max(20px, 50% - 220px); color: var(--color-on-deep); background: linear-gradient(165deg, #4A1546, #2B0B2B); }
+.count { --card-a: #FFF3E0; --card-b: #FFD08A; }
+.count div:nth-of-type(2n) { --card-b: #F9A03F; }
+.foil { width: min(100% - 40px, 440px); margin: 0 auto var(--gap); --card-a: #FFFFFF; --card-b: #FFF3E0; }
+
+/* The plan, printed like the back of a record */
+:root > .plan { position: relative; padding-top: 118px; }
+.plan h2 { margin-bottom: 30px; padding-right: 90px; font-size: clamp(29px, 10vw, 40px); line-height: 1.05; }
+.record { position: absolute; right: -74px; top: -24px; display: grid; place-items: center; width: 184px; height: 184px; border-radius: 50%; background: radial-gradient(circle, #F2673A 0 33px, #2B0B2B 34px 36px, transparent 37px), conic-gradient(from 20deg, #ffffff00, #ffffff3d 6%, #ffffff00 14% 50%, #ffffff3d 56%, #ffffff00 64%), repeating-radial-gradient(circle, #2B0B2B 0 2px, #45203F 2.5px 3.5px); animation: play 9s linear infinite; }
+.record b { font-family: var(--font-heading); font-size: 15px; font-weight: 400; color: #2B0B2B; }
+@keyframes play { to { transform: rotate(1turn) } }
+.plan li { display: grid; grid-template-columns: 42px 1fr auto; gap: 0 12px; align-items: center; padding: 16px 0; border-top: 1.5px solid #3A113640; }
+.plan li:last-child { border-bottom: 1.5px solid #3A113640; }
+.track { font-family: var(--font-heading); font-size: 34px; line-height: 1; color: var(--color-accent); }
+.plan h3 { font-size: 21px; overflow-wrap: anywhere; }
+.plan li p { font-size: 15px; line-height: 1.5; }
+.wear { font-weight: 600; }
+.pin { width: 48px; }
+.pin a { width: 48px; min-height: 48px; padding: 0; gap: 0; font-size: 0; --fill: #B83217; --fill-hi: #CF4426; }
+
+/* A photo in the same arch as the sun */
+.portrait { padding: 16px 16px 0; border-radius: 999px 999px 0 0; background: var(--color-accent); box-shadow: 0 0 0 14px var(--coral), 0 0 0 28px var(--sun); }
+:root > .portrait { width: min(100% - 96px, 340px); margin-top: calc(var(--gap) + 24px); margin-bottom: calc(var(--gap) + 28px); }
+.portrait ov-photo { overflow: hidden; aspect-ratio: 4 / 5; border-radius: 999px 999px 0 0; }
+
+.hosts, .story { text-align: center; }
+.hosts h2, .story h2, .near h2 { margin-bottom: 12px; font-size: 28px; }
+.hosts p + p { margin-top: 10px; }
+.hosts b { display: block; font-family: var(--font-heading); font-size: 19px; font-weight: 400; color: var(--color-accent); }
+.story p { text-wrap: pretty; }
+.photos { --card-a: #FFFFFF; --card-b: #FFF8EE; }
+
+/* Notes, pinned a little crooked */
+.notes { display: grid; gap: 20px; justify-items: center; }
+.note { width: 100%; padding: 26px 24px; border-radius: 4px; box-shadow: 0 18px 26px -18px #3A113699; }
+.note h2 { margin-bottom: 6px; font-size: 24px; }
+.hot { color: #FFF3E0; background: #96231A; rotate: -1.2deg; }
+.sun-yellow { background: #FFD08A; rotate: 1deg; font-family: var(--font-heading); font-size: 20px; line-height: 1.35; }
+.stamp { padding: 10px 22px; border: 2.5px solid var(--color-accent); border-radius: 12px; font-family: var(--font-heading); font-size: 22px; color: #A82A1B; rotate: -4deg; }
+.notes:empty { display: none; }
+
+.near ul { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.near h2 { text-align: center; }
+.near li { padding: 9px 18px; border-radius: 99px; font-weight: 600; background: var(--cream); }
+
+/* Replies */
+:root > .replies { display: grid; gap: 28px; margin-bottom: 0; padding-top: 64px; padding-bottom: 40px; text-align: center; clip-path: ellipse(140% 100% at 50% 100%); }
+.reply { --card-a: #FFF3E0; --card-b: #FFE4C4; --fill: #B83217; --fill-hi: #CF4426; --on-fill: #FFFFFF; text-align: left; }
+.reply h2 { font-size: 32px; }
+.ask { --card-a: #FFD08A; --card-b: #F9A03F; }
+.ask-name, .share { font-weight: 600; }
+.share { margin-bottom: -22px; }
+.hashtag { font-family: var(--font-heading); font-size: clamp(24px, 9vw, 44px); line-height: 1.2; color: var(--sun); overflow-wrap: anywhere; }
+

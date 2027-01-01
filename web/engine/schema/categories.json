@@ -1,0 +1,939 @@
+{
+  "groups": [
+    { "id": "wedding", "label": { "en": "Wedding", "hi": "शादी" }, "icon": "heart" },
+    { "id": "birthday", "label": { "en": "Birthday", "hi": "जन्मदिन" }, "icon": "cake" },
+    { "id": "party", "label": { "en": "Party", "hi": "पार्टी" }, "icon": "party-popper" },
+    { "id": "baby", "label": { "en": "Baby", "hi": "शिशु" }, "icon": "baby" },
+    { "id": "home", "label": { "en": "Home and pooja", "hi": "घर और पूजा" }, "icon": "house" },
+    { "id": "other", "label": { "en": "Other", "hi": "अन्य" }, "icon": "mail" }
+  ],
+
+  "shared": {
+    "couple": {
+      "copy": {
+        "en": {
+          "families": "With the blessings of", "story": "Our story", "schedule": "Celebrations", "gallery": "Moments together",
+          "film": "Our film", "filmText": "A few minutes of us, and the live link on the day",
+          "rsvp": "RSVP and blessings", "message": "Your blessing", "messageHint": "A few words for the couple",
+          "thanksYes": "We cannot wait to see you there.", "thanksNo": "Your wishes mean the world to us.",
+          "past": "Thank you for celebrating with us"
+        },
+        "hi": {
+          "families": "शुभाशीष", "story": "हमारी कहानी", "schedule": "मंगल कार्यक्रम", "gallery": "साथ के पल",
+          "film": "हमारी फ़िल्म", "filmText": "हमारे कुछ पल, और समारोह के दिन लाइव प्रसारण",
+          "rsvp": "उपस्थिति और शुभकामनाएँ", "message": "आपका आशीर्वाद", "messageHint": "हमारे लिए दो शब्द",
+          "thanksYes": "हमें आपके आने का इंतज़ार रहेगा।", "thanksNo": "आपकी शुभकामनाएँ हमारे लिए अनमोल हैं।",
+          "past": "हमारी खुशियों में शामिल होने के लिए धन्यवाद"
+        }
+      }
+    },
+    "host": {
+      "copy": {
+        "en": {
+          "families": "Hosted by", "story": "A little about the day", "schedule": "The plan", "gallery": "Moments",
+          "film": "Watch the video", "filmText": "A short video from us",
+          "rsvp": "Will you join us", "message": "Your message", "messageHint": "A few words for us",
+          "thanksYes": "See you there.", "thanksNo": "Thank you for your kind wishes.",
+          "past": "Thank you for being a part of it"
+        },
+        "hi": {
+          "families": "निवेदक", "story": "इस दिन के बारे में", "schedule": "कार्यक्रम", "gallery": "कुछ पल",
+          "film": "वीडियो देखें", "filmText": "हमारी ओर से एक छोटा वीडियो",
+          "rsvp": "क्या आप आ रहे हैं", "message": "आपका संदेश", "messageHint": "हमारे लिए दो शब्द",
+          "thanksYes": "आपसे मिलने का इंतज़ार रहेगा।", "thanksNo": "आपकी शुभकामनाओं के लिए धन्यवाद।",
+          "past": "हमारे साथ शामिल होने के लिए धन्यवाद"
+        }
+      }
+    },
+    "bridal": {
+      "form": {
+        "titles": {
+          "people": { "en": "The couple", "hi": "वर और वधू" },
+          "photos": { "en": "Photos of the couple", "hi": "वर-वधू की फ़ोटो" }
+        },
+        "labels": {
+          "name1": { "en": "Bride's name", "hi": "दुल्हन का नाम" },
+          "name2": { "en": "Groom's name", "hi": "दूल्हे का नाम" },
+          "hostSide": { "en": "Who is inviting", "hi": "निमंत्रण किसकी ओर से है" },
+          "family1": { "en": "Bride's family", "hi": "दुल्हन का परिवार" },
+          "family2": { "en": "Groom's family", "hi": "दूल्हे का परिवार" },
+          "story": { "en": "Our story", "hi": "हमारी कहानी" }
+        },
+        "options": {
+          "hostSide": {
+            "both": { "en": "Both families", "hi": "दोनों परिवार" },
+            "first": { "en": "Bride's side", "hi": "वधू पक्ष" },
+            "second": { "en": "Groom's side", "hi": "वर पक्ष" }
+          }
+        },
+        "examples": {
+          "name1": "Ananya", "name2": "Rohan", "family1": "Sunita and Rajesh Sharma", "family2": "Neelam and Vikram Mehra",
+          "story": "How you met, in a few lines", "hashtag": "#AForeverThing"
+        },
+        "variants": {
+          "single": {
+            "titles": { "people": { "en": "Who it is for", "hi": "किसके लिए है" } },
+            "labels": { "name1": { "en": "Name", "hi": "नाम" }, "family1": { "en": "Family", "hi": "परिवार" } }
+          }
+        }
+      }
+    }
+  },
+
+  "samples": {
+    "common": { "time": "18:00", "venueName": "Surya Garden, Jaipur", "venueQuery": "Jaipur, Rajasthan", "contactName": "Kavita", "contactPhone": "" },
+    "people": {
+      "palace": { "names": ["Meera", "Arjun"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "temple": { "names": ["Ananya", "Rohan"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "nikah": { "names": ["Zoya", "Armaan"], "families": ["Farah and Imran Siddiqui", "Nazia and Salman Qureshi"] },
+      "sikh": { "names": ["Simran", "Gurbaaz"], "families": ["Harleen and Jaspreet Gill", "Manpreet and Kulwant Sandhu"] },
+      "south": { "names": ["Nila", "Karthik"], "families": ["Revathi and Suresh Raman", "Lakshmi and Prakash Iyer"] },
+      "textile": { "names": ["Ishita", "Dhruv"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "floral": { "names": ["Tara", "Kabir"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "modern": { "names": ["Aisha", "Neil"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "destination": { "names": ["Maya", "Vivaan"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "kids": { "names": ["Riya", "Aman"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "glam": { "names": ["Kiara", "Veer"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] },
+      "festive": { "names": ["Pooja", "Yash"], "families": ["Sunita and Rajesh Sharma", "Neelam and Vikram Mehra"] }
+    }
+  },
+
+  "categories": [
+    {
+      "id": "wedding", "group": "wedding", "label": { "en": "Wedding", "hi": "शादी" }, "icon": "heart", "hosts": ["couple", "single"], "order": 10,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": { "events": { "en": "Ceremonies", "hi": "रस्में और कार्यक्रम" } },
+        "labels": { "date": { "en": "Wedding date", "hi": "शादी की तारीख़" } },
+        "hints": { "showCountdown": "Counts down to the wedding." },
+        "examples": {
+          "blessing": "With the blessings of our elders",
+          "welcome": "With joyful hearts we invite you to celebrate our wedding with us.",
+          "dressCode": "Saffron, ivory and silk"
+        },
+        "suggested": { "time": "18:00" },
+        "addEvent": { "en": "Add a ceremony", "hi": "रस्म जोड़ें" },
+        "variants": { "single": { "titles": { "people": { "en": "Who is getting married", "hi": "किसकी शादी है" } } } }
+      },
+      "copy": {
+        "en": { "headline": "are getting married", "lead": "The wedding", "until": "Until the wedding", "today": "Today is the day", "invitation": "Wedding invitation" },
+        "hi": { "headline": "विवाह बंधन में बँध रहे हैं", "lead": "शुभ विवाह", "until": "शादी में बचे हैं", "today": "आज शादी का दिन है", "invitation": "शादी का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "families", "countdown", "scratch", "events", "story", "gallery", "dress", "nearby", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Haldi", "hi": "हल्दी" }, "time": "10:30", "dayOffset": -1 },
+        { "title": { "en": "Mehendi", "hi": "मेहंदी" }, "time": "15:00", "dayOffset": -1 },
+        { "title": { "en": "Sangeet", "hi": "संगीत" }, "time": "19:30", "dayOffset": -1 },
+        { "title": { "en": "Baraat", "hi": "बारात" }, "time": "17:00", "dayOffset": 0 },
+        { "title": { "en": "Wedding ceremony", "hi": "विवाह समारोह" }, "time": "18:00", "dayOffset": 0 },
+        { "title": { "en": "Nikah", "hi": "निकाह" }, "time": "18:00", "dayOffset": 0 },
+        { "title": { "en": "Anand Karaj", "hi": "आनंद कारज" }, "time": "10:30", "dayOffset": 0 },
+        { "title": { "en": "Muhurtham", "hi": "मुहूर्तम" }, "time": "09:30", "dayOffset": 0 },
+        { "title": { "en": "Reception", "hi": "रिसेप्शन" }, "time": "19:30", "dayOffset": 1 }
+      ],
+      "sample": {
+        "hashtag": "AForeverThing",
+        "story": "We met over a shared umbrella and an argument about the best chai in town. Five years later we still do not agree on the chai, but we agree on everything that matters.",
+        "events": [
+          { "title": "Haldi and mehendi", "time": "11:00", "venue": "Courtyard", "dress": "Yellow and green", "dayOffset": -1 },
+          { "title": "Wedding ceremony", "time": "18:00", "venue": "Main lawn", "dress": "Festive", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "savethedate", "group": "wedding", "label": { "en": "Save the date", "hi": "सेव द डेट" }, "icon": "calendar-heart", "hosts": ["couple", "single"], "order": 20,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": { "events": { "en": "Days to keep free", "hi": "ये दिन ख़ाली रखें" } },
+        "labels": { "date": { "en": "Wedding date", "hi": "शादी की तारीख़" }, "venueName": { "en": "City or venue", "hi": "शहर या स्थान" } },
+        "hints": { "showCountdown": "Counts down to the wedding." },
+        "examples": {
+          "blessing": "Keep this day for us",
+          "welcome": "The invitation follows. Please keep the date free.",
+          "venueName": "Jaipur"
+        },
+        "suggested": { "time": "18:00" },
+        "addEvent": { "en": "Add a day", "hi": "दिन जोड़ें" },
+        "variants": { "single": { "titles": { "people": { "en": "Who is getting married", "hi": "किसकी शादी है" } } } }
+      },
+      "copy": {
+        "en": { "headline": "are getting married", "lead": "Save the date", "until": "Until the wedding", "today": "Today is the day", "invitation": "Save the date" },
+        "hi": { "headline": "विवाह बंधन में बँध रहे हैं", "lead": "यह तारीख़ याद रखें", "until": "शादी में बचे हैं", "today": "आज शादी का दिन है", "invitation": "यह तारीख़ याद रखें" }
+      },
+      "sections": ["intro", "scratch", "countdown", "portrait", "families", "story", "gallery", "events", "nearby", "film", "dress", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome dinner", "hi": "स्वागत भोज" }, "time": "19:30", "dayOffset": -1 },
+        { "title": { "en": "Wedding", "hi": "शादी" }, "time": "18:00", "dayOffset": 0 },
+        { "title": { "en": "Reception", "hi": "रिसेप्शन" }, "time": "19:30", "dayOffset": 1 }
+      ],
+      "sample": { "hashtag": "AForeverThing", "events": [] }
+    },
+
+    {
+      "id": "engagement", "group": "wedding", "label": { "en": "Engagement", "hi": "सगाई" }, "icon": "gem", "hosts": ["couple", "single"], "order": 30,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "labels": { "date": { "en": "Engagement date", "hi": "सगाई की तारीख़" } },
+        "hints": { "showCountdown": "Counts down to the rings." },
+        "examples": {
+          "blessing": "With the blessings of our families",
+          "welcome": "Join us as we exchange rings and begin our journey.",
+          "dressCode": "Pastels and soft gold"
+        },
+        "suggested": { "time": "19:00" },
+        "addEvent": { "en": "Add a part of the evening", "hi": "शाम का कार्यक्रम जोड़ें" },
+        "variants": { "single": { "titles": { "people": { "en": "Who is getting engaged", "hi": "किसकी सगाई है" } } } }
+      },
+      "copy": {
+        "en": { "headline": "are getting engaged", "lead": "The engagement", "until": "Until the rings", "today": "The rings are today", "invitation": "Engagement invitation" },
+        "hi": { "headline": "सगाई कर रहे हैं", "lead": "सगाई समारोह", "until": "सगाई में बचे हैं", "today": "आज सगाई का दिन है", "invitation": "सगाई का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "families", "countdown", "scratch", "events", "story", "gallery", "dress", "nearby", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "19:00", "dayOffset": 0 },
+        { "title": { "en": "Roka", "hi": "रोका" }, "time": "19:15", "dayOffset": 0 },
+        { "title": { "en": "Ring ceremony", "hi": "अंगूठी की रस्म" }, "time": "19:45", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "20:45", "dayOffset": 0 },
+        { "title": { "en": "Dancing", "hi": "नाच-गाना" }, "time": "21:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "events": [
+          { "title": "Ring ceremony", "time": "18:30", "venue": "Garden terrace", "dress": "Pastels", "dayOffset": 0 },
+          { "title": "Dinner and dancing", "time": "20:00", "venue": "Main hall", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "haldi", "group": "wedding", "label": { "en": "Haldi", "hi": "हल्दी" }, "icon": "sun", "hosts": ["couple", "single"], "order": 40,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "hints": { "showCountdown": "Counts down to the haldi." },
+        "examples": {
+          "blessing": "A little turmeric, a lot of love",
+          "welcome": "Come and colour us yellow.",
+          "dressCode": "Yellow, in clothes you do not mind staining"
+        },
+        "suggested": { "time": "10:30" }
+      },
+      "copy": {
+        "en": { "headline": "Haldi ceremony", "lead": "Join us on", "until": "Until the haldi", "today": "The haldi is today", "invitation": "Haldi invitation" },
+        "hi": { "headline": "हल्दी की रस्म", "lead": "हल्दी समारोह", "until": "हल्दी में बचे हैं", "today": "आज हल्दी है", "invitation": "हल्दी का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "dress", "events", "families", "story", "gallery", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Haldi", "hi": "हल्दी" }, "time": "10:30", "dayOffset": 0 },
+        { "title": { "en": "Folk songs", "hi": "लोकगीत" }, "time": "11:30", "dayOffset": 0 },
+        { "title": { "en": "Lunch", "hi": "दोपहर का भोजन" }, "time": "13:00", "dayOffset": 0 }
+      ],
+      "sample": {
+        "events": [
+          { "title": "Haldi", "time": "10:30", "venue": "Courtyard", "dress": "Yellow", "dayOffset": 0 },
+          { "title": "Lunch", "time": "13:00", "venue": "Garden", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "mehendi", "group": "wedding", "label": { "en": "Mehendi", "hi": "मेहंदी" }, "icon": "hand", "hosts": ["couple", "single"], "order": 50,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "hints": { "showCountdown": "Counts down to the mehendi." },
+        "examples": {
+          "blessing": "Henna, music and good company",
+          "welcome": "Come early, the henna takes its time.",
+          "dressCode": "Green, with sleeves you can roll up"
+        },
+        "suggested": { "time": "16:00" }
+      },
+      "copy": {
+        "en": { "headline": "Mehendi celebration", "lead": "Join us on", "until": "Until the mehendi", "today": "The mehendi is today", "invitation": "Mehendi invitation" },
+        "hi": { "headline": "मेहंदी की रस्म", "lead": "मेहंदी समारोह", "until": "मेहंदी में बचे हैं", "today": "आज मेहंदी है", "invitation": "मेहंदी का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "dress", "events", "families", "story", "gallery", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Mehendi", "hi": "मेहंदी" }, "time": "16:00", "dayOffset": 0 },
+        { "title": { "en": "Folk songs", "hi": "लोकगीत" }, "time": "17:30", "dayOffset": 0 },
+        { "title": { "en": "Chaat and chai", "hi": "चाट और चाय" }, "time": "18:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "events": [
+          { "title": "Mehendi", "time": "15:00", "venue": "Courtyard", "dress": "Green", "dayOffset": 0 },
+          { "title": "Songs and chaat", "time": "18:00", "venue": "Terrace", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "sangeet", "group": "wedding", "label": { "en": "Sangeet", "hi": "संगीत" }, "icon": "music", "hosts": ["couple", "single"], "order": 60,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "hints": { "showCountdown": "Counts down to the music." },
+        "examples": {
+          "blessing": "Two families, one dance floor",
+          "welcome": "Bring your dancing shoes. The families have practised.",
+          "dressCode": "Shimmer, mirror work and dancing shoes"
+        },
+        "suggested": { "time": "19:30" }
+      },
+      "copy": {
+        "en": { "headline": "Sangeet night", "lead": "Join us on", "until": "Until the music starts", "today": "The sangeet is tonight", "invitation": "Sangeet invitation" },
+        "hi": { "headline": "संगीत संध्या", "lead": "संगीत समारोह", "until": "संगीत में बचे हैं", "today": "आज संगीत संध्या है", "invitation": "संगीत का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "dress", "events", "families", "story", "gallery", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "19:30", "dayOffset": 0 },
+        { "title": { "en": "Family performances", "hi": "परिवार की प्रस्तुतियाँ" }, "time": "20:00", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "21:30", "dayOffset": 0 },
+        { "title": { "en": "Open floor", "hi": "सब मिलकर नाचें" }, "time": "22:15", "dayOffset": 0 }
+      ],
+      "sample": {
+        "events": [
+          { "title": "Performances", "time": "19:30", "venue": "Ballroom", "dress": "Festive", "dayOffset": 0 },
+          { "title": "Dinner", "time": "21:30", "venue": "Poolside", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "reception", "group": "wedding", "label": { "en": "Reception", "hi": "रिसेप्शन" }, "icon": "wine", "hosts": ["couple", "single"], "order": 70,
+      "uses": ["couple", "bridal"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "family2", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "hints": { "showCountdown": "Counts down to the reception." },
+        "examples": {
+          "blessing": "Together with our families",
+          "welcome": "Join us for dinner as we celebrate our marriage.",
+          "dressCode": "Formal evening wear"
+        },
+        "suggested": { "time": "19:30" }
+      },
+      "copy": {
+        "en": { "headline": "Wedding reception", "lead": "The reception", "until": "Until the reception", "today": "The reception is today", "invitation": "Reception invitation" },
+        "hi": { "headline": "विवाह स्वागत समारोह", "lead": "स्वागत समारोह", "until": "स्वागत समारोह में बचे हैं", "today": "आज स्वागत समारोह है", "invitation": "रिसेप्शन का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "dress", "events", "families", "story", "gallery", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "19:30", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "20:30", "dayOffset": 0 },
+        { "title": { "en": "Cake", "hi": "केक" }, "time": "21:30", "dayOffset": 0 },
+        { "title": { "en": "Dancing", "hi": "नाच-गाना" }, "time": "21:45", "dayOffset": 0 }
+      ],
+      "sample": {
+        "events": [
+          { "title": "Welcome drinks", "time": "19:00", "venue": "Foyer", "dress": "Evening wear", "dayOffset": 0 },
+          { "title": "Dinner", "time": "20:30", "venue": "Ballroom", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "anniversary", "group": "wedding", "label": { "en": "Anniversary", "hi": "सालगिरह" }, "icon": "infinity", "hosts": ["couple", "single"], "order": 80,
+      "uses": ["couple"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "age", "headline", "family1", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": {
+          "people": { "en": "The couple", "hi": "दंपति" },
+          "photos": { "en": "Photos through the years", "hi": "बीते सालों की फ़ोटो" }
+        },
+        "labels": {
+          "name1": { "en": "First name", "hi": "पहला नाम" },
+          "age": { "en": "Years together", "hi": "साथ के साल" },
+          "story": { "en": "Our story", "hi": "हमारी कहानी" }
+        },
+        "hints": { "showCountdown": "Counts down to the celebration." },
+        "examples": {
+          "name1": "Meera", "name2": "Arjun", "age": "25", "family1": "Their children, Tara and Kabir",
+          "blessing": "Years of love, and counting",
+          "welcome": "Join us as we raise a glass to the years together.",
+          "story": "How you met, in a few lines",
+          "dressCode": "A touch of silver", "hashtag": "#TwentyFiveAndCounting"
+        },
+        "suggested": { "time": "19:00" },
+        "variants": {
+          "single": {
+            "titles": { "people": { "en": "Whose anniversary", "hi": "किसकी सालगिरह है" } },
+            "labels": { "name1": { "en": "Name", "hi": "नाम" } },
+            "examples": { "name1": "Meera and Arjun" }
+          }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Wedding anniversary", "headlineWithAge": { "1": "One year together", "other": "{age} years together" },
+          "lead": "The celebration", "until": "Until we celebrate", "today": "We celebrate today", "invitation": "Anniversary invitation",
+          "schedule": "The plan", "families": "Hosted by", "message": "Your wishes"
+        },
+        "hi": {
+          "headline": "विवाह की वर्षगाँठ", "headlineWithAge": { "1": "साथ का पहला साल", "other": "साथ के {age} साल" },
+          "lead": "सालगिरह समारोह", "until": "सालगिरह में बचे हैं", "today": "आज हमारी सालगिरह है", "invitation": "सालगिरह का निमंत्रण",
+          "schedule": "कार्यक्रम", "families": "निवेदक", "message": "आपकी शुभकामनाएँ"
+        }
+      },
+      "sections": ["intro", "portrait", "families", "countdown", "scratch", "events", "story", "gallery", "dress", "nearby", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "19:00", "dayOffset": 0 },
+        { "title": { "en": "Cake", "hi": "केक" }, "time": "20:00", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "20:30", "dayOffset": 0 },
+        { "title": { "en": "Dancing", "hi": "नाच-गाना" }, "time": "21:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "age": 25,
+        "welcome": "Twenty five years, one long conversation. Join us as we raise a glass to the next twenty five.",
+        "events": [
+          { "title": "Cake and toasts", "time": "19:00", "venue": "Terrace", "dress": "Evening wear", "dayOffset": 0 },
+          { "title": "Dinner", "time": "20:30", "venue": "Dining hall", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "birthday", "group": "birthday", "label": { "en": "Birthday", "hi": "जन्मदिन" }, "icon": "cake", "hosts": ["single", "couple"], "order": 90,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "age", "headline", "family1", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": { "people": { "en": "The birthday person", "hi": "जिनका जन्मदिन है" } },
+        "labels": {
+          "age": { "en": "Turning", "hi": "कितने साल पूरे होंगे" },
+          "story": { "en": "The story so far", "hi": "अब तक का सफ़र" },
+          "date": { "en": "Party date", "hi": "पार्टी की तारीख़" },
+          "film": { "en": "Video link", "hi": "वीडियो का लिंक" }
+        },
+        "hints": { "showCountdown": "Counts down to the party." },
+        "examples": {
+          "name1": "Nisha", "name2": "Neil", "age": "30", "family1": "Family and friends",
+          "blessing": "Another year wiser",
+          "welcome": "Good food, good music and all the people we like.",
+          "story": "The years in a few lines",
+          "dressCode": "Something that shines", "hashtag": "#NishaTurnsThirty"
+        },
+        "suggested": { "time": "19:30" },
+        "variants": {
+          "couple": { "labels": { "name1": { "en": "First name", "hi": "पहला नाम" } } },
+          "child": {
+            "titles": { "people": { "en": "The birthday child", "hi": "जिस बच्चे का जन्मदिन है" }, "photos": { "en": "Photos of the child", "hi": "बच्चे की फ़ोटो" } },
+            "labels": {
+              "name1": { "en": "Child's name", "hi": "बच्चे का नाम" },
+              "name2": { "en": "Second child's name", "hi": "दूसरे बच्चे का नाम" },
+              "family1": { "en": "Parents", "hi": "माता-पिता" }
+            },
+            "examples": {
+              "name1": "Aarav", "name2": "Anvi", "age": "1", "family1": "Priya and Nikhil Kapoor",
+              "blessing": "Our little star has a big day",
+              "welcome": "There will be cake, games and far too many balloons.",
+              "story": "First words, favourite songs, best friends",
+              "dressCode": "Bright colours and play shoes", "hashtag": "#AaravTurnsOne"
+            },
+            "suggested": { "time": "16:00" },
+            "eventSuggestions": [
+              { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "16:00", "dayOffset": 0 },
+              { "title": { "en": "Games", "hi": "खेल" }, "time": "16:15", "dayOffset": 0 },
+              { "title": { "en": "Magic show", "hi": "जादू का खेल" }, "time": "17:00", "dayOffset": 0 },
+              { "title": { "en": "Cake", "hi": "केक" }, "time": "17:45", "dayOffset": 0 },
+              { "title": { "en": "Snacks", "hi": "नाश्ता" }, "time": "18:00", "dayOffset": 0 }
+            ]
+          },
+          "childCouple": { "labels": { "name1": { "en": "First child's name", "hi": "पहले बच्चे का नाम" } } }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Birthday celebration", "headlineWithAge": { "other": "is turning {ageWord}" },
+          "lead": "The party", "until": "Until the cake", "today": "The party is today", "invitation": "Birthday invitation",
+          "families": "With love from", "story": "The story so far", "gallery": "Growing up", "message": "Your birthday wish", "messageHint": "A birthday wish",
+          "thanksYes": "See you at the party.", "thanksNo": "Thank you for the birthday wishes.", "past": "Thank you for making the birthday special"
+        },
+        "hi": {
+          "headline": "का जन्मदिन", "headlineWithAge": { "other": "का {ageOrdinal} जन्मदिन" },
+          "lead": "जन्मदिन समारोह", "until": "केक कटने में बचे हैं", "today": "आज जन्मदिन है", "invitation": "जन्मदिन का निमंत्रण",
+          "families": "सप्रेम", "story": "अब तक का सफ़र", "gallery": "यादगार पल", "message": "आपकी शुभकामना", "messageHint": "जन्मदिन की शुभकामना",
+          "thanksYes": "पार्टी में मिलते हैं।", "thanksNo": "जन्मदिन की शुभकामनाओं के लिए धन्यवाद।", "past": "जन्मदिन को यादगार बनाने के लिए धन्यवाद"
+        }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "events", "gallery", "story", "dress", "families", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "19:30", "dayOffset": 0 },
+        { "title": { "en": "Cake", "hi": "केक" }, "time": "20:30", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "21:00", "dayOffset": 0 },
+        { "title": { "en": "Dancing", "hi": "नाच-गाना" }, "time": "22:00", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "Aarav", "age": 5, "family1": "Mum and Dad",
+        "welcome": "There will be cake, games and far too many balloons. Come and play.",
+        "events": [
+          { "title": "Games", "time": "16:30", "venue": "Play lawn", "dress": "", "dayOffset": 0 },
+          { "title": "Cake", "time": "18:00", "venue": "Party room", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "party", "group": "party", "label": { "en": "Party", "hi": "पार्टी" }, "icon": "party-popper", "hosts": ["single", "couple"], "order": 100,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": { "people": { "en": "The host", "hi": "मेज़बान" } },
+        "labels": { "name1": { "en": "Host", "hi": "मेज़बान का नाम" }, "film": { "en": "Video link", "hi": "वीडियो का लिंक" } },
+        "hints": { "showCountdown": "Counts down to the party." },
+        "examples": {
+          "name1": "Nisha",
+          "blessing": "You, us and a good playlist",
+          "welcome": "Good music, good food and no speeches.",
+          "dressCode": "Anything you can dance in", "hashtag": "#NightAtNishas"
+        },
+        "suggested": { "time": "20:00" },
+        "variants": {
+          "couple": {
+            "titles": { "people": { "en": "The hosts", "hi": "मेज़बान" } },
+            "labels": { "name1": { "en": "First host", "hi": "पहले मेज़बान" }, "name2": { "en": "Second host", "hi": "दूसरे मेज़बान" } },
+            "examples": { "name2": "Neil" }
+          }
+        }
+      },
+      "copy": {
+        "en": { "headline": "You are invited", "lead": "The party", "until": "Until the party", "today": "The party is today", "invitation": "Party invitation", "dress": "What to wear" },
+        "hi": { "headline": "आप आमंत्रित हैं", "lead": "पार्टी", "until": "पार्टी में बचे हैं", "today": "आज पार्टी है", "invitation": "पार्टी का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "dress", "events", "families", "story", "gallery", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Doors open", "hi": "प्रवेश शुरू" }, "time": "20:00", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "21:00", "dayOffset": 0 },
+        { "title": { "en": "Live music", "hi": "लाइव संगीत" }, "time": "21:30", "dayOffset": 0 },
+        { "title": { "en": "Dancing", "hi": "नाच-गाना" }, "time": "22:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "Nisha",
+        "welcome": "Good music, good food and all the people we like. That is the whole plan.",
+        "events": [
+          { "title": "Doors open", "time": "19:00", "venue": "Rooftop", "dress": "", "dayOffset": 0 },
+          { "title": "Dinner", "time": "21:00", "venue": "Terrace", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "garba", "group": "party", "label": { "en": "Garba night", "hi": "गरबा" }, "icon": "drum", "hosts": ["single", "couple"], "order": 110,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": { "people": { "en": "The hosts", "hi": "आयोजक" } },
+        "labels": {
+          "name1": { "en": "Family or group name", "hi": "परिवार या समूह का नाम" },
+          "family1": { "en": "With", "hi": "साथ में" },
+          "film": { "en": "Video link", "hi": "वीडियो का लिंक" }
+        },
+        "hints": { "showCountdown": "Counts down to the first beat." },
+        "examples": {
+          "name1": "The Patel family", "family1": "Hetal and Jayesh Patel",
+          "blessing": "Nine nights, one circle",
+          "welcome": "Bring your dandiya and your dancing shoes.",
+          "dressCode": "Chaniya choli and kediyu", "hashtag": "#OneMoreRound"
+        },
+        "suggested": { "time": "20:00" },
+        "variants": {
+          "couple": {
+            "labels": { "name1": { "en": "First host", "hi": "पहले आयोजक" }, "name2": { "en": "Second host", "hi": "दूसरे आयोजक" } },
+            "examples": { "name1": "Hetal", "name2": "Jayesh" }
+          }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Garba night", "lead": "Join the circle on", "until": "Until the first beat", "today": "The garba is tonight", "invitation": "Garba invitation",
+          "dress": "What to wear", "thanksYes": "See you in the circle."
+        },
+        "hi": { "headline": "गरबा की रात", "lead": "गरबा महोत्सव", "until": "गरबा में बचे हैं", "today": "आज गरबा है", "invitation": "गरबा का निमंत्रण" }
+      },
+      "sections": ["intro", "portrait", "countdown", "scratch", "dress", "events", "families", "story", "gallery", "film", "nearby", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Aarti", "hi": "आरती" }, "time": "19:30", "dayOffset": 0 },
+        { "title": { "en": "Garba", "hi": "गरबा" }, "time": "20:00", "dayOffset": 0 },
+        { "title": { "en": "Dandiya", "hi": "डांडिया" }, "time": "21:30", "dayOffset": 0 },
+        { "title": { "en": "Snacks", "hi": "नाश्ता" }, "time": "22:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "The Patel family",
+        "welcome": "Nine beats, one circle and room for everyone. Bring your dandiya and your dancing shoes.",
+        "events": [
+          { "title": "Aarti", "time": "19:30", "venue": "Main ground", "dress": "Chaniya choli and kediyu", "dayOffset": 0 },
+          { "title": "Garba", "time": "20:00", "venue": "Main ground", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "babyshower", "group": "baby", "label": { "en": "Baby shower", "hi": "गोद भराई" }, "icon": "baby", "hosts": ["couple", "single"], "order": 120,
+      "uses": ["couple"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": { "people": { "en": "The parents to be", "hi": "होने वाले माता-पिता" } },
+        "labels": {
+          "name1": { "en": "First parent", "hi": "माता-पिता में पहला नाम" },
+          "name2": { "en": "Second parent", "hi": "माता-पिता में दूसरा नाम" },
+          "film": { "en": "Video link", "hi": "वीडियो का लिंक" }
+        },
+        "hints": { "showCountdown": "Counts down to the celebration." },
+        "examples": {
+          "name1": "Ishita", "name2": "Dhruv", "family1": "Both grandmothers",
+          "blessing": "A little one is on the way",
+          "welcome": "Join us for blessings, bangles and sweets.",
+          "dressCode": "Soft colours and comfortable shoes"
+        },
+        "suggested": { "time": "11:00" },
+        "variants": {
+          "single": {
+            "titles": { "people": { "en": "The parent to be", "hi": "किसकी गोद भराई है" } },
+            "labels": { "name1": { "en": "Name", "hi": "नाम" } }
+          }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Baby shower", "lead": "Join us on", "until": "Until we celebrate", "today": "We celebrate today", "invitation": "Baby shower invitation",
+          "schedule": "The plan", "film": "Watch the video", "filmText": "A short video from us", "messageHint": "A few words for the parents to be"
+        },
+        "hi": {
+          "headline": "गोद भराई", "lead": "गोद भराई की रस्म", "until": "गोद भराई में बचे हैं", "today": "आज गोद भराई है", "invitation": "गोद भराई का निमंत्रण",
+          "schedule": "कार्यक्रम", "film": "वीडियो देखें", "filmText": "हमारी ओर से एक छोटा वीडियो"
+        }
+      },
+      "sections": ["intro", "families", "events", "portrait", "countdown", "scratch", "story", "gallery", "nearby", "dress", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Blessings", "hi": "आशीर्वाद" }, "time": "11:00", "dayOffset": 0 },
+        { "title": { "en": "Bangles", "hi": "चूड़ियों की रस्म" }, "time": "11:45", "dayOffset": 0 },
+        { "title": { "en": "Games", "hi": "खेल" }, "time": "12:15", "dayOffset": 0 },
+        { "title": { "en": "Lunch", "hi": "दोपहर का भोजन" }, "time": "13:00", "dayOffset": 0 }
+      ],
+      "sample": {
+        "family1": "", "family2": "",
+        "welcome": "A little one is on the way. Join us for an afternoon of blessings, bangles and sweets.",
+        "events": [
+          { "title": "Blessings", "time": "11:30", "venue": "Living room", "dress": "Pastels", "dayOffset": 0 },
+          { "title": "Lunch", "time": "13:00", "venue": "Garden", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "naming", "group": "baby", "label": { "en": "Naming ceremony", "hi": "नामकरण" }, "icon": "sparkles", "hosts": ["single", "couple"], "order": 130,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "blessing", "welcome", "time", "venueName", "venueQuery",
+          "dressCode", "film", "contactName", "contactPhone", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "titles": {
+          "people": { "en": "The family", "hi": "परिवार" },
+          "photos": { "en": "First photos", "hi": "पहली फ़ोटो" }
+        },
+        "labels": {
+          "name1": { "en": "Family or baby name", "hi": "परिवार या शिशु का नाम" },
+          "family1": { "en": "With love from", "hi": "सप्रेम" },
+          "film": { "en": "Video link", "hi": "वीडियो का लिंक" }
+        },
+        "hints": { "showCountdown": "Counts down to the naming." },
+        "examples": {
+          "name1": "The Kapoor family", "family1": "Priya and Nikhil Kapoor",
+          "blessing": "Ten tiny fingers, one new name",
+          "welcome": "Join us as we share the name with you.",
+          "dressCode": "Light and traditional"
+        },
+        "suggested": { "time": "11:00" },
+        "variants": {
+          "couple": {
+            "titles": { "people": { "en": "The parents", "hi": "माता-पिता" } },
+            "labels": { "name1": { "en": "First parent", "hi": "माता-पिता में पहला नाम" }, "name2": { "en": "Second parent", "hi": "माता-पिता में दूसरा नाम" } },
+            "examples": { "name1": "Priya", "name2": "Nikhil" }
+          }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Naming ceremony", "lead": "Join us on", "until": "Until we share the name", "today": "The ceremony is today", "invitation": "Naming ceremony invitation",
+          "families": "With love from", "message": "Your blessing", "messageHint": "A blessing for the little one", "rsvp": "RSVP and blessings", "gallery": "First moments"
+        },
+        "hi": {
+          "headline": "नामकरण समारोह", "lead": "नामकरण", "until": "नामकरण में बचे हैं", "today": "आज नामकरण है", "invitation": "नामकरण का निमंत्रण",
+          "message": "आपका आशीर्वाद", "messageHint": "नन्हे मेहमान के लिए आशीर्वाद", "rsvp": "उपस्थिति और आशीर्वाद", "gallery": "पहले पल"
+        }
+      },
+      "sections": ["intro", "families", "events", "portrait", "countdown", "scratch", "story", "gallery", "nearby", "dress", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Pooja", "hi": "पूजा" }, "time": "10:30", "dayOffset": 0 },
+        { "title": { "en": "Naming", "hi": "नामकरण" }, "time": "11:00", "dayOffset": 0 },
+        { "title": { "en": "Blessings", "hi": "आशीर्वाद" }, "time": "11:30", "dayOffset": 0 },
+        { "title": { "en": "Lunch", "hi": "दोपहर का भोजन" }, "time": "12:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "The Kapoor family", "family1": "Priya and Nikhil Kapoor",
+        "welcome": "Our family has grown by ten tiny fingers. Join us as we share the name with you.",
+        "events": [
+          { "title": "Ceremony", "time": "10:30", "venue": "Prayer hall", "dress": "", "dayOffset": 0 },
+          { "title": "Lunch", "time": "12:30", "venue": "Garden", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "housewarming", "group": "home", "label": { "en": "Housewarming", "hi": "गृह प्रवेश" }, "icon": "house", "hosts": ["single", "couple"], "order": 140,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "startOff": ["showScratch"],
+        "titles": {
+          "people": { "en": "The family", "hi": "परिवार" },
+          "photos": { "en": "Photos of the home", "hi": "घर की फ़ोटो" }
+        },
+        "labels": {
+          "name1": { "en": "Family name", "hi": "परिवार का नाम" },
+          "story": { "en": "About the new home", "hi": "नए घर के बारे में" },
+          "venueName": { "en": "New address", "hi": "नए घर का पता" },
+          "nearby": { "en": "Landmarks nearby", "hi": "आसपास की पहचान" },
+          "film": { "en": "Video link", "hi": "वीडियो का लिंक" }
+        },
+        "hints": { "showCountdown": "Counts down to the open door." },
+        "examples": {
+          "name1": "The Mehra family", "family1": "Sunita and Anil Mehra",
+          "blessing": "New doors, old friends",
+          "welcome": "Come and bless our home, and stay for lunch.",
+          "story": "How you found it",
+          "venueName": "House 14, Lake View Road, Udaipur",
+          "dressCode": "Traditional, and shoes that slip off", "nearby": "Opposite the city park"
+        },
+        "suggested": { "time": "10:00" },
+        "variants": {
+          "couple": {
+            "titles": { "people": { "en": "The hosts", "hi": "मेज़बान" } },
+            "labels": { "name1": { "en": "First host", "hi": "पहले मेज़बान" }, "name2": { "en": "Second host", "hi": "दूसरे मेज़बान" } },
+            "examples": { "name1": "Sunita", "name2": "Anil" }
+          }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Housewarming", "lead": "Join us on", "until": "Until the doors open", "today": "The doors open today", "invitation": "Housewarming invitation",
+          "story": "Our new home", "gallery": "A look inside", "messageHint": "A wish for our new home", "thanksYes": "We look forward to welcoming you home."
+        },
+        "hi": {
+          "headline": "गृह प्रवेश", "lead": "गृह प्रवेश", "until": "गृह प्रवेश में बचे हैं", "today": "आज गृह प्रवेश है", "invitation": "गृह प्रवेश का निमंत्रण",
+          "story": "हमारा नया घर", "gallery": "घर की झलक", "messageHint": "हमारे नए घर के लिए शुभकामना", "thanksYes": "नए घर में आपका स्वागत रहेगा।"
+        }
+      },
+      "sections": ["intro", "families", "events", "portrait", "countdown", "scratch", "story", "gallery", "nearby", "dress", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Griha pravesh", "hi": "गृह प्रवेश" }, "time": "10:00", "dayOffset": 0 },
+        { "title": { "en": "Havan", "hi": "हवन" }, "time": "10:30", "dayOffset": 0 },
+        { "title": { "en": "House tour", "hi": "घर देखें" }, "time": "12:00", "dayOffset": 0 },
+        { "title": { "en": "Lunch", "hi": "दोपहर का भोजन" }, "time": "12:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "The Mehra family", "family1": "Sunita and Anil Mehra",
+        "welcome": "New doors, old friends. Come and bless our home and stay for lunch.",
+        "events": [
+          { "title": "Pooja", "time": "09:30", "venue": "Front door", "dress": "", "dayOffset": 0 },
+          { "title": "Lunch", "time": "12:30", "venue": "Terrace", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "pooja", "group": "home", "label": { "en": "Pooja", "hi": "पूजा" }, "icon": "flame", "hosts": ["single", "couple"], "order": 150,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "startOff": ["showScratch"],
+        "titles": {
+          "people": { "en": "The family", "hi": "परिवार" },
+          "events": { "en": "Order of the day", "hi": "दिन का कार्यक्रम" }
+        },
+        "labels": {
+          "name1": { "en": "Family name", "hi": "परिवार का नाम" },
+          "story": { "en": "About the pooja", "hi": "पूजा के बारे में" },
+          "nearby": { "en": "Landmarks nearby", "hi": "आसपास की पहचान" },
+          "film": { "en": "Live stream link", "hi": "लाइव प्रसारण का लिंक" }
+        },
+        "hints": { "showCountdown": "Counts down to the pooja." },
+        "examples": {
+          "name1": "The Trivedi family", "family1": "Hetal and Jayesh Trivedi",
+          "blessing": "Join us in prayer",
+          "welcome": "Please join us for the pooja and stay for prasad.",
+          "story": "The occasion, in a few lines",
+          "dressCode": "Traditional and modest", "nearby": "Behind the old clock tower"
+        },
+        "suggested": { "time": "09:00" },
+        "variants": {
+          "couple": {
+            "titles": { "people": { "en": "The hosts", "hi": "मेज़बान" } },
+            "labels": { "name1": { "en": "First host", "hi": "पहले मेज़बान" }, "name2": { "en": "Second host", "hi": "दूसरे मेज़बान" } },
+            "examples": { "name1": "Hetal", "name2": "Jayesh" }
+          }
+        }
+      },
+      "copy": {
+        "en": {
+          "headline": "Pooja", "lead": "Join us on", "until": "Until the pooja", "today": "The pooja is today", "invitation": "Pooja invitation",
+          "schedule": "Order of the day", "story": "About the pooja", "rsvp": "RSVP", "dress": "What to wear", "thanksYes": "We look forward to praying with you.",
+          "film": "Watch live", "filmText": "Join the pooja from wherever you are"
+        },
+        "hi": {
+          "headline": "पूजा एवं प्रसाद", "lead": "पूजा", "until": "पूजा में बचे हैं", "today": "आज पूजा है", "invitation": "पूजा का निमंत्रण",
+          "story": "पूजा के बारे में", "rsvp": "उपस्थिति", "thanksYes": "पूजा में आपकी प्रतीक्षा रहेगी।", "film": "लाइव देखें", "filmText": "आप जहाँ भी हों, पूजा से जुड़ें"
+        }
+      },
+      "sections": ["intro", "families", "events", "portrait", "countdown", "scratch", "story", "gallery", "nearby", "dress", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Sthapana", "hi": "स्थापना" }, "time": "09:00", "dayOffset": 0 },
+        { "title": { "en": "Pooja", "hi": "पूजा" }, "time": "09:30", "dayOffset": 0 },
+        { "title": { "en": "Aarti", "hi": "आरती" }, "time": "11:30", "dayOffset": 0 },
+        { "title": { "en": "Prasad", "hi": "प्रसाद" }, "time": "12:00", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "The Trivedi family", "family1": "Hetal and Jayesh Trivedi", "time": "10:00",
+        "welcome": "Please join us for the pooja and stay for prasad.",
+        "events": [
+          { "title": "Pooja", "time": "10:00", "venue": "Prayer hall", "dress": "", "dayOffset": 0 },
+          { "title": "Prasad", "time": "12:30", "venue": "Courtyard", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    },
+
+    {
+      "id": "invitation", "group": "other", "label": { "en": "Invitation", "hi": "निमंत्रण" }, "icon": "mail", "hosts": ["single", "couple"], "order": 160,
+      "uses": ["host"],
+      "form": {
+        "required": ["name1", "name2", "date"],
+        "optional": [
+          "hostSide", "headline", "family1", "blessing", "welcome", "story", "time", "venueName", "venueQuery",
+          "dressCode", "nearby", "film", "contactName", "contactPhone", "hashtag", "photos", "cover", "events",
+          "reveal", "language", "showCountdown", "showScratch", "showRsvp", "showGallery"
+        ],
+        "startOff": ["showScratch"],
+        "titles": { "people": { "en": "The invitation", "hi": "निमंत्रण" } },
+        "labels": {
+          "name1": { "en": "Title", "hi": "शीर्षक" },
+          "headline": { "en": "Line under the title", "hi": "शीर्षक के नीचे की पंक्ति" },
+          "welcome": { "en": "Message", "hi": "संदेश" },
+          "story": { "en": "About the occasion", "hi": "अवसर के बारे में" },
+          "film": { "en": "Video link", "hi": "वीडियो का लिंक" }
+        },
+        "hints": { "name1": "What you are inviting people to. It is the largest line on the page.", "showCountdown": "Counts down to the day." },
+        "examples": {
+          "name1": "Annual dinner", "family1": "Lakeside Residents Group",
+          "blessing": "Good company makes the evening",
+          "welcome": "We would love to have you with us.",
+          "story": "What the day is about, in a few lines",
+          "hashtag": "#TogetherAgain"
+        },
+        "suggested": { "time": "18:00" },
+        "variants": {
+          "couple": {
+            "titles": { "people": { "en": "The hosts", "hi": "मेज़बान" } },
+            "labels": {
+              "name1": { "en": "First host", "hi": "पहले मेज़बान" }, "name2": { "en": "Second host", "hi": "दूसरे मेज़बान" },
+              "headline": { "en": "Line under the names", "hi": "नामों के नीचे की पंक्ति" }
+            },
+            "hints": { "name1": "" },
+            "examples": { "name1": "Sunita", "name2": "Anil" }
+          }
+        }
+      },
+      "copy": {
+        "en": { "headline": "You are invited", "lead": "Join us on", "until": "Until we meet", "today": "We meet today", "invitation": "Invitation", "story": "About the occasion", "dress": "What to wear" },
+        "hi": { "headline": "आप सादर आमंत्रित हैं", "lead": "शुभ अवसर", "until": "मिलने में बचे हैं", "today": "आज मिलते हैं", "invitation": "निमंत्रण", "story": "अवसर के बारे में" }
+      },
+      "sections": ["intro", "families", "countdown", "scratch", "events", "story", "portrait", "gallery", "dress", "nearby", "film", "rsvp", "contact", "hashtag"],
+      "eventSuggestions": [
+        { "title": { "en": "Welcome", "hi": "स्वागत" }, "time": "18:00", "dayOffset": 0 },
+        { "title": { "en": "Main programme", "hi": "मुख्य कार्यक्रम" }, "time": "18:30", "dayOffset": 0 },
+        { "title": { "en": "Dinner", "hi": "रात्रि भोज" }, "time": "20:30", "dayOffset": 0 }
+      ],
+      "sample": {
+        "name": "Annual dinner", "family1": "Lakeside Residents Group",
+        "welcome": "Good food, familiar faces and a few new ones. We would love to have you with us.",
+        "events": [
+          { "title": "Welcome", "time": "18:00", "venue": "Garden", "dress": "", "dayOffset": 0 },
+          { "title": "Dinner", "time": "20:00", "venue": "Main hall", "dress": "", "dayOffset": 0 }
+        ]
+      }
+    }
+  ]
+}

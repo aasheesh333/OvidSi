@@ -1,0 +1,142 @@
+<!-- {{...}} is filled with what the host typed. Everything else here is yours to change.
+     An empty field gives an empty slot, so put {{#if ...}} around its label and its box. -->
+
+<!-- The poster. Its first 560 units (see --unit in layout.css) are the picture in the gallery. -->
+<section class="stage">
+  <div class="sparkle" aria-hidden="true"></div>
+  <ov-art class="ball" layer="1"></ov-art>
+  <p class="kind"><span>{{t.invitation}}</span><span>{{date.year}}</span></p>
+  <!-- The names, always as large as the nameBox of template.json allows. Or write them yourself: {{names}}, {{name1}}, {{name2}}. -->
+  <ov-names class="names"></ov-names>
+  <p class="headline">{{headline}}</p>
+  <svg class="arcs" viewBox="0 0 390 200" aria-hidden="true">
+    <g fill="none" stroke-width="27">
+      <circle cx="195" cy="200" r="181" stroke="#C93A1E"/><circle cx="195" cy="200" r="154" stroke="#F2673A"/>
+      <circle cx="195" cy="200" r="127" stroke="#F9A03F"/><circle cx="195" cy="200" r="100" stroke="#FFD08A"/>
+    </g>
+    <circle cx="195" cy="200" r="87" fill="#FFF3E0"/>
+  </svg>
+  {{#if date}}<p class="sun"><b>{{date.day}}</b><span>{{date.monthShort}}</span></p>{{/if}}
+</section>
+
+<!-- A ribbon that runs across the page. It repeats what stands elsewhere, so screen readers skip it. -->
+<div class="ribbon" aria-hidden="true">
+  <p>{{#if date}}<span>{{date.weekday}}</span><i></i><span>{{date.long}}</span><i></i>{{/if}}<span>{{t.invitation}}</span><i></i><span>{{initials}}</span><i></i></p>
+  <p>{{#if date}}<span>{{date.weekday}}</span><i></i><span>{{date.long}}</span><i></i>{{/if}}<span>{{t.invitation}}</span><i></i><span>{{initials}}</span><i></i></p>
+</div>
+
+<!-- rise lets an element glide in when it comes into view. -->
+<section class="hello" rise>
+  {{#if blessing}}<p class="blessing">{{blessing}}</p>{{/if}}
+  {{#if welcome}}<p class="welcome">{{welcome}}</p>{{/if}}
+</section>
+
+<!-- The ticket. -->
+<section class="ticket" rise>
+  <div class="when">
+    <h2>{{t.lead}}</h2>
+    {{#if date}}<time datetime="{{date.iso}}"><b>{{date.day}}</b><span>{{date.month}}</span><span>{{date.year}}</span></time>{{/if}}
+    {{#if time}}<p class="hour">{{time}}</p>{{/if}}
+  </div>
+  <div class="where">
+    <p class="venue">{{#if venueName}}{{venueName}}{{else}}{{names}}{{/if}}</p>
+    {{#if venueQuery}}<p class="address">{{venueQuery}}</p>{{/if}}
+    <div class="barcode" aria-hidden="true"></div>
+  </div>
+</section>
+<div class="actions">
+  <ov-map-button></ov-map-button>
+  <ov-calendar-button class="quiet"></ov-calendar-button>
+</div>
+
+<!-- Switches of the host: showCountdown, showScratch and showRsvp say whether the part will be there. -->
+{{#if showCountdown}}
+<section class="night count">
+  <ov-countdown></ov-countdown>
+</section>
+{{/if}}
+{{#if showScratch}}<ov-scratch-date class="foil"></ov-scratch-date>{{/if}}
+
+<!-- A list of your own. The ready one would be <ov-events></ov-events>. -->
+{{#if events}}
+<section class="plan">
+  <div class="record" aria-hidden="true"><b>{{initials}}</b></div>
+  <h2>{{t.schedule}}</h2>
+  <ol>
+    {{#each events}}
+    <li rise>
+      <span class="track">{{number}}</span>
+      <div>
+        <h3>{{title}}</h3>
+        <p>{{#if time}}<b>{{time}}</b> {{/if}}{{weekday}}, {{day}} {{month}}</p>
+        {{#if venue}}<p>{{venue}}</p>{{/if}}
+        {{#if dress}}<p class="wear">{{dress}}</p>{{/if}}
+      </div>
+      <!-- Inside a list this button belongs to the entry. So does <ov-calendar-button>. -->
+      <ov-map-button class="pin"></ov-map-button>
+    </li>
+    {{/each}}
+  </ol>
+</section>
+{{/if}}
+
+{{#if cover}}
+<section class="portrait" rise>
+  <ov-photo></ov-photo>
+</section>
+{{/if}}
+
+<!-- One entry for each name, with the family that belongs to it: also {{family1}} and {{family2}}. -->
+{{#if family1}}
+<section class="hosts" rise>
+  <h2>{{t.families}}</h2>
+  {{#each people}}{{#if family}}<p>{{#if name2}}<b>{{name}}</b> {{/if}}{{family}}</p>{{/if}}{{/each}}
+</section>
+{{else}}{{#if family2}}<section class="hosts" rise><h2>{{t.families}}</h2><p>{{family2}}</p></section>{{/if}}{{/if}}
+
+{{#if story}}
+<section class="story" rise>
+  <h2>{{t.story}}</h2>
+  <p>{{story}}</p>
+</section>
+{{/if}}
+
+<!-- All photos; a tap shows one large. For your own frames: {{#each photos}}<ov-photo></ov-photo>{{/each}}, or <ov-photo number="1"></ov-photo>. -->
+{{#if photos}}<div class="photos"><ov-gallery></ov-gallery></div>{{/if}}
+
+<div class="notes">
+  {{#if dressCode}}
+  <section class="note hot" rise>
+    <h2>{{t.dress}}</h2>
+    <p>{{dressCode}}</p>
+  </section>
+  {{/if}}
+  <!-- Two questions that only this design asks. They are described in extraFields of template.json. -->
+  {{#if extra.smallRequest}}
+  <section class="note sun-yellow" rise>
+    <p>{{extra.smallRequest}}</p>
+  </section>
+  {{/if}}
+  {{#if extra.plusOne}}<p class="stamp">{{extra.plusOne}}</p>{{/if}}
+</div>
+
+{{#if nearby}}
+<section class="near" rise>
+  <h2>{{t.nearby}}</h2>
+  <ul>{{#each places}}<li>{{place}}</li>{{/each}}</ul>
+</section>
+{{/if}}
+
+{{#if film}}<div class="film"><ov-film></ov-film></div>{{/if}}
+
+<section class="night replies">
+  {{#if showRsvp}}<ov-rsvp class="reply"></ov-rsvp>{{/if}}
+  {{#if contactPhone}}<ov-contact class="ask"></ov-contact>{{else}}{{#if contactName}}<p class="ask-name">{{t.questions}}: {{contactName}}</p>{{/if}}{{/if}}
+  {{#if hashtag}}<p class="share">{{t.share}}</p><p class="hashtag">{{hashtag}}</p>{{/if}}
+  <!-- Whatever the host filled in and this layout does not show turns up here. Keep it: no detail may get lost. -->
+  <ov-rest></ov-rest>
+</section>
+
+<!-- Not used above, and ready when you need them: {{age}}, {{nearby}}, {{film}}, {{contactPhone}}, {{t.until}}, {{t.gallery}},
+     {{t.film}}, {{t.rsvp}}, {{t.and}}; inside events {{date}} and {{query}}; inside people {{initial}};
+     {{#if lang.hi}} for a page in Hindi. -->
