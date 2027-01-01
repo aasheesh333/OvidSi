@@ -5,31 +5,46 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,11 +57,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -100,15 +119,15 @@ private data class TopLevelDestination(
 )
 
 private val BASE_TOP_LEVEL_DESTINATIONS = listOf(
-    TopLevelDestination(ROUTE_GALLERY, R.string.nav_gallery, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    TopLevelDestination(ROUTE_PROJECTS, R.string.nav_projects, Icons.Filled.CollectionsBookmark, Icons.Outlined.CollectionsBookmark),
-    TopLevelDestination(ROUTE_ACCOUNT, R.string.nav_account, Icons.Filled.Person, Icons.Outlined.Person)
+    TopLevelDestination(ROUTE_GALLERY, R.string.nav_gallery, Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
+    TopLevelDestination(ROUTE_PROJECTS, R.string.nav_projects, Icons.Rounded.CollectionsBookmark, Icons.Outlined.CollectionsBookmark),
+    TopLevelDestination(ROUTE_ACCOUNT, R.string.nav_account, Icons.Rounded.Person, Icons.Outlined.Person)
 )
 
 private val ADMIN_DESTINATION = TopLevelDestination(
     ROUTE_ADMIN,
     R.string.nav_admin,
-    Icons.Filled.AdminPanelSettings,
+    Icons.Rounded.AdminPanelSettings,
     Icons.Outlined.AdminPanelSettings
 )
 
@@ -295,48 +314,89 @@ private fun OvidSiAuthenticatedShell(
         val useNavRail = maxWidth >= 680.dp
 
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 if (isTopLevel) {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = "OvidSi",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary
+                    Column {
+                        TopAppBar(
+                            title = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)),
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.img_ovidsi_icon_fg),
+                                            contentDescription = "OvidSi",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "OvidSi",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1
+                                    )
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.background
                             )
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background
                         )
-                    )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                 }
             },
             bottomBar = {
                 if (isTopLevel && !useNavRail) {
-                    NavigationBar {
-                        destinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(dest.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp
+                        ) {
+                            destinations.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = {
+                                        navController.navigate(dest.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = stringResource(dest.labelRes)
-                                    )
-                                },
-                                label = { Text(stringResource(dest.labelRes)) },
-                                modifier = Modifier.testTag("nav_${dest.route}")
-                            )
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = stringResource(dest.labelRes)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(dest.labelRes),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    modifier = Modifier.testTag("nav_${dest.route}")
+                                )
+                            }
                         }
                     }
                 }
@@ -348,7 +408,7 @@ private fun OvidSiAuthenticatedShell(
                     .padding(if (isTopLevel) innerPadding else PaddingValues(0.dp))
             ) {
                 if (isTopLevel && useNavRail) {
-                    NavigationRail {
+                    NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                         destinations.forEach { dest ->
                             val selected = currentRoute == dest.route
                             NavigationRailItem(
@@ -368,7 +428,15 @@ private fun OvidSiAuthenticatedShell(
                                         contentDescription = stringResource(dest.labelRes)
                                     )
                                 },
-                                label = { Text(stringResource(dest.labelRes)) },
+                                label = {
+                                    Text(
+                                        text = stringResource(dest.labelRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag("nav_rail_${dest.route}")
                             )
                         }
@@ -378,7 +446,13 @@ private fun OvidSiAuthenticatedShell(
                 Box(modifier = Modifier.weight(1f).fillMaxSize()) {
                     NavHost(
                         navController = navController,
-                        startDestination = ROUTE_GALLERY
+                        startDestination = ROUTE_GALLERY,
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing))
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing))
+                        }
                     ) {
                         composable(ROUTE_GALLERY) {
                             TemplateGalleryScreen(
@@ -493,7 +567,21 @@ private fun OvidSiAuthenticatedShell(
                             }
                         }
 
-                        composable(ROUTE_STUDIO) {
+                        composable(
+                            route = ROUTE_STUDIO,
+                            enterTransition = {
+                                slideIntoContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Start,
+                                    animationSpec = tween(260, easing = FastOutSlowInEasing)
+                                ) + fadeIn(tween(200))
+                            },
+                            popExitTransition = {
+                                slideOutOfContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.End,
+                                    animationSpec = tween(240, easing = FastOutSlowInEasing)
+                                ) + fadeOut(tween(180))
+                            }
+                        ) {
                             val tpl = viewModel.templateById(activeDraft.templateId)
                             InvitationStudioScreen(
                                 draft = activeDraft,
@@ -517,7 +605,21 @@ private fun OvidSiAuthenticatedShell(
                             )
                         }
 
-                        composable(ROUTE_PREVIEW) {
+                        composable(
+                            route = ROUTE_PREVIEW,
+                            enterTransition = {
+                                slideIntoContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Up,
+                                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                ) + fadeIn(tween(220))
+                            },
+                            popExitTransition = {
+                                slideOutOfContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Down,
+                                    animationSpec = tween(240, easing = FastOutSlowInEasing)
+                                ) + fadeOut(tween(180))
+                            }
+                        ) {
                             val tpl = viewModel.templateById(activeDraft.templateId)
                             val unlocked = viewModel.isTemplateUnlocked(tpl, activeDraft)
                             InvitationPreviewScreen(
@@ -552,7 +654,6 @@ private fun OvidSiAuthenticatedShell(
         }
     }
 
-    // Play-Compliant Pro Template Notice Sheet (Zero Checkout Links / Zero Pricing)
     lockedTemplateNotice?.let { tpl ->
         CompanionProNoticeSheet(
             template = tpl,
@@ -568,7 +669,6 @@ private fun OvidSiAuthenticatedShell(
         )
     }
 
-    // Deploy Live URL (<slug>.ovidsi.com) & Export Sheet
     exportTargetInvitation?.let { invitation ->
         ExportInvitationDialog(
             invitation = invitation,
@@ -581,7 +681,6 @@ private fun OvidSiAuthenticatedShell(
         )
     }
 
-    // Celebratory Deployed Live Subdomain Dialog
     latestDeployedSite?.let { site ->
         LiveSiteDeployedDialog(
             site = site,

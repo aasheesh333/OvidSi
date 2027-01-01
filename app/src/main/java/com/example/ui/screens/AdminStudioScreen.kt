@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,25 +27,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,13 +56,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.AdminTemplatePreset
 import com.example.data.OvidSiAdminPresetPack
 import com.example.data.TemplateCulture
 import com.example.data.WeddingTemplate
+import com.example.ui.components.OvidSiOutlinedPillButton
+import com.example.ui.components.OvidSiPrimaryPillButton
 import com.example.ui.theme.templateDisplayFont
 
 private data class PalettePreset(
@@ -71,7 +75,7 @@ private data class PalettePreset(
 )
 
 private val ADMIN_PALETTES = listOf(
-    PalettePreset("Royal Maroon", "#5C1124", "#C6922E", "#FAF6F0"),
+    PalettePreset("Obsidian Plum", "#2B1B22", "#C6922E", "#FAF8F5"),
     PalettePreset("Sacred Saffron", "#7A2814", "#D49B35", "#FCF7EE"),
     PalettePreset("Emerald Noor", "#124935", "#C99A3B", "#F7F5EE"),
     PalettePreset("Midnight Kailash", "#1E2749", "#D2A85A", "#F6F5FA"),
@@ -89,7 +93,7 @@ private val ARTWORK_OPTIONS = listOf(
 private val OPENING_OPTIONS = listOf(
     "doors" to "Royal Doors",
     "arch" to "Temple Arch",
-    "envelope" to "Wax Envelope",
+    "envelope" to "Wax Seal",
     "curtain" to "Velvet Curtain"
 )
 
@@ -103,8 +107,8 @@ private val AMBIENT_OPTIONS = listOf(
 private val FONT_OPTIONS = listOf(
     "cinzel" to "Cinzel Royal",
     "playfair" to "Playfair Serif",
-    "great_vibes" to "Calligraphy Script",
-    "cormorant" to "Editorial Couture"
+    "great_vibes" to "Calligraphy",
+    "cormorant" to "Editorial"
 )
 
 @Composable
@@ -156,50 +160,61 @@ fun AdminStudioScreen(
         ) {
             item {
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(18.dp)
+                        modifier = Modifier.padding(16.dp)
                     ) {
                         Surface(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.size(48.dp)
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = CircleShape,
+                            modifier = Modifier.size(46.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.AdminPanelSettings,
+                                    imageVector = Icons.Rounded.AdminPanelSettings,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(14.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "OvidSi Admin Template Studio",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                text = "ADMIN STUDIO",
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                                color = MaterialTheme.colorScheme.secondary
                             )
                             Text(
-                                text = "Publish full Indian & modern wedding collections to Firebase in one tap — every template auto-prefills user details.",
+                                text = "Cloud Template Publisher",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Syncs live via Firebase with Fill-Once prefill.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
             }
 
-            // One-Tap Curated Indian & Modern Wedding Pack (16 Ready Cloud Templates)
+            // One-Tap Curated Indian & Modern Wedding Pack
             item {
                 Card(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -212,14 +227,18 @@ fun AdminStudioScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Curated Wedding Collection Pack",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    text = "Curated Collection Pack",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "$livePresetCount / ${presetPack.size} themes live in Firebase • Rajwadi, Haldi, Sangeet, Marathi, Bengali, Gujarati, Punjabi, South Indian, Beach, Floral & Minimal",
+                                    text = "$livePresetCount of ${presetPack.size} themes live in Firebase",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             IconButton(
@@ -227,56 +246,46 @@ fun AdminStudioScreen(
                                 modifier = Modifier.testTag("admin_toggle_presets_button")
                             ) {
                                 Icon(
-                                    imageVector = if (showPresetCatalog) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                    contentDescription = if (showPresetCatalog) "Collapse presets" else "Expand presets"
+                                    imageVector = if (showPresetCatalog) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = if (showPresetCatalog) "Collapse" else "Expand"
                                 )
                             }
                         }
 
-                        Button(
+                        OvidSiPrimaryPillButton(
+                            text = when {
+                                isSaving -> "Syncing to Firebase..."
+                                remainingPresetCount == 0 -> "All ${presetPack.size} Templates Live"
+                                else -> "Publish All $remainingPresetCount Templates"
+                            },
+                            icon = if (remainingPresetCount == 0) Icons.Rounded.CheckCircle else Icons.Rounded.CloudUpload,
                             onClick = onPublishAllPresets,
                             enabled = !isSaving && remainingPresetCount > 0,
-                            shape = RoundedCornerShape(999.dp),
+                            height = 50.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp)
                                 .testTag("admin_publish_all_presets_button")
-                        ) {
-                            if (isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Syncing to Firebase...")
-                            } else if (remainingPresetCount == 0) {
-                                Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("All ${presetPack.size} Curated Templates Live")
-                            } else {
-                                Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Publish All $remainingPresetCount Templates to Firebase")
-                            }
-                        }
+                        )
 
-                        if (showPresetCatalog) {
+                        AnimatedVisibility(
+                            visible = showPresetCatalog,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 presetPack.forEach { preset ->
                                     val isLive = preset.docId in publishedIds
                                     val swatch = remember(preset.primaryHex) {
                                         runCatching { Color(android.graphics.Color.parseColor(preset.primaryHex)) }
-                                            .getOrDefault(Color(0xFF5C1124))
+                                            .getOrDefault(Color(0xFF2B1B22))
                                     }
                                     val accent = remember(preset.accentHex) {
                                         runCatching { Color(android.graphics.Color.parseColor(preset.accentHex)) }
-                                            .getOrDefault(Color(0xFFC6922E))
+                                            .getOrDefault(Color(0xFFB6894A))
                                     }
                                     Surface(
-                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                        shape = RoundedCornerShape(18.dp),
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                        shape = MaterialTheme.shapes.medium,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("admin_preset_${preset.docId}")
@@ -288,14 +297,14 @@ fun AdminStudioScreen(
                                             Box(
                                                 contentAlignment = Alignment.BottomEnd,
                                                 modifier = Modifier
-                                                    .size(42.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .size(40.dp)
+                                                    .clip(MaterialTheme.shapes.small)
                                                     .background(swatch)
                                             ) {
                                                 Box(
                                                     modifier = Modifier
                                                         .padding(4.dp)
-                                                        .size(10.dp)
+                                                        .size(9.dp)
                                                         .clip(CircleShape)
                                                         .background(accent)
                                                 )
@@ -304,13 +313,13 @@ fun AdminStudioScreen(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = preset.name,
-                                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                    style = MaterialTheme.typography.titleSmall,
                                                     fontFamily = templateDisplayFont(preset.fontStyle),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
-                                                    text = "${preset.culture.label} • ${preset.tier.uppercase()} • ${preset.openingStyle}",
+                                                    text = "${preset.culture.label} • ${preset.tier.uppercase()}",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     maxLines = 1,
@@ -328,16 +337,18 @@ fun AdminStudioScreen(
                                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                                     ) {
                                                         Icon(
-                                                            Icons.Filled.CheckCircle,
+                                                            Icons.Rounded.CheckCircle,
                                                             contentDescription = null,
                                                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                            modifier = Modifier.size(14.dp)
+                                                            modifier = Modifier.size(13.dp)
                                                         )
                                                         Spacer(modifier = Modifier.width(4.dp))
                                                         Text(
                                                             text = "Live",
                                                             style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                                            maxLines = 1,
+                                                            softWrap = false
                                                         )
                                                     }
                                                 }
@@ -346,10 +357,15 @@ fun AdminStudioScreen(
                                                     onClick = { onPublishPreset(preset) },
                                                     enabled = !isSaving,
                                                     shape = RoundedCornerShape(999.dp),
-                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                                    modifier = Modifier.height(36.dp)
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                                    modifier = Modifier.height(34.dp)
                                                 ) {
-                                                    Text("Publish", style = MaterialTheme.typography.labelSmall)
+                                                    Text(
+                                                        text = "Publish",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
                                                 }
                                             }
                                         }
@@ -364,18 +380,18 @@ fun AdminStudioScreen(
             // Custom Cloud Template Builder
             item {
                 Card(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.padding(18.dp)
                     ) {
                         Text(
-                            text = "Create Custom Cloud Template",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            text = "Custom Cloud Template",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         OutlinedTextField(
@@ -384,7 +400,7 @@ fun AdminStudioScreen(
                             label = { Text("Template Title") },
                             placeholder = { Text("e.g. Banaras Ghat Royale") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("admin_template_name_input")
@@ -393,10 +409,10 @@ fun AdminStudioScreen(
                         OutlinedTextField(
                             value = subtitle,
                             onValueChange = { subtitle = it },
-                            label = { Text("Editorial Subtitle") },
-                            placeholder = { Text("e.g. Gilded temple silhouettes with twilight diyas") },
+                            label = { Text("Subtitle") },
+                            placeholder = { Text("e.g. Gilded temple arch with evening glow") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("admin_template_subtitle_input")
@@ -408,82 +424,79 @@ fun AdminStudioScreen(
                                 FilterChip(
                                     selected = selectedCulture == culture,
                                     onClick = { selectedCulture = culture },
-                                    label = { Text(culture.label) }
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(culture.label, maxLines = 1, softWrap = false) }
                                 )
                             }
                         }
 
                         Text("Tier", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(
                                 selected = selectedTier == "free",
                                 onClick = { selectedTier = "free" },
-                                label = { Text("Free (Rewarded Ad)") }
+                                shape = RoundedCornerShape(999.dp),
+                                label = { Text("Free", maxLines = 1, softWrap = false) }
                             )
                             FilterChip(
                                 selected = selectedTier == "pro",
                                 onClick = { selectedTier = "pro" },
-                                label = { Text("OvidSi Pro") }
+                                shape = RoundedCornerShape(999.dp),
+                                label = { Text("OvidSi Pro", maxLines = 1, softWrap = false) }
                             )
                         }
 
-                        Text("Color Palette", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Palette", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(ADMIN_PALETTES) { preset ->
                                 val isSel = selectedPalette == preset
                                 val pCol = Color(android.graphics.Color.parseColor(preset.primaryHex))
                                 val aCol = Color(android.graphics.Color.parseColor(preset.accentHex))
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(999.dp),
                                     color = if (isSel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     border = BorderStroke(
-                                        width = if (isSel) 2.dp else 1.dp,
-                                        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                        width = if (isSel) 1.5.dp else 1.dp,
+                                        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                     ),
-                                    modifier = Modifier.clickable { selectedPalette = preset }
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable { selectedPalette = preset }
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clip(CircleShape)
-                                                .background(pCol)
-                                        )
+                                        Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(pCol))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .size(12.dp)
-                                                .clip(CircleShape)
-                                                .background(aCol)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(preset.label, style = MaterialTheme.typography.labelMedium)
+                                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(aCol))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(preset.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
                         }
 
-                        Text("Hero Artwork Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Artwork Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(ARTWORK_OPTIONS) { (key, label) ->
                                 FilterChip(
                                     selected = selectedArtwork == key,
                                     onClick = { selectedArtwork = key },
-                                    label = { Text(label) }
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(label, maxLines = 1, softWrap = false) }
                                 )
                             }
                         }
 
-                        Text("Opening Animation", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Entrance Style", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(OPENING_OPTIONS) { (key, label) ->
                                 FilterChip(
                                     selected = selectedOpening == key,
                                     onClick = { selectedOpening = key },
-                                    label = { Text(label) }
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(label, maxLines = 1, softWrap = false) }
                                 )
                             }
                         }
@@ -494,7 +507,8 @@ fun AdminStudioScreen(
                                 FilterChip(
                                     selected = selectedAmbient == key,
                                     onClick = { selectedAmbient = key },
-                                    label = { Text(label) }
+                                    shape = RoundedCornerShape(999.dp),
+                                    label = { Text(label, maxLines = 1, softWrap = false) }
                                 )
                             }
                         }
@@ -505,10 +519,13 @@ fun AdminStudioScreen(
                                 FilterChip(
                                     selected = selectedFont == key,
                                     onClick = { selectedFont = key },
+                                    shape = RoundedCornerShape(999.dp),
                                     label = {
                                         Text(
                                             text = label,
-                                            fontFamily = templateDisplayFont(key)
+                                            fontFamily = templateDisplayFont(key),
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 )
@@ -517,7 +534,9 @@ fun AdminStudioScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        OutlinedButton(
+                        OvidSiOutlinedPillButton(
+                            text = "Publish Custom Template",
+                            icon = Icons.Rounded.AddCircleOutline,
                             onClick = {
                                 if (name.trim().length >= 2) {
                                     onPublishTemplate(
@@ -539,16 +558,11 @@ fun AdminStudioScreen(
                                 }
                             },
                             enabled = !isSaving && name.trim().length >= 2,
-                            shape = RoundedCornerShape(999.dp),
+                            height = 48.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
                                 .testTag("admin_publish_template_button")
-                        ) {
-                            Icon(Icons.Filled.AddCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Publish Custom Template")
-                        }
+                        )
                     }
                 }
             }
@@ -564,22 +578,22 @@ fun AdminStudioScreen(
             if (dynamicTemplates.isEmpty()) {
                 item {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(18.dp)
+                            modifier = Modifier.padding(16.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.AutoAwesome,
+                                imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.secondary
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "Tap 'Publish All ${presetPack.size} Templates to Firebase' above to push the entire curated collection live for all OvidSi users.",
+                                text = "Tap 'Publish All ${presetPack.size} Templates' above to push the curated pack live to all users.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -589,44 +603,49 @@ fun AdminStudioScreen(
             } else {
                 items(dynamicTemplates, key = { it.id }) { tpl ->
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.animateItem()
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp)
+                                .padding(12.dp)
                         ) {
                             val swatch = runCatching {
                                 Color(android.graphics.Color.parseColor(tpl.primaryHex))
                             }.getOrDefault(MaterialTheme.colorScheme.primary)
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .size(40.dp)
+                                    .clip(MaterialTheme.shapes.small)
                                     .background(swatch)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = tpl.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontFamily = templateDisplayFont(tpl.fontStyle)
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontFamily = templateDisplayFont(tpl.fontStyle),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${tpl.culture.label} • ${tpl.tier.uppercase()} • ${tpl.defaultOpeningStyle}",
+                                    text = "${tpl.culture.label} • ${tpl.tier.uppercase()}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             IconButton(onClick = { onPreviewTemplate(tpl) }) {
-                                Icon(Icons.Filled.Visibility, contentDescription = "Preview Template")
+                                Icon(Icons.Rounded.Visibility, contentDescription = "Preview Template")
                             }
                             IconButton(onClick = { onDeleteTemplate(tpl.id) }) {
                                 Icon(
-                                    Icons.Filled.Delete,
+                                    Icons.Rounded.DeleteOutline,
                                     contentDescription = "Delete Template",
                                     tint = MaterialTheme.colorScheme.error
                                 )

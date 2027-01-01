@@ -2,35 +2,53 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// OvidSi Royal Wedding Atelier Palette — Light Mode
-val BurgundyPrimary = Color(0xFF5C1124)
-val BurgundyDark = Color(0xFF430A19)
-val BurgundySoftContainer = Color(0xFFF6E3E7)
-val OnBurgundyContainer = Color(0xFF3A0613)
+// OvidSi Serene Atelier Palette — Light Mode (Calm, Airy, Eye-Soothing Luxury)
+val AlabasterCanvas = Color(0xFFFAF8F5)        // Whisper-warm pearl background
+val PorcelainSurface = Color(0xFFFFFFFF)       // Crisp elevated cards
+val SoftSandSurface = Color(0xFFF3EFEA)        // Gentle secondary container surface
+val HairlineWarmBorder = Color(0xFFE9E2DA)     // Ultra-subtle divider / stroke
 
-val AntiqueGold = Color(0xFFB8862D)
-val ChampagneContainer = Color(0xFFF3E5C8)
-val OnChampagne = Color(0xFF3E2905)
+val ObsidianPlum = Color(0xFF2B1B22)           // Primary action — refined, deep, never harsh
+val ObsidianPlumSoft = Color(0xFFF3EAEF)       // Soft tonal primary container
+val OnObsidianContainer = Color(0xFF2B1B22)
 
-val EmeraldHeritage = Color(0xFF14533C)
-val EmeraldContainer = Color(0xFFD9EFE5)
-val OnEmeraldContainer = Color(0xFF072D1F)
+val ChampagneGold = Color(0xFFB6894A)          // Soft satin champagne accent
+val ChampagneMist = Color(0xFFF7EFE2)          // Warm luminous champagne pill background
+val OnChampagneMist = Color(0xFF4F3716)
 
-val IvoryParchment = Color(0xFFFAF6F0)
-val AlabasterSurface = Color(0xFFFFFFFF)
-val WarmSurfaceVariant = Color(0xFFF1E9DC)
-val HairlineGoldOutline = Color(0xFFDFD2BC)
+val SageEmerald = Color(0xFF236651)            // Calm live/verified/free indicator
+val SageContainer = Color(0xFFE4F2EC)
+val OnSageContainer = Color(0xFF103B2D)
 
-val EspressoInk = Color(0xFF23171B)
-val MutedTaupe = Color(0xFF6A585E)
+val InkPrimary = Color(0xFF1C1719)             // Crisp readable ink
+val InkSecondary = Color(0xFF6B6165)           // Balanced muted taupe
 
-// Dark Mode Royal Evening Palette
-val DarkObsidianPlum = Color(0xFF160C10)
-val DarkVelvetSurface = Color(0xFF221319)
-val DarkSurfaceVariant = Color(0xFF311E26)
-val RoseGoldLight = Color(0xFFE7BC71)
-val BlushGoldPrimary = Color(0xFFF2B8C6)
-val OnBlushGoldPrimary = Color(0xFF4B0C1D)
-val DarkOutline = Color(0xFF523B43)
-val WarmIvoryText = Color(0xFFF8F1E7)
-val MutedRoseText = Color(0xFFCBB9BE)
+val SoftRoseError = Color(0xFFB33A46)
+val SoftRoseErrorContainer = Color(0xFFFCECEE)
+
+// Backward-compatible semantic aliases
+val BurgundyPrimary = ObsidianPlum
+val BurgundyDark = Color(0xFF1D1116)
+val AntiqueGold = ChampagneGold
+
+// Dark Mode — Serene Velvet Evening Palette (Low-Glare OLED Friendly)
+val NightCanvas = Color(0xFF121012)
+val NightSurface = Color(0xFF1B181B)
+val NightSurfaceElevated = Color(0xFF252025)
+val NightHairlineBorder = Color(0xFF332C32)
+
+val RoseChampagneDarkPrimary = Color(0xFFECC6D1)
+val OnRoseChampagneDarkPrimary = Color(0xFF2D141D)
+val NightPrimaryContainer = Color(0xFF3A242D)
+val OnNightPrimaryContainer = Color(0xFFF8E5EB)
+
+val SatinGoldDark = Color(0xFFE0BA7B)
+val NightChampagneContainer = Color(0xFF3B2F1D)
+val OnNightChampagneContainer = Color(0xFFF7E7C8)
+
+val MintSageDark = Color(0xFF8BD1B7)
+val NightSageContainer = Color(0xFF193A2E)
+val OnNightSageContainer = Color(0xFFD7F2E7)
+
+val NightInkPrimary = Color(0xFFF5F1EE)
+val NightInkSecondary = Color(0xFFB6ABB0)

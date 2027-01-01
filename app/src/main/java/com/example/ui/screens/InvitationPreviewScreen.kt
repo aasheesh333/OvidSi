@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,17 +36,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Checkroom
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -77,17 +78,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -95,11 +100,13 @@ import com.example.data.GuestRsvp
 import com.example.data.WeddingInvitation
 import com.example.data.WeddingTemplate
 import com.example.export.InvitationExportEngine
+import com.example.ui.components.OvidSiOrnamentDivider
+import com.example.ui.components.OvidSiOutlinedPillButton
+import com.example.ui.components.OvidSiPrimaryPillButton
 import com.example.ui.theme.templateDisplayFont
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,15 +125,15 @@ fun InvitationPreviewScreen(
     val context = LocalContext.current
     val primaryColor = remember(template.primaryHex) {
         runCatching { Color(android.graphics.Color.parseColor(template.primaryHex)) }
-            .getOrDefault(Color(0xFF5C1124))
+            .getOrDefault(Color(0xFF2B1B22))
     }
     val accentColor = remember(template.accentHex) {
         runCatching { Color(android.graphics.Color.parseColor(template.accentHex)) }
-            .getOrDefault(Color(0xFFC6922E))
+            .getOrDefault(Color(0xFFB6894A))
     }
     val surfaceColor = remember(template.surfaceHex) {
         runCatching { Color(android.graphics.Color.parseColor(template.surfaceHex)) }
-            .getOrDefault(Color(0xFFFAF6F0))
+            .getOrDefault(Color(0xFFFAF8F5))
     }
     val displayFont = remember(template.fontStyle) { templateDisplayFont(template.fontStyle) }
     val (firstName, secondName) = invitation.displayCouplePair()
@@ -156,75 +163,79 @@ fun InvitationPreviewScreen(
     var guestMessage by remember { mutableStateOf("") }
 
     Scaffold(
+        containerColor = surfaceColor,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = template.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "$cleanSlug.ovidsi.com",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("preview_back_button")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { isEntranceOpened = false },
-                        modifier = Modifier.testTag("preview_replay_button")
-                    ) {
-                        Icon(Icons.Filled.Replay, contentDescription = "Replay Entrance Animation")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = template.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "$cleanSlug.ovidsi.com",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag("preview_back_button")) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { isEntranceOpened = false },
+                            modifier = Modifier.testTag("preview_replay_button")
+                        ) {
+                            Icon(Icons.Rounded.Replay, contentDescription = "Replay Entrance")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
                 )
-            )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         },
         bottomBar = {
             Surface(
-                tonalElevation = 3.dp,
-                shadowElevation = 6.dp,
-                color = MaterialTheme.colorScheme.surface
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onEditClick,
-                        shape = RoundedCornerShape(999.dp),
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
-                            .testTag("preview_edit_button")
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (isUnlockedForEditing) "Customize" else "Pro Status")
-                    }
-                    Button(
-                        onClick = onExportClick,
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier
-                            .weight(1.25f)
-                            .height(50.dp)
-                            .testTag("preview_export_button")
-                    ) {
-                        Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Deploy & Share")
+                        OvidSiOutlinedPillButton(
+                            text = if (isUnlockedForEditing) "Customize" else "Pro Status",
+                            icon = Icons.Rounded.Edit,
+                            onClick = onEditClick,
+                            height = 48.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("preview_edit_button")
+                        )
+                        OvidSiPrimaryPillButton(
+                            text = "Deploy & Share",
+                            icon = Icons.Rounded.Language,
+                            onClick = onExportClick,
+                            height = 48.dp,
+                            modifier = Modifier
+                                .weight(1.2f)
+                                .testTag("preview_export_button")
+                        )
                     }
                 }
             }
@@ -237,7 +248,6 @@ fun InvitationPreviewScreen(
                 .background(surfaceColor),
             contentAlignment = Alignment.TopCenter
         ) {
-            // Subtle Ambient Floating Particle Layer (Petals / Gold Dust / Starlight)
             if (template.ambientEffect != "none") {
                 AmbientWeddingParticles(
                     effect = template.ambientEffect,
@@ -250,24 +260,24 @@ fun InvitationPreviewScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 660.dp),
+                    .widthIn(max = 640.dp),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hero Card with Bespoke Typography & Palette
+                // Hero Card
                 item {
                     Card(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(containerColor = Color.White),
-                        border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.72f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(254.dp)
+                                    .height(244.dp)
                             ) {
                                 if (!invitation.coverPhotoUri.isNullOrBlank()) {
                                     AsyncImage(
@@ -290,7 +300,7 @@ fun InvitationPreviewScreen(
                                         .background(
                                             Brush.verticalGradient(
                                                 colors = listOf(
-                                                    primaryColor.copy(alpha = 0.25f),
+                                                    primaryColor.copy(alpha = 0.22f),
                                                     Color.Transparent,
                                                     Color.White
                                                 )
@@ -298,7 +308,7 @@ fun InvitationPreviewScreen(
                                         )
                                 )
                                 Surface(
-                                    color = primaryColor.copy(alpha = 0.82f),
+                                    color = primaryColor.copy(alpha = 0.84f),
                                     shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier
                                         .align(Alignment.TopCenter)
@@ -307,7 +317,9 @@ fun InvitationPreviewScreen(
                                     Text(
                                         text = template.collectionBadge.uppercase(),
                                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
-                                        color = Color(0xFFF6DFAB),
+                                        color = Color(0xFFF6E2BA),
+                                        maxLines = 1,
+                                        softWrap = false,
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                                     )
                                 }
@@ -315,7 +327,7 @@ fun InvitationPreviewScreen(
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp)
+                                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
                             ) {
                                 Text(
                                     text = invitation.familyBlessing,
@@ -323,15 +335,17 @@ fun InvitationPreviewScreen(
                                     color = accentColor,
                                     textAlign = TextAlign.Center
                                 )
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = firstName,
                                     style = MaterialTheme.typography.displayLarge.copy(
-                                        fontSize = if (template.fontStyle == "great_vibes") 46.sp else 38.sp
+                                        fontSize = if (template.fontStyle == "great_vibes") 44.sp else 34.sp
                                     ),
                                     fontFamily = displayFont,
                                     color = primaryColor,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "&",
@@ -342,14 +356,21 @@ fun InvitationPreviewScreen(
                                 Text(
                                     text = secondName,
                                     style = MaterialTheme.typography.displayLarge.copy(
-                                        fontSize = if (template.fontStyle == "great_vibes") 46.sp else 38.sp
+                                        fontSize = if (template.fontStyle == "great_vibes") 44.sp else 34.sp
                                     ),
                                     fontFamily = displayFont,
                                     color = primaryColor,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
 
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
+                                OvidSiOrnamentDivider(
+                                    color = accentColor.copy(alpha = 0.65f),
+                                    modifier = Modifier.padding(horizontal = 28.dp)
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
 
                                 Surface(
                                     color = primaryColor,
@@ -359,25 +380,27 @@ fun InvitationPreviewScreen(
                                         text = invitation.weddingDateLabel,
                                         style = MaterialTheme.typography.labelLarge,
                                         color = Color(0xFFFFFDF9),
-                                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 9.dp)
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                                     )
                                 }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Text(
-                                    text = invitation.primaryVenueName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = Color(0xFF2B1C21),
-                                    textAlign = TextAlign.Center
-                                )
 
                                 Spacer(modifier = Modifier.height(10.dp))
 
                                 Text(
+                                    text = invitation.primaryVenueName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color(0xFF23191D),
+                                    textAlign = TextAlign.Center
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
                                     text = invitation.welcomeMessage,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF5D4C51),
+                                    color = Color(0xFF5D5256),
                                     textAlign = TextAlign.Center
                                 )
 
@@ -393,9 +416,9 @@ fun InvitationPreviewScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier.testTag("preview_open_maps_button")
                                 ) {
-                                    Icon(Icons.Filled.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.LocationOn, contentDescription = null, modifier = Modifier.size(17.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Venue Directions")
+                                    Text("Venue Directions", maxLines = 1, softWrap = false)
                                 }
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
@@ -424,16 +447,16 @@ fun InvitationPreviewScreen(
                     }
                 }
 
-                // Interactive Tactile Gold Foil Scratch-to-Reveal Card (Drag or Tap)
+                // Tactile Gold Foil Scratch-to-Reveal Card
                 if (invitation.showScratchDate) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            border = BorderStroke(1.5.dp, accentColor),
+                            shape = MaterialTheme.shapes.medium,
+                            border = BorderStroke(1.2.dp, accentColor),
                             color = if (isScratchRevealed) Color.White else accentColor,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(MaterialTheme.shapes.medium)
                                 .pointerInput(Unit) {
                                     detectHorizontalDragGestures { _, dragAmount ->
                                         scratchProgress = (scratchProgress + abs(dragAmount) / 340f).coerceIn(0f, 1f)
@@ -455,26 +478,22 @@ fun InvitationPreviewScreen(
                                             .fillMaxWidth()
                                             .background(
                                                 Brush.linearGradient(
-                                                    listOf(
-                                                        accentColor,
-                                                        Color(0xFFE7C77D),
-                                                        accentColor
-                                                    )
+                                                    listOf(accentColor, Color(0xFFE7C77D), accentColor)
                                                 )
                                             )
-                                            .padding(vertical = 24.dp, horizontal = 18.dp)
+                                            .padding(vertical = 22.dp, horizontal = 18.dp)
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Icon(
-                                                imageVector = Icons.Filled.TouchApp,
+                                                imageVector = Icons.Rounded.TouchApp,
                                                 contentDescription = null,
                                                 tint = Color(0xFFFFFDF9),
-                                                modifier = Modifier.size(28.dp)
+                                                modifier = Modifier.size(26.dp)
                                             )
                                             Spacer(modifier = Modifier.height(6.dp))
                                             Text(
                                                 text = "Scratch or Tap Gold Foil to Reveal Date",
-                                                style = MaterialTheme.typography.titleMedium,
+                                                style = MaterialTheme.typography.titleSmall,
                                                 color = Color(0xFFFFFDF9),
                                                 textAlign = TextAlign.Center
                                             )
@@ -485,11 +504,11 @@ fun InvitationPreviewScreen(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 22.dp, horizontal = 18.dp)
+                                            .padding(vertical = 20.dp, horizontal = 18.dp)
                                     ) {
                                         Text(
                                             text = "SAVE THE DATE",
-                                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
                                             color = accentColor
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
@@ -502,7 +521,7 @@ fun InvitationPreviewScreen(
                                         Text(
                                             text = invitation.primaryVenueName,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color(0xFF5D4C51),
+                                            color = Color(0xFF5D5256),
                                             textAlign = TextAlign.Center
                                         )
                                     }
@@ -526,9 +545,9 @@ fun InvitationPreviewScreen(
                     }
                     items(invitation.events) { ev ->
                         Card(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
@@ -541,20 +560,20 @@ fun InvitationPreviewScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "${ev.dateLabel} • ${ev.timeLabel}",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = accentColor
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = ev.venue,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF3E2D32)
+                                    color = Color(0xFF3E3236)
                                 )
                                 if (ev.dressCode.isNotBlank()) {
                                     Text(
                                         text = "Dress Code: ${ev.dressCode}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF6B5A5F)
+                                        color = Color(0xFF6B5F63)
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -565,22 +584,23 @@ fun InvitationPreviewScreen(
                                             ev.mapQuery.ifBlank { ev.venue }
                                         )
                                     },
-                                    shape = RoundedCornerShape(999.dp)
+                                    shape = RoundedCornerShape(999.dp),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(40.dp)
                                 ) {
-                                    Icon(Icons.Filled.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Directions")
+                                    Text("Directions", maxLines = 1, softWrap = false)
                                 }
                             }
                         }
                     }
                 }
 
-                // Wardrobe Guide & Nearby Places & Video Link
                 if (invitation.wardrobeGuide.isNotBlank()) {
                     item {
                         ConciergeInfoCard(
-                            icon = Icons.Filled.Checkroom,
+                            icon = Icons.Rounded.Checkroom,
                             title = "Wardrobe Guide",
                             body = invitation.wardrobeGuide,
                             primaryColor = primaryColor,
@@ -593,7 +613,7 @@ fun InvitationPreviewScreen(
                 if (invitation.nearbyPlaces.isNotBlank()) {
                     item {
                         ConciergeInfoCard(
-                            icon = Icons.Filled.Explore,
+                            icon = Icons.Rounded.Explore,
                             title = "Explore Nearby Places",
                             body = invitation.nearbyPlaces,
                             primaryColor = primaryColor,
@@ -606,55 +626,62 @@ fun InvitationPreviewScreen(
                 if (invitation.videoLink.isNotBlank()) {
                     item {
                         Card(
-                            shape = RoundedCornerShape(22.dp),
+                            shape = MaterialTheme.shapes.medium,
                             colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(18.dp)
+                                modifier = Modifier.padding(16.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.PlayCircle,
+                                    imageVector = Icons.Rounded.PlayCircle,
                                     contentDescription = null,
                                     tint = primaryColor,
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(32.dp)
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Wedding Film & Live Stream",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = primaryColor
+                                        text = "Wedding Film & Live",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = primaryColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Watch our pre-wedding story or join live",
+                                        text = "Watch our story or join live",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF5D4C51)
+                                        color = Color(0xFF5D5256),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = {
                                         InvitationExportEngine.openExternalUrl(context, invitation.videoLink)
                                     },
                                     shape = RoundedCornerShape(999.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = primaryColor)
+                                    colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(40.dp)
                                 ) {
-                                    Text("Watch")
+                                    Text("Watch", maxLines = 1, softWrap = false)
                                 }
                             }
                         }
                     }
                 }
 
-                // Guest RSVP & Blessings Wall
+                // RSVP & Blessings Wall
                 if (invitation.showRsvpSection) {
                     item {
                         Card(
-                            shape = RoundedCornerShape(24.dp),
+                            shape = MaterialTheme.shapes.large,
                             colors = CardDefaults.cardColors(containerColor = Color.White),
-                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)),
+                            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -662,7 +689,7 @@ fun InvitationPreviewScreen(
                                 modifier = Modifier.padding(18.dp)
                             ) {
                                 Text(
-                                    text = "RSVP & Blessings Wall",
+                                    text = "RSVP & Blessings",
                                     style = MaterialTheme.typography.headlineSmall,
                                     fontFamily = displayFont,
                                     color = primaryColor
@@ -672,7 +699,7 @@ fun InvitationPreviewScreen(
                                     onValueChange = { guestName = it },
                                     label = { Text("Guest Name") },
                                     singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = MaterialTheme.shapes.small,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("rsvp_name_input")
@@ -682,13 +709,13 @@ fun InvitationPreviewScreen(
                                         selected = guestAttending,
                                         onClick = { guestAttending = true },
                                         shape = RoundedCornerShape(999.dp),
-                                        label = { Text("Joyfully Attending") }
+                                        label = { Text("Attending", maxLines = 1, softWrap = false) }
                                     )
                                     FilterChip(
                                         selected = !guestAttending,
                                         onClick = { guestAttending = false },
                                         shape = RoundedCornerShape(999.dp),
-                                        label = { Text("Sending Wishes") }
+                                        label = { Text("Wishes Only", maxLines = 1, softWrap = false) }
                                     )
                                 }
                                 OutlinedTextField(
@@ -696,7 +723,7 @@ fun InvitationPreviewScreen(
                                     onValueChange = { guestMessage = it },
                                     label = { Text("Blessing Message") },
                                     minLines = 2,
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = MaterialTheme.shapes.small,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("rsvp_message_input")
@@ -721,9 +748,9 @@ fun InvitationPreviewScreen(
                                         .height(48.dp)
                                         .testTag("rsvp_submit_button")
                                 ) {
-                                    Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Send RSVP & Blessing")
+                                    Text("Send RSVP & Blessing", maxLines = 1, softWrap = false)
                                 }
 
                                 if (rsvps.isNotEmpty()) {
@@ -736,20 +763,22 @@ fun InvitationPreviewScreen(
                                     rsvps.forEach { item ->
                                         Surface(
                                             color = surfaceColor,
-                                            shape = RoundedCornerShape(14.dp),
+                                            shape = MaterialTheme.shapes.small,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Column(modifier = Modifier.padding(12.dp)) {
                                                 Text(
-                                                    text = "${item.guestName} • ${if (item.attending) "Attending" else "Wishes Only"}",
+                                                    text = "${item.guestName} • ${if (item.attending) "Attending" else "Wishes"}",
                                                     style = MaterialTheme.typography.titleSmall,
-                                                    color = primaryColor
+                                                    color = primaryColor,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                                 if (item.message.isNotBlank()) {
                                                     Text(
                                                         text = item.message,
                                                         style = MaterialTheme.typography.bodySmall,
-                                                        color = Color(0xFF5D4C51)
+                                                        color = Color(0xFF5D5256)
                                                     )
                                                 }
                                             }
@@ -761,13 +790,12 @@ fun InvitationPreviewScreen(
                     }
                 }
 
-                // Footer Watermark (Free only) vs Clean Pro Finish
                 item {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = 6.dp)
                     ) {
                         Text(
                             text = if (isWatermarkFreePro) {
@@ -775,14 +803,15 @@ fun InvitationPreviewScreen(
                             } else {
                                 "Crafted with OvidSi • $cleanSlug.ovidsi.com"
                             },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = primaryColor.copy(alpha = 0.72f)
+                            style = MaterialTheme.typography.labelSmall,
+                            color = primaryColor.copy(alpha = 0.72f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
 
-            // Interactive Spring-Animated Entrance Curtain / Royal Doors / Temple Arch / Wax Seal
             EntranceRevealOverlay(
                 isOpened = isEntranceOpened,
                 openingStyle = invitation.openingStyle,
@@ -809,48 +838,47 @@ private fun AmbientWeddingParticles(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 9000, easing = LinearEasing),
+            animation = tween(durationMillis = 10500, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "particle_phase"
     )
 
     Canvas(modifier = modifier) {
-        val count = 18
+        val count = 16
         for (i in 0 until count) {
             val seed = (i * 0.173f) % 1f
-            val xFraction = ((seed * 1.37f) + sin((phase + seed) * 2f * PI.toFloat()) * 0.045f).coerceIn(0.02f, 0.98f)
+            val xFraction = ((seed * 1.37f) + sin((phase + seed) * 2f * PI.toFloat()) * 0.04f).coerceIn(0.03f, 0.97f)
             val yFraction = when (effect) {
                 "gold_dust" -> (1f - ((phase + seed) % 1f))
                 "starlight" -> ((seed * 1.91f) % 1f)
-                else -> (phase + seed) % 1f // petals drifting gracefully downwards
+                else -> (phase + seed) % 1f
             }
             val cx = size.width * xFraction
             val cy = size.height * yFraction
-            val radius = (4.dp.toPx() + (i % 4) * 2.dp.toPx())
+            val radius = (3.5.dp.toPx() + (i % 4) * 1.8.dp.toPx())
 
             when (effect) {
                 "starlight" -> {
-                    val twinkle = (0.25f + 0.55f * abs(sin((phase * 2f + seed) * PI.toFloat())))
+                    val twinkle = (0.22f + 0.52f * abs(sin((phase * 2f + seed) * PI.toFloat())))
                     drawCircle(
                         color = accentColor.copy(alpha = twinkle),
-                        radius = radius * 0.75f,
+                        radius = radius * 0.72f,
                         center = Offset(cx, cy)
                     )
                 }
                 "gold_dust" -> {
                     drawCircle(
-                        color = accentColor.copy(alpha = 0.28f),
-                        radius = radius * 0.85f,
+                        color = accentColor.copy(alpha = 0.24f),
+                        radius = radius * 0.82f,
                         center = Offset(cx, cy)
                     )
                 }
                 else -> {
-                    // Floating translucent botanical petals
                     drawOval(
-                        color = primaryColor.copy(alpha = 0.14f),
+                        color = primaryColor.copy(alpha = 0.11f),
                         topLeft = Offset(cx - radius, cy - radius * 0.6f),
-                        size = androidx.compose.ui.geometry.Size(radius * 2f, radius * 1.25f)
+                        size = Size(radius * 2f, radius * 1.2f)
                     )
                 }
             }
@@ -860,34 +888,34 @@ private fun AmbientWeddingParticles(
 
 @Composable
 private fun ConciergeInfoCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     body: String,
     primaryColor: Color,
     accentColor: Color,
-    displayFont: androidx.compose.ui.text.font.FontFamily
+    displayFont: FontFamily
 ) {
     Card(
-        shape = RoundedCornerShape(22.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.Top,
-            modifier = Modifier.padding(18.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
             Surface(
-                color = primaryColor.copy(alpha = 0.1f),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.size(42.dp)
+                color = primaryColor.copy(alpha = 0.09f),
+                shape = CircleShape,
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = primaryColor,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -897,13 +925,15 @@ private fun ConciergeInfoCard(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = displayFont,
-                    color = primaryColor
+                    color = primaryColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF5D4C51)
+                    color = Color(0xFF5D5256)
                 )
             }
         }
@@ -920,23 +950,26 @@ private fun CountdownTile(
 ) {
     Surface(
         color = Color.White,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
         modifier = modifier
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp)
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp)
         ) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = primaryColor
+                color = primaryColor,
+                maxLines = 1
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF6B5A5F)
+                color = Color(0xFF6B5F63),
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
@@ -948,7 +981,7 @@ private fun EntranceRevealOverlay(
     openingStyle: String,
     primaryColor: Color,
     accentColor: Color,
-    displayFont: androidx.compose.ui.text.font.FontFamily,
+    displayFont: FontFamily,
     monogram: String,
     coupleSubtitle: String,
     onOpen: () -> Unit
@@ -967,10 +1000,10 @@ private fun EntranceRevealOverlay(
     val overlayAlpha = (1f - openProgress * 1.25f).coerceIn(0f, 1f)
     val sealScale = (1f - openProgress * 0.45f).coerceIn(0.45f, 1f)
     val ctaLabel = when (openingStyle) {
-        "envelope" -> "Tap Wax Seal to Open"
-        "curtain" -> "Tap to Part Velvet Curtains"
-        "arch" -> "Tap Temple Arch to Enter"
-        else -> "Tap Royal Doors to Enter"
+        "envelope" -> "Tap Wax Seal"
+        "curtain" -> "Tap Velvet Curtain"
+        "arch" -> "Tap Temple Arch"
+        else -> "Tap Royal Doors"
     }
 
     Box(
@@ -981,7 +1014,6 @@ private fun EntranceRevealOverlay(
             .testTag("preview_entrance_overlay")
     ) {
         if (openingStyle == "arch") {
-            // Arch rises upward smoothly like parting a temple gateway
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -989,9 +1021,7 @@ private fun EntranceRevealOverlay(
                         translationY = -openProgress * size.height * 1.05f
                     }
                     .background(
-                        Brush.verticalGradient(
-                            listOf(primaryColor, Color(0xFF1A070D))
-                        )
+                        Brush.verticalGradient(listOf(primaryColor, Color(0xFF180A10)))
                     )
             )
         } else {
@@ -1004,9 +1034,7 @@ private fun EntranceRevealOverlay(
                             translationX = -openProgress * size.width * 1.1f
                         }
                         .background(
-                            Brush.verticalGradient(
-                                listOf(primaryColor, Color(0xFF1E050D))
-                            )
+                            Brush.verticalGradient(listOf(primaryColor, Color(0xFF180A10)))
                         )
                 )
                 Box(
@@ -1017,9 +1045,7 @@ private fun EntranceRevealOverlay(
                             translationX = openProgress * size.width * 1.1f
                         }
                         .background(
-                            Brush.verticalGradient(
-                                listOf(primaryColor, Color(0xFF1E050D))
-                            )
+                            Brush.verticalGradient(listOf(primaryColor, Color(0xFF180A10)))
                         )
                 )
             }
@@ -1028,11 +1054,11 @@ private fun EntranceRevealOverlay(
         Surface(
             shape = CircleShape,
             color = accentColor,
-            border = BorderStroke(3.dp, Color(0xFFFFF7E2)),
-            shadowElevation = 14.dp,
+            border = BorderStroke(2.5.dp, Color(0xFFFFF8E8)),
+            shadowElevation = 12.dp,
             modifier = Modifier
                 .align(Alignment.Center)
-                .size(164.dp)
+                .size(156.dp)
                 .graphicsLayer {
                     scaleX = sealScale
                     scaleY = sealScale
@@ -1044,24 +1070,26 @@ private fun EntranceRevealOverlay(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Filled.AutoAwesome,
+                    imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
-                    tint = Color(0xFFFFF8E5),
-                    modifier = Modifier.size(18.dp)
+                    tint = Color(0xFFFFF8E8),
+                    modifier = Modifier.size(17.dp)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = monogram,
                     style = MaterialTheme.typography.headlineMedium,
                     fontFamily = displayFont,
-                    color = primaryColor
+                    color = primaryColor,
+                    maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = ctaLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFFFF8E5),
-                    textAlign = TextAlign.Center
+                    color = Color(0xFFFFF8E8),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
                 )
             }
         }
@@ -1070,10 +1098,12 @@ private fun EntranceRevealOverlay(
             text = coupleSubtitle,
             style = MaterialTheme.typography.titleMedium,
             fontFamily = displayFont,
-            color = Color(0xFFF6DFAB),
+            color = Color(0xFFF6E2BA),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 44.dp)
+                .padding(horizontal = 24.dp, vertical = 40.dp)
         )
     }
 }

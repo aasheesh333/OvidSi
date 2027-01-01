@@ -1,12 +1,14 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,25 +25,22 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +63,11 @@ import com.example.data.TemplateCulture
 import com.example.data.UserAccount
 import com.example.data.WeddingInvitation
 import com.example.data.WeddingTemplate
+import com.example.ui.components.OvidSiOutlinedPillButton
+import com.example.ui.components.OvidSiPrimaryPillButton
+import com.example.ui.components.OvidSiTonalPillButton
+import com.example.ui.components.SmoothEntrance
+import com.example.ui.components.springPressScale
 import com.example.ui.theme.templateDisplayFont
 
 @Composable
@@ -80,10 +83,12 @@ fun TemplateGalleryScreen(
     onLockedTemplateClick: (WeddingTemplate) -> Unit
 ) {
     var selectedCulture by remember { mutableStateOf(TemplateCulture.ALL) }
-    var selectedTier by remember { mutableStateOf("all") } // "all", "free", "pro"
+    var selectedTier by remember { mutableStateOf("all") }
 
     val featuredTemplates = remember(templates) {
-        templates.filter { it.isAdminDynamic || it.collectionBadge == "Royale" || it.collectionBadge == "Signature" }.take(8)
+        templates.filter {
+            it.isAdminDynamic || it.collectionBadge == "Royale" || it.collectionBadge == "Signature"
+        }.take(10)
     }
 
     val filteredTemplates = remember(templates, selectedCulture, selectedTier) {
@@ -99,130 +104,141 @@ fun TemplateGalleryScreen(
         activeProfile.slug.ifBlank { "$firstCoupleName-$secondCoupleName" }
     ).ifBlank { "ananya-rohan" }
 
+    val carouselState = rememberLazyListState()
+    val carouselSnap = rememberSnapFlingBehavior(lazyListState = carouselState)
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 760.dp)
-                .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-            contentPadding = PaddingValues(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .widthIn(max = 760.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Editorial Header & Account Tier Indicator
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 6.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "OVIDSI ATELIER",
-                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 2.sp),
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Wedding Page Designs",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                        Surface(
-                            color = if (account.proActive) MaterialTheme.colorScheme.tertiaryContainer
-                            else MaterialTheme.colorScheme.secondaryContainer,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (account.proActive) Icons.Filled.Verified else Icons.Filled.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = if (account.proActive) MaterialTheme.colorScheme.onTertiaryContainer
-                                    else MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (account.proActive) "Pro Active" else "${templates.size} Themes",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (account.proActive) MaterialTheme.colorScheme.onTertiaryContainer
-                                    else MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Fill-Once Auto-Prefill Quick Profile Card
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(22.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        tonalElevation = 1.dp,
+            // 1. Serene Editorial Header + Fill-Once Profile Bar
+            item(key = "gallery_header") {
+                SmoothEntrance(delayMillis = 0) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(22.dp))
-                            .clickable(onClick = onEditWeddingProfileOnce)
-                            .testTag("fill_once_profile_banner")
+                            .padding(horizontal = 16.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "CURATED COLLECTION",
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.8.sp),
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Wedding Invitations",
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = CircleShape,
-                                modifier = Modifier.size(44.dp)
+                                color = if (account.proActive) MaterialTheme.colorScheme.tertiaryContainer
+                                else MaterialTheme.colorScheme.secondaryContainer,
+                                shape = RoundedCornerShape(999.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Tune,
+                                        imageVector = if (account.proActive) Icons.Rounded.Verified else Icons.Rounded.AutoAwesome,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
+                                        tint = if (account.proActive) MaterialTheme.colorScheme.onTertiaryContainer
+                                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (account.proActive) "Pro" else "${templates.size} Themes",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (account.proActive) MaterialTheme.colorScheme.onTertiaryContainer
+                                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (hasCustomizedProfile) {
-                                        "$firstCoupleName & $secondCoupleName • Auto-Prefill Active"
-                                    } else {
-                                        "Fill Details Once — Prefills Every Template"
-                                    },
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                        }
+
+                        // Fill-Once Profile Pill (Guaranteed Single-Line Ellipsis, Zero Overflow)
+                        val bannerInteraction = remember { MutableInteractionSource() }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            shape = MaterialTheme.shapes.medium,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .springPressScale(bannerInteraction, pressedScale = 0.985f)
+                                .clip(MaterialTheme.shapes.medium)
+                                .clickable(
+                                    interactionSource = bannerInteraction,
+                                    indication = androidx.compose.material3.ripple(),
+                                    onClick = onEditWeddingProfileOnce
                                 )
-                                Text(
-                                    text = "$cleanSlug.ovidsi.com • ${activeProfile.weddingDateLabel}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(999.dp)
+                                .testTag("fill_once_profile_banner")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                             ) {
-                                Text(
-                                    text = if (hasCustomizedProfile) "Edit" else "Setup",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = CircleShape,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Tune,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (hasCustomizedProfile) {
+                                            "$firstCoupleName & $secondCoupleName"
+                                        } else {
+                                            "Fill Details Once for All Themes"
+                                        },
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(1.dp))
+                                    Text(
+                                        text = "$cleanSlug.ovidsi.com • ${activeProfile.weddingDateLabel}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = "Edit Wedding Details",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -230,8 +246,8 @@ fun TemplateGalleryScreen(
                 }
             }
 
-            // Featured Editorial Horizontal Showcase
-            item {
+            // 2. Snap-Scrolling Featured Showcase Carousel
+            item(key = "featured_carousel") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -241,17 +257,23 @@ fun TemplateGalleryScreen(
                             .padding(horizontal = 16.dp)
                     ) {
                         Text(
-                            text = "Signature Collections",
+                            text = "Signature Editions",
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "Swipe to explore",
+                            text = "Swipe →",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                     LazyRow(
+                        state = carouselState,
+                        flingBehavior = carouselSnap,
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -267,24 +289,19 @@ fun TemplateGalleryScreen(
                 }
             }
 
-            // Culture Filter Pills
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 3. Smooth Minimal Pill Filter Strip (Culture + Tier)
+            item(key = "filters_strip") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(TemplateCulture.entries) { culture ->
-                            FilterChip(
+                            SmoothFilterPill(
+                                label = culture.label,
                                 selected = selectedCulture == culture,
                                 onClick = { selectedCulture = culture },
-                                shape = RoundedCornerShape(999.dp),
-                                label = { Text(culture.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                                ),
-                                modifier = Modifier.testTag("filter_culture_${culture.name.lowercase()}")
+                                testTag = "filter_culture_${culture.name.lowercase()}"
                             )
                         }
                     }
@@ -296,20 +313,24 @@ fun TemplateGalleryScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                     ) {
-                        listOf("all" to "All (${filteredTemplates.size})", "free" to "Free", "pro" to "Pro").forEach { (key, label) ->
-                            FilterChip(
+                        listOf(
+                            "all" to "All (${filteredTemplates.size})",
+                            "free" to "Free",
+                            "pro" to "Pro"
+                        ).forEach { (key, label) ->
+                            SmoothFilterPill(
+                                label = label,
                                 selected = selectedTier == key,
                                 onClick = { selectedTier = key },
-                                shape = RoundedCornerShape(999.dp),
-                                label = { Text(label) },
-                                modifier = Modifier.testTag("filter_tier_$key")
+                                isSubtle = true,
+                                testTag = "filter_tier_$key"
                             )
                         }
                     }
                 }
             }
 
-            // Template Cards List
+            // 4. Smoothly Animated Template Cards List
             items(filteredTemplates, key = { it.id }) { template ->
                 val unlocked = isTemplateUnlocked(template)
                 TemplateShowcaseCard(
@@ -321,9 +342,78 @@ fun TemplateGalleryScreen(
                         if (unlocked) onCustomizeTemplate(template)
                         else onLockedTemplateClick(template)
                     },
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .animateItem(
+                            fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            placementSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            )
+                        )
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SmoothFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    isSubtle: Boolean = false,
+    testTag: String
+) {
+    val bgColor by animateColorAsState(
+        targetValue = when {
+            selected && !isSubtle -> MaterialTheme.colorScheme.primary
+            selected && isSubtle -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surface
+        },
+        label = "pill_bg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            selected && !isSubtle -> MaterialTheme.colorScheme.onPrimary
+            selected && isSubtle -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "pill_content"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) Color.Transparent else MaterialTheme.colorScheme.outline,
+        label = "pill_border"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .height(38.dp)
+            .springPressScale(interactionSource, pressedScale = 0.96f)
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick
+            )
+            .testTag(testTag)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 15.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -337,22 +427,28 @@ private fun FeaturedTemplateCard(
 ) {
     val primaryTint = remember(template.primaryHex) {
         runCatching { Color(android.graphics.Color.parseColor(template.primaryHex)) }
-            .getOrDefault(Color(0xFF5C1124))
+            .getOrDefault(Color(0xFF2B1B22))
     }
     val accentTint = remember(template.accentHex) {
         runCatching { Color(android.graphics.Color.parseColor(template.accentHex)) }
-            .getOrDefault(Color(0xFFC6922E))
+            .getOrDefault(Color(0xFFB6894A))
     }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Card(
-        shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, accentTint.copy(alpha = 0.45f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
-            .width(232.dp)
-            .height(286.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .clickable(onClick = onClick)
+            .width(226.dp)
+            .height(276.dp)
+            .springPressScale(interactionSource, pressedScale = 0.97f)
+            .clip(MaterialTheme.shapes.large)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                onClick = onClick
+            )
             .testTag("featured_card_${template.id}")
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -368,9 +464,9 @@ private fun FeaturedTemplateCard(
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                primaryTint.copy(alpha = 0.35f),
-                                primaryTint.copy(alpha = 0.15f),
-                                primaryTint.copy(alpha = 0.90f)
+                                primaryTint.copy(alpha = 0.22f),
+                                Color.Transparent,
+                                primaryTint.copy(alpha = 0.88f)
                             )
                         )
                     )
@@ -384,13 +480,15 @@ private fun FeaturedTemplateCard(
                     .align(Alignment.TopCenter)
             ) {
                 Surface(
-                    color = Color(0xCC18080D),
+                    color = Color(0xB8181115),
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Text(
                         text = template.collectionBadge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFF6DFAB),
+                        color = Color(0xFFF7E4BC),
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -402,10 +500,10 @@ private fun FeaturedTemplateCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.WorkspacePremium,
+                                imageVector = Icons.Rounded.WorkspacePremium,
                                 contentDescription = "Pro",
-                                tint = Color(0xFF1F0C05),
-                                modifier = Modifier.size(16.dp)
+                                tint = Color(0xFF1F1206),
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
@@ -420,7 +518,7 @@ private fun FeaturedTemplateCard(
                 Text(
                     text = couplePreview,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFF6DFAB),
+                    color = Color(0xFFF5DFB8),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -429,15 +527,17 @@ private fun FeaturedTemplateCard(
                     text = template.name,
                     style = MaterialTheme.typography.headlineSmall,
                     fontFamily = templateDisplayFont(template.fontStyle),
-                    color = Color(0xFFFFFBF4),
-                    maxLines = 2,
+                    color = Color(0xFFFFFDF9),
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = template.culture.label,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFEBDCD3)
+                    color = Color(0xFFE6DCD6),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -456,18 +556,15 @@ private fun TemplateShowcaseCard(
     val isProLocked = template.tier == "pro" && !isUnlocked
     val primaryTint = remember(template.primaryHex) {
         runCatching { Color(android.graphics.Color.parseColor(template.primaryHex)) }
-            .getOrDefault(Color(0xFF5C1124))
+            .getOrDefault(Color(0xFF2B1B22))
     }
-    val accentTint = remember(template.accentHex) {
-        runCatching { Color(android.graphics.Color.parseColor(template.accentHex)) }
-            .getOrDefault(Color(0xFFC6922E))
-    }
+    val heroInteraction = remember { MutableInteractionSource() }
 
     Card(
-        shape = RoundedCornerShape(26.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.5.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("template_card_${template.id}")
@@ -476,8 +573,12 @@ private fun TemplateShowcaseCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(206.dp)
-                    .clickable(onClick = onPreview)
+                    .height(196.dp)
+                    .clickable(
+                        interactionSource = heroInteraction,
+                        indication = androidx.compose.material3.ripple(),
+                        onClick = onPreview
+                    )
             ) {
                 Image(
                     painter = painterResource(id = template.artworkRes),
@@ -491,48 +592,39 @@ private fun TemplateShowcaseCard(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    primaryTint.copy(alpha = 0.28f),
-                                    primaryTint.copy(alpha = 0.14f),
+                                    primaryTint.copy(alpha = 0.20f),
+                                    Color.Transparent,
                                     primaryTint.copy(alpha = 0.86f)
                                 )
                             )
                         )
                 )
 
-                // Top badges
+                // Clean Top Badges (No clutter, zero overflow)
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp)
+                        .padding(12.dp)
                         .align(Alignment.TopCenter)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(
-                            color = Color(0xB818080D),
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Text(
-                                text = template.culture.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFFFF8EE),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                        Surface(
-                            color = Color(0xCC241016),
-                            shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(0.75.dp, accentTint.copy(alpha = 0.6f))
-                        ) {
-                            Text(
-                                text = template.collectionBadge,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFFF6DFAB),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
+                    Surface(
+                        color = Color(0xB3191215),
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            text = "${template.culture.label} • ${template.collectionBadge}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFFFFAF2),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Surface(
                         color = when {
@@ -548,9 +640,9 @@ private fun TemplateShowcaseCard(
                         ) {
                             Icon(
                                 imageVector = when {
-                                    template.tier == "free" -> Icons.Filled.AutoAwesome
-                                    isUnlocked -> Icons.Filled.Verified
-                                    else -> Icons.Filled.WorkspacePremium
+                                    template.tier == "free" -> Icons.Rounded.AutoAwesome
+                                    isUnlocked -> Icons.Rounded.Verified
+                                    else -> Icons.Rounded.WorkspacePremium
                                 },
                                 contentDescription = null,
                                 tint = when {
@@ -564,7 +656,7 @@ private fun TemplateShowcaseCard(
                             Text(
                                 text = when {
                                     template.tier == "free" -> "Free"
-                                    isUnlocked -> "Pro Unlocked"
+                                    isUnlocked -> "Unlocked"
                                     else -> "Pro"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
@@ -572,13 +664,15 @@ private fun TemplateShowcaseCard(
                                     template.tier == "free" -> MaterialTheme.colorScheme.onTertiaryContainer
                                     isUnlocked -> MaterialTheme.colorScheme.onTertiary
                                     else -> MaterialTheme.colorScheme.onSecondaryContainer
-                                }
+                                },
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
                 }
 
-                // Bottom Typography Preview Overlay
+                // Hero Typography Preview
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -586,19 +680,27 @@ private fun TemplateShowcaseCard(
                 ) {
                     Text(
                         text = couplePreview,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFF6DFAB)
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFF5DFB8),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = template.name,
                         style = MaterialTheme.typography.headlineMedium,
                         fontFamily = templateDisplayFont(template.fontStyle),
-                        color = Color(0xFFFFFDF9)
+                        color = Color(0xFFFFFDF9),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(16.dp)
+            ) {
                 Text(
                     text = template.subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -607,91 +709,43 @@ private fun TemplateShowcaseCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val openingChip = when (template.defaultOpeningStyle) {
-                        "envelope" -> "Wax Envelope"
-                        "curtain" -> "Velvet Curtain"
-                        "arch" -> "Temple Arch"
-                        else -> "Royal Doors"
-                    }
-                    val particleChip = when (template.ambientEffect) {
-                        "petals" -> "Floating Petals"
-                        "gold_dust" -> "Gold Shimmer"
-                        "starlight" -> "Starlight Glow"
-                        else -> "Minimal Editorial"
-                    }
-                    MiniMetaBadge(openingChip)
-                    MiniMetaBadge(particleChip)
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedButton(
+                    OvidSiOutlinedPillButton(
+                        text = "Preview",
+                        icon = Icons.Rounded.Visibility,
                         onClick = onPreview,
-                        shape = RoundedCornerShape(999.dp),
+                        height = 48.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
                             .testTag("preview_template_${template.id}")
-                    ) {
-                        Icon(Icons.Filled.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Live Preview")
-                    }
+                    )
 
                     if (isProLocked) {
-                        FilledTonalButton(
+                        OvidSiTonalPillButton(
+                            text = "Pro Tier",
+                            icon = Icons.Rounded.Lock,
                             onClick = onCustomize,
-                            shape = RoundedCornerShape(999.dp),
+                            height = 48.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
                                 .testTag("customize_template_${template.id}")
-                        ) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Pro Account")
-                        }
+                        )
                     } else {
-                        Button(
+                        OvidSiPrimaryPillButton(
+                            text = "Customize",
+                            icon = Icons.Rounded.Edit,
                             onClick = onCustomize,
-                            shape = RoundedCornerShape(999.dp),
+                            height = 48.dp,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
                                 .testTag("customize_template_${template.id}")
-                        ) {
-                            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Customize")
-                        }
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MiniMetaBadge(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f),
-        shape = RoundedCornerShape(999.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
     }
 }

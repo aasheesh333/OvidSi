@@ -17,25 +17,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,12 +44,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.PublishedSite
 import com.example.data.WeddingInvitation
 import com.example.data.WeddingTemplate
+import com.example.ui.components.OvidSiOrnamentDivider
+import com.example.ui.components.OvidSiOutlinedPillButton
+import com.example.ui.components.OvidSiPrimaryPillButton
+import com.example.ui.components.OvidSiTonalPillButton
 import com.example.viewmodel.UiState
 
 @Composable
@@ -73,7 +77,7 @@ fun MyInvitationsScreen(
         when (invitationsState) {
             UiState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(strokeWidth = 2.5.dp)
                 }
             }
             is UiState.Error -> {
@@ -85,7 +89,7 @@ fun MyInvitationsScreen(
                         .padding(24.dp)
                 ) {
                     Text(
-                        text = "Unable to sync your wedding pages",
+                        text = "Unable to sync your pages",
                         style = MaterialTheme.typography.headlineSmall
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -105,33 +109,49 @@ fun MyInvitationsScreen(
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .fillMaxSize()
-                            .widthIn(max = 460.dp)
+                            .widthIn(max = 420.dp)
                             .padding(28.dp)
                     ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = CircleShape,
+                            modifier = Modifier.size(64.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "No Wedding Pages Yet",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onBackground,
+                            textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Pick any OvidSi design, fill your details once, and publish live on your own ovidsi.com link.",
+                            text = "Pick any OvidSi theme, fill your details once, and publish live on your custom ovidsi.com subdomain.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        OvidSiOrnamentDivider(modifier = Modifier.padding(horizontal = 48.dp))
                         Spacer(modifier = Modifier.height(20.dp))
-                        Button(
+                        OvidSiPrimaryPillButton(
+                            text = "Explore Designs",
+                            icon = Icons.Rounded.Add,
                             onClick = onCreateNew,
-                            shape = RoundedCornerShape(999.dp),
+                            height = 50.dp,
                             modifier = Modifier
-                                .height(50.dp)
+                                .fillMaxWidth(0.75f)
                                 .testTag("empty_create_invitation_button")
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Explore Designs")
-                        }
+                        )
                     }
                 } else {
                     LazyColumn(
@@ -143,29 +163,45 @@ fun MyInvitationsScreen(
                     ) {
                         if (publishedSites.isNotEmpty()) {
                             item {
-                                Text(
-                                    text = "Live Deployed Subdomains (${publishedSites.size})",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Column {
+                                    Text(
+                                        text = "LIVE SUBDOMAINS",
+                                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
+                                    Text(
+                                        text = "Deployed Pages (${publishedSites.size})",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
                             }
                             items(publishedSites, key = { "site_${it.slug}" }) { site ->
                                 DeployedSiteCard(
                                     site = site,
                                     onCopy = { onCopyLiveUrl(site) },
-                                    onShare = { onShareLiveUrl(site) }
+                                    onShare = { onShareLiveUrl(site) },
+                                    modifier = Modifier.animateItem()
                                 )
                             }
                         }
 
                         if (itemsList.isNotEmpty()) {
                             item {
-                                Text(
-                                    text = "Saved Wedding Pages (${itemsList.size})",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.padding(top = if (publishedSites.isNotEmpty()) 6.dp else 0.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.padding(top = if (publishedSites.isNotEmpty()) 8.dp else 0.dp)
+                                ) {
+                                    Text(
+                                        text = "CLOUD DRAFTS",
+                                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.6.sp),
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                    Text(
+                                        text = "Saved Pages (${itemsList.size})",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = MaterialTheme.colorScheme.onBackground
+                                    )
+                                }
                             }
                             items(itemsList, key = { it.id }) { invitation ->
                                 val template = resolveTemplate(invitation.templateId)
@@ -175,11 +211,12 @@ fun MyInvitationsScreen(
                                     invitation.slug.ifBlank { "$firstName-$secondName" }
                                 )
                                 Card(
-                                    shape = RoundedCornerShape(24.dp),
+                                    shape = MaterialTheme.shapes.large,
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .animateItem()
                                         .testTag("saved_invitation_card_${invitation.id}")
                                 ) {
                                     Column(modifier = Modifier.padding(16.dp)) {
@@ -189,26 +226,32 @@ fun MyInvitationsScreen(
                                                 contentDescription = template.name,
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
-                                                    .size(72.dp)
-                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .size(68.dp)
+                                                    .clip(MaterialTheme.shapes.small)
                                             )
                                             Spacer(modifier = Modifier.width(14.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = "$firstName & $secondName",
-                                                    style = MaterialTheme.typography.headlineSmall,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
                                                     text = "${template.name} • ${invitation.weddingDateLabel}",
                                                     style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                                 if (cleanSlug.length >= 3) {
                                                     Text(
                                                         text = "$cleanSlug.ovidsi.com",
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.secondary
+                                                        color = MaterialTheme.colorScheme.secondary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
                                                 Spacer(modifier = Modifier.height(6.dp))
@@ -219,11 +262,11 @@ fun MyInvitationsScreen(
                                                 ) {
                                                     Row(
                                                         verticalAlignment = Alignment.CenterVertically,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                                     ) {
                                                         if (proClean) {
                                                             Icon(
-                                                                Icons.Filled.Verified,
+                                                                Icons.Rounded.Verified,
                                                                 contentDescription = null,
                                                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                                                 modifier = Modifier.size(13.dp)
@@ -231,10 +274,12 @@ fun MyInvitationsScreen(
                                                             Spacer(modifier = Modifier.width(4.dp))
                                                         }
                                                         Text(
-                                                            text = if (proClean) "Pro Watermark-Free" else "Free Tier",
+                                                            text = if (proClean) "Pro Clean" else "Free Tier",
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = if (proClean) MaterialTheme.colorScheme.onTertiaryContainer
-                                                            else MaterialTheme.colorScheme.onSecondaryContainer
+                                                            else MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            maxLines = 1,
+                                                            softWrap = false
                                                         )
                                                     }
                                                 }
@@ -244,7 +289,7 @@ fun MyInvitationsScreen(
                                                 modifier = Modifier.testTag("delete_invitation_${invitation.id}")
                                             ) {
                                                 Icon(
-                                                    Icons.Filled.Delete,
+                                                    Icons.Rounded.DeleteOutline,
                                                     contentDescription = "Delete invitation",
                                                     tint = MaterialTheme.colorScheme.error
                                                 )
@@ -257,39 +302,27 @@ fun MyInvitationsScreen(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            OutlinedButton(
+                                            OvidSiOutlinedPillButton(
+                                                text = "View",
+                                                icon = Icons.Rounded.Visibility,
                                                 onClick = { onPreview(invitation) },
-                                                shape = RoundedCornerShape(999.dp),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(44.dp)
-                                            ) {
-                                                Icon(Icons.Filled.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("Preview")
-                                            }
-                                            FilledTonalButton(
+                                                height = 44.dp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            OvidSiTonalPillButton(
+                                                text = "Edit",
+                                                icon = Icons.Rounded.Edit,
                                                 onClick = { onEdit(invitation) },
-                                                shape = RoundedCornerShape(999.dp),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(44.dp)
-                                            ) {
-                                                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("Edit")
-                                            }
-                                            Button(
+                                                height = 44.dp,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            OvidSiPrimaryPillButton(
+                                                text = "Deploy",
+                                                icon = Icons.Rounded.Share,
                                                 onClick = { onExport(invitation) },
-                                                shape = RoundedCornerShape(999.dp),
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(44.dp)
-                                            ) {
-                                                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("Deploy")
-                                            }
+                                                height = 44.dp,
+                                                modifier = Modifier.weight(1f)
+                                            )
                                         }
                                     }
                                 }
@@ -306,72 +339,79 @@ fun MyInvitationsScreen(
 private fun DeployedSiteCard(
     site: PublishedSite,
     onCopy: () -> Unit,
-    onShare: () -> Unit
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
-        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag("deployed_site_card_${site.slug}")
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Filled.Language,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = CircleShape,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = site.liveUrl,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${site.brideName} & ${site.groomName} • ${site.templateName}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = if (site.watermarkEnabled) {
-                    "Live • Free Tier (OvidSi watermark enabled)"
+                    "Live • Free Tier (OvidSi signature)"
                 } else {
                     "Live • Pro Watermark-Free Edition"
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OvidSiOutlinedPillButton(
+                    text = "Copy Link",
+                    icon = Icons.Rounded.ContentCopy,
                     onClick = onCopy,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                ) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Copy Link")
-                }
-                Button(
+                    height = 44.dp,
+                    modifier = Modifier.weight(1f)
+                )
+                OvidSiPrimaryPillButton(
+                    text = "Share URL",
+                    icon = Icons.Rounded.Share,
                     onClick = onShare,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                ) {
-                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Share URL")
-                }
+                    height = 44.dp,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }

@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,28 +12,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,7 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ads.RewardedAdStatus
@@ -89,8 +87,8 @@ fun CompanionProNoticeSheet(
                     contentDescription = template.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(68.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .size(64.dp)
+                        .clip(MaterialTheme.shapes.small)
                 )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -103,16 +101,18 @@ fun CompanionProNoticeSheet(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.WorkspacePremium,
+                                imageVector = Icons.Rounded.WorkspacePremium,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "OvidSi Pro • ${template.collectionBadge}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -120,12 +120,14 @@ fun CompanionProNoticeSheet(
                     Text(
                         text = template.name,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = stringResource(R.string.companion_pro_body),
@@ -136,23 +138,23 @@ fun CompanionProNoticeSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(14.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Lock,
+                        imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Signed-in Account",
                             style = MaterialTheme.typography.labelSmall,
@@ -161,12 +163,16 @@ fun CompanionProNoticeSheet(
                         Text(
                             text = accountEmail.ifBlank { "Google Account" },
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Status: Standard Account (Pro not active)",
+                            text = "Standard Account (Pro not active)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -174,40 +180,28 @@ fun CompanionProNoticeSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            Button(
+            OvidSiPrimaryPillButton(
+                text = "Preview With Your Details",
+                icon = Icons.Rounded.Visibility,
                 onClick = onPreviewDemo,
-                shape = RoundedCornerShape(999.dp),
+                height = 50.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
                     .testTag("pro_sheet_preview_button")
-            ) {
-                Icon(Icons.Filled.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Preview With Your Details")
-            }
+            )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            OutlinedButton(
+            OvidSiOutlinedPillButton(
+                text = if (isRefreshing) "Checking Account..." else stringResource(R.string.action_refresh_status),
+                icon = Icons.Rounded.Refresh,
                 onClick = onRefreshStatus,
                 enabled = !isRefreshing,
-                shape = RoundedCornerShape(999.dp),
+                height = 48.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
                     .testTag("pro_sheet_refresh_button")
-            ) {
-                if (isRefreshing) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Checking Account Sync...")
-                } else {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_refresh_status))
-                }
-            }
+            )
         }
     }
 }
@@ -241,19 +235,16 @@ fun ExportInvitationDialog(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = CircleShape,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isWatermarkFreePro) Icons.Filled.WorkspacePremium else Icons.Filled.PlayCircle,
+                            imageVector = if (isWatermarkFreePro) Icons.Rounded.WorkspacePremium else Icons.Rounded.PlayCircle,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
@@ -261,17 +252,21 @@ fun ExportInvitationDialog(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isWatermarkFreePro) "Deploy & Export (Pro)" else stringResource(R.string.reward_ad_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (isWatermarkFreePro) {
                             "Watermark-free instant publishing"
                         } else {
-                            "Includes subtle OvidSi watermark on Free tier"
+                            "Includes subtle OvidSi signature on Free tier"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -285,18 +280,20 @@ fun ExportInvitationDialog(
                 }
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text(
                             text = statusLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
                         if (adStatus is RewardedAdStatus.Failed) {
@@ -308,17 +305,16 @@ fun ExportInvitationDialog(
                 }
             }
 
-            // Primary Hero Option: Deploy to <slug>.ovidsi.com
             Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Filled.Language,
+                            imageVector = Icons.Rounded.Language,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -326,81 +322,59 @@ fun ExportInvitationDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "https://$cleanSlug.ovidsi.com",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = if (isWatermarkFreePro) {
-                            "Publish live on your personal ovidsi.com subdomain with zero watermark."
+                            "Publish live on your custom ovidsi.com subdomain with zero watermark."
                         } else {
-                            "Publish live on your personal ovidsi.com subdomain after a short rewarded ad."
+                            "Publish live on your custom ovidsi.com subdomain after a short ad."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Button(
+                    OvidSiPrimaryPillButton(
+                        text = when {
+                            isDeploying -> "Deploying Live Page..."
+                            isWatermarkFreePro -> "Deploy Live URL Now"
+                            else -> "Watch Ad • Deploy Live URL"
+                        },
+                        icon = Icons.Rounded.Language,
                         onClick = { onExportRequested(ExportFormat.DEPLOY_SUBDOMAIN) },
                         enabled = !isDeploying,
-                        shape = RoundedCornerShape(999.dp),
+                        height = 48.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
                             .testTag("deploy_subdomain_button")
-                    ) {
-                        if (isDeploying) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Deploying Live Page...")
-                        } else {
-                            Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                if (isWatermarkFreePro) "Deploy Live URL Now"
-                                else "Watch Ad • Deploy Live URL"
-                            )
-                        }
-                    }
+                    )
                 }
             }
 
-            FilledTonalButton(
+            OvidSiTonalPillButton(
+                text = if (isWatermarkFreePro) "Share Offline HTML Page" else "Watch Ad • Offline HTML",
+                icon = Icons.Rounded.Code,
                 onClick = { onExportRequested(ExportFormat.INTERACTIVE_HTML) },
-                shape = RoundedCornerShape(999.dp),
+                height = 48.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
                     .testTag("export_html_button")
-            ) {
-                Icon(Icons.Filled.Code, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    if (isWatermarkFreePro) "Share Offline HTML Page"
-                    else "Watch Ad • Offline HTML Page"
-                )
-            }
+            )
 
-            OutlinedButton(
+            OvidSiOutlinedPillButton(
+                text = if (isWatermarkFreePro) "Share WhatsApp Card (PNG)" else "Watch Ad • WhatsApp PNG",
+                icon = Icons.Rounded.Image,
                 onClick = { onExportRequested(ExportFormat.WHATSAPP_PNG) },
-                shape = RoundedCornerShape(999.dp),
+                height = 48.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
                     .testTag("export_png_button")
-            ) {
-                Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    if (isWatermarkFreePro) "Share WhatsApp Card (PNG)"
-                    else "Watch Ad • WhatsApp Card (PNG)"
-                )
-            }
+            )
         }
     }
 }
@@ -416,45 +390,49 @@ fun LiveSiteDeployedDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Filled.CheckCircle,
+                imageVector = Icons.Rounded.CheckCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             )
         },
         title = {
             Text(
-                text = "Your Wedding Page is Live!",
+                text = "Your Wedding Page is Live",
                 style = MaterialTheme.typography.headlineSmall
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "${site.brideName} & ${site.groomName}'s invitation has been deployed to your custom OvidSi subdomain.",
+                    text = "${site.brideName} & ${site.groomName}'s invitation is deployed on your OvidSi subdomain.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Surface(
                     color = MaterialTheme.colorScheme.tertiaryContainer,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = site.liveUrl,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = if (site.watermarkEnabled) {
-                                "Free Tier • Includes subtle OvidSi signature"
+                                "Free Tier • OvidSi signature enabled"
                             } else {
-                                "OvidSi Pro • Watermark-Free Edition"
+                                "OvidSi Pro • Watermark-Free"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -462,30 +440,24 @@ fun LiveSiteDeployedDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedButton(
+                    OvidSiOutlinedPillButton(
+                        text = "Copy",
+                        icon = Icons.Rounded.ContentCopy,
                         onClick = onCopyUrl,
-                        shape = RoundedCornerShape(999.dp),
+                        height = 46.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
                             .testTag("deployed_copy_url_button")
-                    ) {
-                        Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Copy")
-                    }
-                    Button(
+                    )
+                    OvidSiPrimaryPillButton(
+                        text = "Share",
+                        icon = Icons.Rounded.Share,
                         onClick = onShareUrl,
-                        shape = RoundedCornerShape(999.dp),
+                        height = 46.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp)
                             .testTag("deployed_share_url_button")
-                    ) {
-                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Share")
-                    }
+                    )
                 }
             }
         },

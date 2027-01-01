@@ -4,6 +4,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,20 +29,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Checkroom
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.PlayCircleOutline
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Checkroom
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlayCircleOutline
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,8 +51,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,12 +76,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.data.CeremonyEvent
 import com.example.data.WeddingInvitation
 import com.example.data.WeddingTemplate
+import com.example.ui.components.OvidSiOutlinedPillButton
+import com.example.ui.components.OvidSiPrimaryPillButton
+import com.example.ui.components.OvidSiTonalPillButton
 import com.example.viewmodel.SlugCheckState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -101,7 +109,6 @@ fun InvitationStudioScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var showAddEventDialog by remember { mutableStateOf(false) }
 
-    // Zero-permission Android Photo Picker (Google Play policy compliant)
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -111,35 +118,90 @@ fun InvitationStudioScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Wedding Details Studio",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Text(
-                            text = "${template.name} • Auto-prefills all templates",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("studio_back_button")) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onPreview, modifier = Modifier.testTag("studio_top_preview")) {
-                        Icon(Icons.Filled.Visibility, contentDescription = "Live Preview")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Wedding Studio",
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${template.name} • Prefills all themes",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag("studio_back_button")) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onPreview, modifier = Modifier.testTag("studio_top_preview")) {
+                            Icon(Icons.Rounded.Visibility, contentDescription = "Live Preview")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
                 )
-            )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp
+            ) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        OvidSiOutlinedPillButton(
+                            text = if (isSaving) "Saving..." else "Save",
+                            icon = Icons.Rounded.Save,
+                            onClick = onSave,
+                            enabled = !isSaving,
+                            height = 48.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("studio_save_button")
+                        )
+                        OvidSiTonalPillButton(
+                            text = "Preview",
+                            icon = Icons.Rounded.Visibility,
+                            onClick = onPreview,
+                            height = 48.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("studio_preview_button")
+                        )
+                        OvidSiPrimaryPillButton(
+                            text = "Deploy",
+                            icon = Icons.Rounded.Share,
+                            onClick = onExport,
+                            height = 48.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("studio_export_button")
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -155,11 +217,11 @@ fun InvitationStudioScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // 1. Subdomain Live URL Slug
+                // 1. Live Subdomain URL Slug
                 item {
-                    StudioSectionCard(title = "Your Live Wedding URL") {
+                    StudioSectionCard(title = "Your Live Subdomain") {
                         Text(
-                            text = "Choose your personal subdomain. When you deploy, guests open this exact link.",
+                            text = "Reserve your custom wedding URL. Guests open this exact link once deployed.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -171,74 +233,96 @@ fun InvitationStudioScreen(
                             },
                             label = { Text("Wedding URL Slug") },
                             placeholder = { Text("ananya-rohan") },
-                            prefix = { Text("https://") },
-                            suffix = { Text(".ovidsi.com") },
+                            prefix = { Text("https://", style = MaterialTheme.typography.bodySmall) },
+                            suffix = { Text(".ovidsi.com", style = MaterialTheme.typography.bodySmall) },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_slug_input")
                         )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FilledTonalButton(
-                                onClick = { onCheckSlug(draft.slug) },
-                                shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier.testTag("studio_check_slug_button")
-                            ) {
-                                Icon(Icons.Filled.Language, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Check Availability")
-                            }
+                        OvidSiTonalPillButton(
+                            text = "Check Link Availability",
+                            icon = Icons.Rounded.Language,
+                            onClick = { onCheckSlug(draft.slug) },
+                            height = 44.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("studio_check_slug_button")
+                        )
 
-                            AnimatedVisibility(visible = slugCheckState != SlugCheckState.Idle) {
-                                when (slugCheckState) {
-                                    SlugCheckState.Checking -> CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                    is SlugCheckState.Available -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        AnimatedVisibility(
+                            visible = slugCheckState != SlugCheckState.Idle,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            when (slugCheckState) {
+                                SlugCheckState.Checking -> Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    Text("Checking availability...", style = MaterialTheme.typography.bodySmall)
+                                }
+                                is SlugCheckState.Available -> Surface(
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
                                         Icon(
-                                            Icons.Filled.CheckCircle,
+                                            Icons.Rounded.CheckCircle,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.tertiary,
-                                            modifier = Modifier.size(18.dp)
+                                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "Available!",
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.tertiary
+                                            text = "${slugCheckState.slug}.ovidsi.com is available",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    is SlugCheckState.Unavailable -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                }
+                                is SlugCheckState.Unavailable -> Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
                                         Icon(
-                                            Icons.Filled.ErrorOutline,
+                                            Icons.Rounded.ErrorOutline,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(16.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = slugCheckState.reason,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
-                                    SlugCheckState.Idle -> Unit
                                 }
+                                SlugCheckState.Idle -> Unit
                             }
                         }
                     }
                 }
 
-                // 2. Couple Details & Host-Side Order
+                // 2. Couple Details & Name Order
                 item {
-                    StudioSectionCard(title = "Couple & Family Blessing") {
+                    StudioSectionCard(title = "Couple & Blessing") {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -248,7 +332,7 @@ fun InvitationStudioScreen(
                                 onValueChange = { v -> onDraftChange { it.copy(brideName = v) } },
                                 label = { Text("Bride Name") },
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("studio_bride_input")
@@ -258,7 +342,7 @@ fun InvitationStudioScreen(
                                 onValueChange = { v -> onDraftChange { it.copy(groomName = v) } },
                                 label = { Text("Groom Name") },
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("studio_groom_input")
@@ -270,17 +354,19 @@ fun InvitationStudioScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(
-                                "both" to "Bride & Groom",
-                                "bride" to "Bride Side",
-                                "groom" to "Groom Side"
-                            ).forEach { (key, label) ->
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(
+                                listOf(
+                                    "both" to "Bride & Groom",
+                                    "bride" to "Bride Side",
+                                    "groom" to "Groom Side"
+                                )
+                            ) { (key, label) ->
                                 FilterChip(
                                     selected = draft.hostSide == key,
                                     onClick = { onDraftChange { it.copy(hostSide = key) } },
                                     shape = RoundedCornerShape(999.dp),
-                                    label = { Text(label) }
+                                    label = { Text(label, maxLines = 1, softWrap = false) }
                                 )
                             }
                         }
@@ -291,7 +377,7 @@ fun InvitationStudioScreen(
                             label = { Text("Family Blessing / Header") },
                             minLines = 2,
                             maxLines = 3,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_blessing_input")
@@ -300,10 +386,10 @@ fun InvitationStudioScreen(
                         OutlinedTextField(
                             value = draft.welcomeMessage,
                             onValueChange = { v -> onDraftChange { it.copy(welcomeMessage = v) } },
-                            label = { Text("Welcome Note to Guests") },
+                            label = { Text("Welcome Note") },
                             minLines = 2,
                             maxLines = 4,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_welcome_input")
@@ -311,20 +397,25 @@ fun InvitationStudioScreen(
                     }
                 }
 
-                // 3. Wedding Date, Venue & Opening Animation
+                // 3. Date, Venue & Entrance Reveal
                 item {
                     StudioSectionCard(title = "Date, Venue & Entrance Reveal") {
                         OutlinedButton(
                             onClick = { showDatePicker = true },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
                                 .testTag("studio_date_picker_button")
                         ) {
-                            Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Wedding Date: ${draft.weddingDateLabel}")
+                            Text(
+                                text = "Wedding Date: ${draft.weddingDateLabel}",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         OutlinedTextField(
@@ -332,7 +423,7 @@ fun InvitationStudioScreen(
                             onValueChange = { v -> onDraftChange { it.copy(primaryVenueName = v) } },
                             label = { Text("Primary Venue Name") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_venue_input")
@@ -343,14 +434,14 @@ fun InvitationStudioScreen(
                             onValueChange = { v -> onDraftChange { it.copy(primaryVenueMapQuery = v) } },
                             label = { Text("Google Maps Venue Location") },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_map_query_input")
                         )
 
                         Text(
-                            text = "Opening Entrance Animation",
+                            text = "Entrance Reveal Style",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -360,7 +451,7 @@ fun InvitationStudioScreen(
                                 listOf(
                                     "doors" to "Royal Doors",
                                     "arch" to "Temple Arch",
-                                    "envelope" to "Wax Envelope",
+                                    "envelope" to "Wax Seal",
                                     "curtain" to "Velvet Curtain"
                                 )
                             ) { (key, label) ->
@@ -368,7 +459,7 @@ fun InvitationStudioScreen(
                                     selected = draft.openingStyle == key,
                                     onClick = { onDraftChange { it.copy(openingStyle = key) } },
                                     shape = RoundedCornerShape(999.dp),
-                                    label = { Text(label) },
+                                    label = { Text(label, maxLines = 1, softWrap = false) },
                                     modifier = Modifier.testTag("opening_style_$key")
                                 )
                             }
@@ -376,17 +467,17 @@ fun InvitationStudioScreen(
                     }
                 }
 
-                // 4. Guest Experience: Wardrobe Guide, Nearby Places & Video Link
+                // 4. Guest Concierge & Wedding Film
                 item {
-                    StudioSectionCard(title = "Guest Concierge & Wedding Film") {
+                    StudioSectionCard(title = "Guest Concierge & Film") {
                         OutlinedTextField(
                             value = draft.wardrobeGuide,
                             onValueChange = { v -> onDraftChange { it.copy(wardrobeGuide = v) } },
-                            label = { Text("Wardrobe & Dress Code Guide") },
-                            leadingIcon = { Icon(Icons.Filled.Checkroom, contentDescription = null) },
+                            label = { Text("Wardrobe & Dress Code") },
+                            leadingIcon = { Icon(Icons.Rounded.Checkroom, contentDescription = null) },
                             minLines = 2,
                             maxLines = 3,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_wardrobe_input")
@@ -395,11 +486,11 @@ fun InvitationStudioScreen(
                         OutlinedTextField(
                             value = draft.nearbyPlaces,
                             onValueChange = { v -> onDraftChange { it.copy(nearbyPlaces = v) } },
-                            label = { Text("Explore Nearby Attractions") },
-                            leadingIcon = { Icon(Icons.Filled.Explore, contentDescription = null) },
+                            label = { Text("Explore Nearby Places") },
+                            leadingIcon = { Icon(Icons.Rounded.Explore, contentDescription = null) },
                             minLines = 2,
                             maxLines = 3,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_nearby_input")
@@ -408,11 +499,11 @@ fun InvitationStudioScreen(
                         OutlinedTextField(
                             value = draft.videoLink,
                             onValueChange = { v -> onDraftChange { it.copy(videoLink = v) } },
-                            label = { Text("Pre-Wedding Film / Live Stream URL (Optional)") },
+                            label = { Text("Film or Live Stream URL (Optional)") },
                             placeholder = { Text("https://youtube.com/...") },
-                            leadingIcon = { Icon(Icons.Filled.PlayCircleOutline, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.PlayCircleOutline, contentDescription = null) },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("studio_video_input")
@@ -431,38 +522,35 @@ fun InvitationStudioScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(176.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(MaterialTheme.shapes.medium)
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FilledTonalButton(
+                            OvidSiTonalPillButton(
+                                text = if (draft.coverPhotoUri.isNullOrBlank()) "Choose Photo" else "Change Photo",
+                                icon = Icons.Rounded.PhotoLibrary,
                                 onClick = {
                                     photoPickerLauncher.launch(
                                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
                                 },
-                                shape = RoundedCornerShape(999.dp),
+                                height = 46.dp,
                                 modifier = Modifier
-                                    .height(48.dp)
+                                    .weight(1f)
                                     .testTag("studio_pick_photo_button")
-                            ) {
-                                Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (draft.coverPhotoUri.isNullOrBlank()) "Choose Couple Photo" else "Change Photo")
-                            }
+                            )
                             if (!draft.coverPhotoUri.isNullOrBlank()) {
-                                TextButton(
+                                OvidSiOutlinedPillButton(
+                                    text = "Remove",
                                     onClick = { onDraftChange { it.copy(coverPhotoUri = null) } },
-                                    modifier = Modifier.height(48.dp)
-                                ) {
-                                    Text("Remove")
-                                }
+                                    height = 46.dp
+                                )
                             }
                         }
                     }
                 }
 
-                // 6. Celebration Schedule (Ceremonies)
+                // 6. Celebration Ceremonies
                 item {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -470,27 +558,28 @@ fun InvitationStudioScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Celebration Ceremonies (${draft.events.size})",
+                            text = "Ceremonies (${draft.events.size})",
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                        FilledTonalButton(
+                        OvidSiTonalPillButton(
+                            text = "Add Event",
+                            icon = Icons.Rounded.Add,
                             onClick = { showAddEventDialog = true },
-                            shape = RoundedCornerShape(999.dp),
+                            height = 40.dp,
                             modifier = Modifier.testTag("studio_add_event_button")
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add Event")
-                        }
+                        )
                     }
                 }
 
                 itemsIndexed(draft.events) { index, event ->
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = MaterialTheme.shapes.medium,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -502,32 +591,31 @@ fun InvitationStudioScreen(
                                 Text(
                                     text = event.title,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "${event.dateLabel} • ${event.timeLabel}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = event.venue,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                if (event.dressCode.isNotBlank()) {
-                                    Text(
-                                        text = "Attire: ${event.dressCode}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                }
                             }
                             IconButton(
                                 onClick = { onRemoveEvent(index) },
                                 modifier = Modifier.testTag("studio_remove_event_$index")
                             ) {
                                 Icon(
-                                    Icons.Filled.Delete,
+                                    Icons.Rounded.DeleteOutline,
                                     contentDescription = "Remove ceremony",
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -538,9 +626,9 @@ fun InvitationStudioScreen(
 
                 // 7. Interactive Modules
                 item {
-                    StudioSectionCard(title = "Interactive Invitation Modules") {
+                    StudioSectionCard(title = "Interactive Modules") {
                         StudioToggleRow(
-                            label = "Live Wedding Countdown Timer",
+                            label = "Live Countdown Timer",
                             checked = draft.showCountdown,
                             onCheckedChange = { c -> onDraftChange { it.copy(showCountdown = c) } }
                         )
@@ -557,68 +645,7 @@ fun InvitationStudioScreen(
                     }
                 }
 
-                // 8. Save, Preview & Deploy Actions
-                item {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(bottom = 24.dp)
-                    ) {
-                        Button(
-                            onClick = onSave,
-                            enabled = !isSaving,
-                            shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .testTag("studio_save_button")
-                        ) {
-                            if (isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Saving to Cloud...")
-                            } else {
-                                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Save Details (Prefills All Templates)")
-                            }
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            OutlinedButton(
-                                onClick = onPreview,
-                                shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                                    .testTag("studio_preview_button")
-                            ) {
-                                Icon(Icons.Filled.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Live Preview")
-                            }
-
-                            FilledTonalButton(
-                                onClick = onExport,
-                                shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                                    .testTag("studio_export_button")
-                            ) {
-                                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Deploy & Share")
-                            }
-                        }
-                    }
-                }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
             }
         }
     }
@@ -677,8 +704,8 @@ private fun StudioSectionCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -687,8 +714,10 @@ private fun StudioSectionCard(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             content()
         }
@@ -710,7 +739,11 @@ private fun StudioToggleRow(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -731,14 +764,16 @@ private fun AddCeremonyDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Wedding Ceremony") },
+        title = { Text("Add Ceremony", style = MaterialTheme.typography.headlineSmall) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Ceremony Name (e.g. Mehendi)") },
+                    label = { Text("Ceremony Name") },
+                    placeholder = { Text("e.g. Mehendi") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -747,6 +782,7 @@ private fun AddCeremonyDialog(
                         onValueChange = { dateLabel = it },
                         label = { Text("Date") },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
@@ -754,6 +790,7 @@ private fun AddCeremonyDialog(
                         onValueChange = { timeLabel = it },
                         label = { Text("Time") },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -762,6 +799,7 @@ private fun AddCeremonyDialog(
                     onValueChange = { venue = it },
                     label = { Text("Venue") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -769,6 +807,7 @@ private fun AddCeremonyDialog(
                     onValueChange = { dressCode = it },
                     label = { Text("Dress Code (Optional)") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -788,7 +827,8 @@ private fun AddCeremonyDialog(
                             )
                         )
                     }
-                }
+                },
+                shape = RoundedCornerShape(999.dp)
             ) {
                 Text("Add")
             }
