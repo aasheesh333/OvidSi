@@ -1,0 +1,37 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #2A0712; font-family: 'Plus Jakarta Sans', sans-serif">
+  <sc-for list="{{ layers }}" as="y" hint-placeholder-count="1">
+    <div style="position: absolute; inset: 0; z-index: {{ y.z }}; pointer-events: {{ y.pe }}; animation: {{ y.an }}; transform-origin: 50% 46%">
+      <sc-if value="{{ y.auth }}" hint-placeholder-val="{{ true }}"><dc-import name="Auth" on-go="{{ go.home }}" hint-size="390px,844px"></dc-import></sc-if>
+      <sc-if value="{{ y.home }}" hint-placeholder-val="{{ false }}"><dc-import name="Home" d="{{ d }}" on-nav="{{ nav }}" on-sheet="{{ onSheet }}" hint-size="390px,844px"></dc-import></sc-if>
+      <sc-if value="{{ y.studio }}" hint-placeholder-val="{{ false }}"><dc-import name="Studio" d="{{ d }}" on-set="{{ set }}" on-nav="{{ nav }}" hint-size="390px,844px"></dc-import></sc-if>
+      <sc-if value="{{ y.invite }}" hint-placeholder-val="{{ false }}"><dc-import name="Invite" d="{{ d }}" on-nav="{{ nav }}" hint-size="390px,844px"></dc-import></sc-if>
+      <sc-if value="{{ y.publish }}" hint-placeholder-val="{{ false }}"><dc-import name="Publish" d="{{ d }}" on-nav="{{ nav }}" hint-size="390px,844px"></dc-import></sc-if>
+      <sc-if value="{{ y.pages }}" hint-placeholder-val="{{ false }}"><dc-import name="MyPages" d="{{ d }}" on-nav="{{ nav }}" hint-size="390px,844px"></dc-import></sc-if>
+      <sc-if value="{{ y.account }}" hint-placeholder-val="{{ false }}"><dc-import name="Account" on-nav="{{ nav }}" hint-size="390px,844px"></dc-import></sc-if>
+    </div>
+  </sc-for>
+  <div style="position: absolute; left: 40px; bottom: 22px; width: 310px; height: 68px; z-index: 15; visibility: {{ tv }}; transform: translateY({{ ty }}) scale({{ tz }}); transition: transform .9s var(--sp), visibility 0s {{ tvd }}"><dc-import name="TabBar" active="{{ tab }}" on-tab="{{ onTab }}" hint-size="310px,68px"></dc-import></div>
+</div>
+===JS===
+@@DATA@@
+const TABS = ['home', 'pages', 'account'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { s: 'auth', slot: ['auth', null], top: 0, k: 0, d: D0, side: 0 }; }
+  renderVals() {
+    const q = this.state;
+    const nav = (to, tpl) => {
+      if (to === this.state.s) return;
+      const a = TABS.indexOf(this.state.s), b = TABS.indexOf(to);
+      this.setState((o) => ({ s: to, sheet: false, top: 1 - o.top, slot: o.top ? [to, o.slot[1]] : [o.slot[0], to], k: o.k + 1, side: a >= 0 && b >= 0 ? Math.sign(b - a) : 0, d: tpl ? { ...o.d, tpl } : o.d }));
+      clearTimeout(this.tm); this.tm = setTimeout(() => this.setState((o) => ({ slot: o.slot.map((n, i) => (i === o.top ? n : null)) })), 640);
+    };
+    const mk = (n, top) => { const o = { auth: false, home: false, studio: false, invite: false, publish: false, pages: false, account: false, z: top ? 2 : 1, pe: top ? 'auto' : 'none' }; if (n) o[n] = true; o.an = top ? (q.k ? (q.side > 0 ? 'ovInR' : q.side < 0 ? 'ovInL' : 'ovIn') + ' .62s cubic-bezier(.2,.85,.25,1)' : 'none') : 'ovOut .6s ease both'; return o; };
+    const t = TABS.indexOf(q.s), show = t >= 0 && !q.sheet;
+    return {
+      layers: q.slot.map((n, i) => mk(n, i === q.top)), d: q.d, nav, go: { home: () => nav('home') },
+      set: (o) => this.setState((p) => ({ d: { ...p.d, ...o } })),
+      onSheet: (v) => this.setState((o) => ({ sheet: v && o.s === 'home' })), tab: t >= 0 ? t : this.last ?? 0, onTab: (i) => nav(TABS[i]), tv: show ? 'visible' : 'hidden', tvd: show ? '0s' : '.5s', ty: show ? '0px' : '120px', tz: show ? 1 : 0.8,
+    };
+  }
+  componentDidUpdate() { const t = TABS.indexOf(this.state.s); if (t >= 0) this.last = t; }
+}

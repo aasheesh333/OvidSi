@@ -1,0 +1,51 @@
+<div onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" class="ov-g" style="width: 310px; height: 68px; border-radius: 34px; touch-action: none; user-select: none; font-family: 'Plus Jakarta Sans', sans-serif; transition: transform .6s var(--sp); transform: scale({{ barScale }})">
+  <sc-if value="{{ nav }}" hint-placeholder-val="{{ false }}">
+    <nav aria-label="Main" style="position: absolute; left: 5px; top: 5px; display: flex; z-index: 2">
+      <sc-for list="{{ items }}" as="t" hint-placeholder-count="3">
+        <button onClick="{{ t.go }}" aria-label="{{ t.l }}" aria-current="{{ t.cur }}" style="width: 100px; height: 58px; border: 0; background: none; padding: 0; color: #EAD9CF; border-radius: 29px"><span style="display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600"><sc-if value="{{ t.i0 }}" hint-placeholder-val="{{ true }}">@@i:sparkles:22@@</sc-if><sc-if value="{{ t.i1 }}" hint-placeholder-val="{{ false }}">@@i:book-heart:22@@</sc-if><sc-if value="{{ t.i2 }}" hint-placeholder-val="{{ false }}">@@i:user-round:22@@</sc-if>{{ t.l }}</span></button>
+      </sc-for>
+    </nav>
+  </sc-if>
+  <sc-if value="{{ links }}" hint-placeholder-val="{{ true }}">
+    <nav aria-label="Main" style="position: absolute; left: 5px; top: 5px; display: flex; z-index: 2">
+      <sc-for list="{{ items }}" as="t" hint-placeholder-count="3">
+        <a href="{{ t.href }}" draggable="false" style="width: 100px; height: 58px; color: #EAD9CF; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; border-radius: 29px"><sc-if value="{{ t.i0 }}" hint-placeholder-val="{{ true }}">@@i:sparkles:22@@</sc-if><sc-if value="{{ t.i1 }}" hint-placeholder-val="{{ false }}">@@i:book-heart:22@@</sc-if><sc-if value="{{ t.i2 }}" hint-placeholder-val="{{ false }}">@@i:user-round:22@@</sc-if>{{ t.l }}</a>
+      </sc-for>
+    </nav>
+  </sc-if>
+  <div aria-hidden="true" style="position: absolute; left: 5px; top: 5px; width: 100px; height: 58px; pointer-events: none; transform: translateX({{ x }}px); transition: transform {{ dur }} var(--sp); z-index: 4">
+    <div class="ov-c" style="width: 100px; height: 58px; border-radius: 29px; transition: transform .5s var(--sp); transform: scale({{ dropScale }}); animation: {{ squash }}">
+      <div style="position: absolute; inset: 0; border-radius: 29px; overflow: hidden">
+        <div style="position: absolute; inset: 0; background: linear-gradient(170deg, rgba(196,128,128,.5), rgba(120,62,76,.72))"></div>
+        <div style="position: absolute; inset: 0; transform: scale({{ zoom }}); transition: transform .5s var(--sp)">
+          <div style="display: flex; width: 300px; transform: translateX({{ xi }}px); transition: transform {{ dur }} var(--sp)">
+            <div style="width: 100px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 700; color: #FFEBC4">@@i:sparkles:22:2@@Templates</div>
+            <div style="width: 100px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 700; color: #FFEBC4">@@i:book-heart:22:2@@My Pages</div>
+            <div style="width: 100px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 700; color: #FFEBC4">@@i:user-round:22:2@@Account</div>
+          </div>
+        </div>
+        <div style="position: absolute; left: 14px; top: 5px; width: 46px; height: 11px; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,0)); filter: blur(1.5px); transform: rotate(-5deg)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+===JS===
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: null, pos: null, n: 0 }; }
+  componentDidUpdate(pp) { if (pp.active !== this.props.active && this.state.i !== null) this.setState({ i: null }); }
+  cur() { return this.state.i ?? this.props.active ?? 0; }
+  renderVals() {
+    const s = this.state, cur = this.cur(), pos = s.pos ?? cur, drag = s.pos !== null, cb = this.props.onTab;
+    const set = (i) => { this.setState((q) => ({ i, pos: null, n: q.n + 1 })); cb && cb(i); };
+    const at = (e) => { const r = e.currentTarget.getBoundingClientRect(); const k = r.width / 310; return Math.max(0, Math.min(2, ((e.clientX - r.left) / k - 55) / 100)); };
+    return {
+      nav: !!cb, links: !cb, x: pos * 100, xi: -pos * 100, dur: drag ? '.12s' : '.72s',
+      barScale: drag ? 1.03 : 1, dropScale: drag ? 1.16 : 1, zoom: drag ? 1.22 : 1.1,
+      squash: s.n ? (s.n % 2 ? 'ovSquashA' : 'ovSquashB') + ' .72s ease-out' : 'none',
+      items: ['Templates', 'My Pages', 'Account'].map((l, i) => ({ l, i0: i === 0, i1: i === 1, i2: i === 2, cur: i === cur ? 'page' : 'false', href: ['Home', 'MyPages', 'Account'][i] + '.dc.html', go: () => { if (!this.moved) set(i); } })),
+      down: (e) => { this.sx = e.clientX; this.moved = false; this.on = true; },
+      move: (e) => { if (!this.on) return; if (!this.moved && Math.abs(e.clientX - this.sx) > 6) { this.moved = true; e.currentTarget.setPointerCapture(e.pointerId); } if (this.moved) this.setState({ pos: at(e) }); },
+      up: () => { this.on = false; if (this.moved && this.state.pos !== null) { set(Math.round(this.state.pos)); setTimeout(() => { this.moved = false; }, 60); } },
+    };
+  }
+}

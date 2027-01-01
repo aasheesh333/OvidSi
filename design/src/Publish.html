@@ -1,0 +1,60 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #2A0712; color: #FFF6EA; font-family: 'Plus Jakarta Sans', sans-serif">
+  <img src="{{ t.img }}" alt="" style="position: absolute; left: -50px; top: -50px; width: 490px; height: 944px; object-fit: cover; filter: blur({{ bb }}px) saturate(1.5) brightness(.7); transform: scale({{ bz }}); transition: filter 1s, transform 1.4s var(--ss)">
+  <div style="position: absolute; inset: 0; background: {{ t.wash }}; mix-blend-mode: multiply"></div>
+  <div style="position: absolute; left: 75px; top: {{ cy }}px; width: 240px; height: 322px; border-radius: 36px; overflow: hidden; box-shadow: 0 40px 60px -24px rgba(10,2,6,.85), 0 0 0 1px rgba(255,236,210,.35); transform: scale({{ cz }}) rotate({{ cr }}deg); opacity: {{ co }}; transition: transform 1.1s var(--ss), top 1.1s var(--ss), opacity .6s"><img src="{{ t.img }}" alt="{{ t.n }}" style="width: 100%; height: 100%; object-fit: cover; display: block"><div style="position: absolute; inset: 0; background: {{ tint }}; mix-blend-mode: color; opacity: {{ t.to }}"></div><div style="position: absolute; left: 0; right: 0; top: {{ ny }}; transform: translateY(-50%); text-align: center; font-family: {{ t.font }}; color: {{ t.ink }}; font-size: {{ fs }}px; line-height: 1.12; font-weight: 600; text-transform: {{ t.up }}; white-space: pre-line">{{ couple }}</div></div>
+  <sc-if value="{{ inApp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ back }}" aria-label="Close" class="ov-c ov-p" style="position: absolute; left: 14px; top: 48px; width: 50px; height: 50px; border: 0; border-radius: 25px; display: flex; align-items: center; justify-content: center; z-index: 6">@@i:x:23:2@@</button></sc-if>
+  <sc-if value="{{ solo }}" hint-placeholder-val="{{ true }}"><a href="Invite.dc.html" aria-label="Close" class="ov-c ov-p" style="position: absolute; left: 14px; top: 48px; width: 50px; height: 50px; border-radius: 25px; display: flex; align-items: center; justify-content: center; color: #FFF6EA; z-index: 6">@@i:x:23:2@@</a></sc-if>
+
+  <section aria-label="Deploy and export" class="ov-g" style="position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 42px; padding: 24px 16px 16px; display: flex; flex-direction: column; gap: 12px; transform: translateY({{ sy }}) scale({{ sz }}); transform-origin: 50% 100%; visibility: {{ sv }}; transition: transform .9s var(--ss), visibility 0s {{ svd }}">
+    <div style="padding: 0 6px 4px"><h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 28px; line-height: 1.14; text-wrap: balance">Unlock Free Deploy &amp; Export</h1><p style="margin: 8px 0 0; font-size: 14.5px; line-height: 1.5; color: #F6E4D8; text-wrap: pretty">Watch one short ad to publish on your own ovidsi.com subdomain. Free pages carry a subtle OvidSi signature.</p></div>
+    <div class="ov-w" style="border-radius: 24px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: #FFE3AE">@@i:globe:20@@<span style="font-size: 15.5px; font-weight: 700; color: #FFF6EA; overflow-wrap: anywhere">{{ url }}</span></div>
+    <button onClick="{{ go }}" class="ov-p" style="position: relative; isolation: isolate; height: 64px; border: 0; padding: 0; border-radius: 32px; overflow: hidden; background: rgba(24,4,11,.5); box-shadow: inset 0 2px 6px rgba(14,1,6,.5), 0 16px 30px -12px rgba(214,160,70,.5)">
+      <span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform: translateX({{ fill }}); transition: transform {{ fillT }}"><sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}"><span class="ov-a" style="position: absolute; inset: 0; display: block; border-radius: 32px"></span></sc-if><sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0; display: block; background: linear-gradient(90deg, #D9A24B, #F6DFA6 62%, #E9BE70)"></span></sc-if><svg width="26" height="64" viewBox="0 0 26 64" style="position: absolute; right: -24px; top: 0; opacity: {{ wo }}; animation: ovWave 1.1s ease-in-out infinite alternate"><path d="M0 0C14 6 20 14 13 24C7 33 10 42 18 50C22 55 14 61 0 64Z" fill="#E9BE70"></path></svg><span style="position: absolute; inset: 0; overflow: hidden; z-index: 4"><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 700; color: #3A1A05; transform: translateX({{ unfill }}); transition: transform {{ fillT }}"><sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">@@i:play:18:2.2@@</sc-if>{{ bl }}</span></span></span>
+      <span style="position: absolute; inset: 0; z-index: -1; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 700; color: #FFF6EA"><sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">@@i:play:18:2.2@@</sc-if>{{ bl }}</span>
+    </button>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <button onClick="{{ go2 }}" class="ov-c ov-p" style="height: 92px; border: 0; border-radius: 28px; padding: 0 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; text-align: left; font-size: 14.5px; font-weight: 600"><span style="color: #FFE3AE">@@i:file-code:22@@</span>{{ l2 }}</button>
+      <button onClick="{{ go3 }}" class="ov-c ov-p" style="height: 92px; border: 0; border-radius: 28px; padding: 0 16px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; text-align: left; font-size: 14.5px; font-weight: 600"><span style="color: #FFE3AE">@@i:image:22@@</span>{{ l3 }}</button>
+    </div>
+  </section>
+
+  <sc-if value="{{ live }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; top: 176px; height: 190px; display: flex; align-items: center; justify-content: center">
+      <span aria-hidden="true" style="position: absolute; width: 168px; height: 168px; border-radius: 50%; border: 1.5px solid rgba(255,226,168,.9); opacity: 0; animation: ovRipple 2.6s ease-out .25s infinite"></span>
+      <span aria-hidden="true" style="position: absolute; width: 168px; height: 168px; border-radius: 50%; border: 1.5px solid rgba(255,226,168,.7); opacity: 0; animation: ovRipple 2.6s ease-out 1.1s infinite"></span>
+      <sc-for list="{{ drops }}" as="q" hint-placeholder-count="0"><span aria-hidden="true" style="position: absolute; transform: rotate({{ q.a }}deg) translateY({{ q.y }}px)"><span class="ov-a" style="display: block; width: {{ q.z }}px; height: {{ q.z }}px; border-radius: 50%; animation: ovShoot 1.1s cubic-bezier(.16,1,.3,1) {{ q.d }}s backwards"></span></span></sc-for>
+      <div class="ov-a" style="width: 156px; height: 156px; border-radius: 78px; display: flex; align-items: center; justify-content: center; color: #4A2208; animation: ovDrop 1.1s var(--sp) backwards">@@i:check:70:2.2@@<span aria-hidden="true" style="position: absolute; left: 30px; top: 14px; width: 54px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.85); filter: blur(4px); transform: rotate(-24deg)"></span></div>
+    </div>
+    <section class="ov-g" style="position: absolute; left: 10px; right: 10px; bottom: 10px; border-radius: 42px; padding: 28px 16px 16px; display: flex; flex-direction: column; gap: 14px; animation: ovRise .9s var(--ss) .18s backwards">
+      <div style="text-align: center; padding: 0 10px"><h2 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 600; font-size: 30px; line-height: 1.14; text-wrap: balance">Your Wedding Page is Live</h2><p style="margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #F6E4D8; text-wrap: balance">{{ line }}</p></div>
+      <div class="ov-w" style="border-radius: 30px; padding: 6px 6px 6px 18px; display: flex; align-items: center; gap: 10px"><span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere">{{ url }}</span><button onClick="{{ copy }}" class="ov-c ov-p" style="height: 48px; border: 0; border-radius: 24px; padding: 0 18px; font-size: 14.5px; font-weight: 700">{{ cl }}</button></div>
+      <button class="ov-a ov-p" style="height: 60px; border: 0; border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #3A1A05; font-size: 16px; font-weight: 700">@@i:share-2:20:2@@Share With Guests</button>
+      <sc-if value="{{ inApp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ done }}" class="ov-c ov-p" style="height: 54px; border: 0; border-radius: 27px; font-size: 16px; font-weight: 600">Done</button></sc-if>
+      <sc-if value="{{ solo }}" hint-placeholder-val="{{ true }}"><a href="MyPages.dc.html" class="ov-c ov-p" style="height: 54px; border-radius: 27px; display: flex; align-items: center; justify-content: center; color: #FFF6EA; font-size: 16px; font-weight: 600; text-decoration: none">Done</a></sc-if>
+    </section>
+  </sc-if>
+</div>
+===JS===
+@@TPL@@
+@@DATA@@
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: p.live ? 2 : 0, prog: 0, cp: false, x2: 0, x3: 0 }; this.tm = []; }
+  componentWillUnmount() { this.tm.forEach(clearTimeout); }
+  renderVals() {
+    const s = this.state, d = this.props.d ?? D0, nav = this.props.onNav, inApp = !!nav, t = T.find((x) => x.id === d.tpl) || T[0], [a, b] = pair(d), L = s.st === 2, later = (f, ms) => this.tm.push(setTimeout(f, ms));
+    const ex = (k) => () => { if (this.state[k] === 1) return; this.setState({ [k]: 1 }); later(() => this.setState({ [k]: 2 }), 1500); };
+    return {
+      t, inApp, solo: !inApp, tint: t.tint || 'transparent', couple: a + '\n&\n' + b, ny: t.a === 'royal' ? '59%' : t.y, fs: Math.round((t.a === 'royal' ? 16.5 : 18) * t.k * Math.min(1, 8 / Math.max(a.length, b.length, 1))), url: d.slug + '.ovidsi.com',
+      bb: L ? 34 : 26, bz: L ? 1.12 : 1, cy: L ? 60 : 92, cz: L ? 0.5 : 1, cr: L ? 0 : -3, co: L ? 0 : 1,
+      sy: L ? '115%' : '0%', sz: L ? 0.88 : 1, sv: L ? 'hidden' : 'visible', svd: L ? '.6s' : '0s',
+      fill: s.st === 0 ? '0%' : ['-100%', '-46%', '0%'][s.prog], unfill: s.st === 0 ? '0%' : ['100%', '46%', '0%'][s.prog], fillT: s.st === 1 && s.prog === 0 ? '0s' : s.prog === 1 ? '1.6s cubic-bezier(.3,.1,.3,1)' : '1.1s cubic-bezier(.4,0,.2,1)', wo: s.st === 1 ? 1 : 0, fr: s.st === 1 ? '32px 0 0 32px' : '32px', bi: s.st === 0 || s.prog === 2 ? '#3A1A05' : '#FFF6EA', idle: s.st === 0, busy: s.st !== 0,
+      bl: s.st === 0 ? 'Watch Ad, Deploy Live URL' : s.prog < 2 ? 'Sponsored video playing…' : 'Publishing your page…',
+      go: () => { if (s.st) return; this.setState({ st: 1, prog: 0 }); later(() => this.setState({ prog: 1 }), 60); later(() => this.setState({ prog: 2 }), 1800); later(() => this.setState({ st: 2 }), 3000); },
+      go2: ex('x2'), go3: ex('x3'), l2: ['Offline HTML', 'Ad playing…', 'HTML saved'][s.x2], l3: ['WhatsApp PNG', 'Ad playing…', 'PNG saved'][s.x3],
+      live: L, line: a + ' & ' + b + "'s invitation is deployed on your OvidSi subdomain.",
+      drops: Array.from({ length: 11 }, (_, i) => ({ a: i * 32.7, y: -(104 + (i * 17) % 34), z: 8 + (i * 7) % 15, d: (0.18 + (i % 4) * 0.03).toFixed(2) })),
+      cl: s.cp ? 'Copied' : 'Copy', copy: () => { try { navigator.clipboard && navigator.clipboard.writeText('https://' + d.slug + '.ovidsi.com').catch(() => {}); } catch (e) {} this.setState({ cp: true }); later(() => this.setState({ cp: false }), 1600); },
+      back: () => nav && nav('invite'), done: () => nav && nav('pages'),
+    };
+  }
+}
