@@ -34,7 +34,17 @@ export const champagne = (o) =>
   );
 
 /** Outline of a stepped opening. steps: [[in, up], ...] from the shoulders to the crown. grow moves every edge outwards. */
-export function stepped({ x = 195, half = 120, top = 140, bottom = 560, steps = [[14, 12], [14, 12]], grow = 0 } = {}) {
+export function stepped({
+  x = 195,
+  half = 120,
+  top = 140,
+  bottom = 560,
+  steps = [
+    [14, 12],
+    [14, 12],
+  ],
+  grow = 0,
+} = {}) {
   const left = [];
   let px = x - half - grow;
   let py = top + steps.reduce((s, [, up]) => s + up, 0) - grow;

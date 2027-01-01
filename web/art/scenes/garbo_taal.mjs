@@ -1,8 +1,42 @@
 // A pierced clay garbo lit from within throws circles of light over an indigo wall; crossed dandiya sticks, a mirror-work toran above.
 
 import {
-  H, TAU, W, ball, border, catenary, clamp, contactShadow, diya, fbm, flame, floret, garland, garlandFlowers, glint, glow, glowing, gold,
-  lathe, lightDiya, mandala, mirrored, mix, model, noise, paste, pixels, pose, rectPath, relief, rgba, rng, smooth, solid, tassel, tube,
+  H,
+  TAU,
+  W,
+  ball,
+  border,
+  catenary,
+  clamp,
+  contactShadow,
+  diya,
+  fbm,
+  flame,
+  floret,
+  garland,
+  garlandFlowers,
+  glint,
+  glow,
+  glowing,
+  gold,
+  lathe,
+  lightDiya,
+  mandala,
+  mirrored,
+  mix,
+  model,
+  noise,
+  paste,
+  pixels,
+  pose,
+  rectPath,
+  relief,
+  rgba,
+  rng,
+  smooth,
+  solid,
+  tassel,
+  tube,
   vignette,
 } from '../kit/index.js';
 import { pane, shine } from '../kit/moments-kit.js';
@@ -49,19 +83,33 @@ function lightCircles(ctx) {
   }
 }
 function wall({ ctx }) {
-  paste(ctx, pixels(W, H, (x, y) => {
-    const d = Math.hypot(x - HEART[0], (y - HEART[1]) * 1.05);
-    const warm = Math.exp(-((d / 168) ** 2));
-    const rough = 0.05 * fbm(x * 0.03, y * 0.03, { octaves: 5, seed: 4 }) + 0.03 * noise(x * 0.12, y * 0.2, 7);
-    const key = 0.16 * clamp(1 - Math.hypot(x - 40, y - 80) / 420);
-    const k = 1 + rough * 4 + key * 2;
-    const hot = warm * warm;
-    return [20 * k + 190 * hot + 62 * warm, 16 * k + 92 * hot + 12 * warm, 74 * k * (1 - 0.6 * hot)];
-  }));
+  paste(
+    ctx,
+    pixels(W, H, (x, y) => {
+      const d = Math.hypot(x - HEART[0], (y - HEART[1]) * 1.05);
+      const warm = Math.exp(-((d / 168) ** 2));
+      const rough = 0.05 * fbm(x * 0.03, y * 0.03, { octaves: 5, seed: 4 }) + 0.03 * noise(x * 0.12, y * 0.2, 7);
+      const key = 0.16 * clamp(1 - Math.hypot(x - 40, y - 80) / 420);
+      const k = 1 + rough * 4 + key * 2;
+      const hot = warm * warm;
+      return [20 * k + 190 * hot + 62 * warm, 16 * k + 92 * hot + 12 * warm, 74 * k * (1 - 0.6 * hot)];
+    }),
+  );
   lightCircles(ctx);
   // the cloth on the ground: an embroidered round, seen at a slant
   const ground = 396;
-  pane(ctx, [[0, ground], [W, ground], [W, H], [0, H]], ['#4a1230', '#2a0c34', '#140a2c'], [0, ground], [0, H]);
+  pane(
+    ctx,
+    [
+      [0, ground],
+      [W, ground],
+      [W, H],
+      [0, H],
+    ],
+    ['#4a1230', '#2a0c34', '#140a2c'],
+    [0, ground],
+    [0, H],
+  );
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, ground, W, H);
@@ -93,7 +141,18 @@ function wall({ ctx }) {
   ctx.fillRect(0, (ground - 430) / 0.42, W, H);
   ctx.restore();
   glow(ctx, CX, 424, 210, '#ff9a3c', 0.6, { flat: 0.3 });
-  pane(ctx, [[0, ground - 10], [W, ground - 10], [W, ground + 6], [0, ground + 6]], ['rgba(16,6,40,0)', 'rgba(16,6,40,.5)', 'rgba(16,6,40,0)'], [0, ground - 10], [0, ground + 6]);
+  pane(
+    ctx,
+    [
+      [0, ground - 10],
+      [W, ground - 10],
+      [W, ground + 6],
+      [0, ground + 6],
+    ],
+    ['rgba(16,6,40,0)', 'rgba(16,6,40,.5)', 'rgba(16,6,40,0)'],
+    [0, ground - 10],
+    [0, ground + 6],
+  );
   vignette(ctx, { color: '#07051f', alpha: 0.66, clear: 0.4 });
 }
 
@@ -105,20 +164,27 @@ function dandiya(ctx, from, to, { r = 6, colors, seed = 1 }) {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const rings = [0.02, 0.3, 0.335, 0.62, 0.655, 0.93, 0.97];
   model()
-    .add(tube([from, to], (t) => r * (0.9 + 0.1 * Math.cos(t * TAU)) * (rings.some((q) => Math.abs(t - q) < 3 / length) ? 1.22 : 1) * (t > 0.995 || t < 0.005 ? 0.6 : 1)), {
-      grid: [48, 520],
-      material: a,
-      extra: [b, gold.k22(), solid(C.white, { shine: 0.3 })],
-      paint: (u, v, o) => {
-        if (rings.some((q) => Math.abs(v - q) < 3.4 / length)) {
-          o.material = 2;
-          return;
-        }
-        const wind = (((v * length) / 34 + u) % 1 + 1) % 1;
-        if (wind < 0.42) o.material = 1;
-        else if (wind < 0.47 || wind > 0.95) o.material = 3;
+    .add(
+      tube(
+        [from, to],
+        (t) =>
+          r * (0.9 + 0.1 * Math.cos(t * TAU)) * (rings.some((q) => Math.abs(t - q) < 3 / length) ? 1.22 : 1) * (t > 0.995 || t < 0.005 ? 0.6 : 1),
+      ),
+      {
+        grid: [48, 520],
+        material: a,
+        extra: [b, gold.k22(), solid(C.white, { shine: 0.3 })],
+        paint: (u, v, o) => {
+          if (rings.some((q) => Math.abs(v - q) < 3.4 / length)) {
+            o.material = 2;
+            return;
+          }
+          const wind = ((((v * length) / 34 + u) % 1) + 1) % 1;
+          if (wind < 0.42) o.material = 1;
+          else if (wind < 0.47 || wind > 0.95) o.material = 3;
+        },
       },
-    })
+    )
     .render({ inPlace: true, reach: 5 })
     .draw(ctx, 0, 0, { shadow: { dx: 7, dy: 11, blur: 7, alpha: 0.5, color: '#08041e' } });
   const rand = rng(seed);
@@ -153,13 +219,23 @@ const pompom = (color, r = 7) =>
 
 function sticks({ ctx }) {
   const cross = [CX, 392];
-  const reach = (s, far, near) => [[cross[0] - s * near * 0.72, cross[1] + near * 0.7], [cross[0] + s * far * 0.7, cross[1] - far * 0.95]];
+  const reach = (s, far, near) => [
+    [cross[0] - s * near * 0.72, cross[1] + near * 0.7],
+    [cross[0] + s * far * 0.7, cross[1] - far * 0.95],
+  ];
   const [a0, a1] = reach(1, 224, 90);
   const [b0, b1] = reach(-1, 224, 90);
   dandiya(ctx, b0, b1, { colors: [C.yellow, C.red], seed: 5 });
   dandiya(ctx, a0, a1, { colors: [C.red, C.indigo], seed: 2 });
-  for (const [[x, y], s] of [[a1, 1], [b1, -1]]) {
-    const cords = [[s * 9, 24, C.yellow], [s * 2, 34, C.pink], [s * -5, 22, C.green]];
+  for (const [[x, y], s] of [
+    [a1, 1],
+    [b1, -1],
+  ]) {
+    const cords = [
+      [s * 9, 24, C.yellow],
+      [s * 2, 34, C.pink],
+      [s * -5, 22, C.green],
+    ];
     ctx.lineWidth = 1;
     for (const [dx, dy, c] of cords) {
       ctx.strokeStyle = mix(C.yellow, '#7a2a10', 0.3);
@@ -176,11 +252,40 @@ function sticks({ ctx }) {
 
 function garbo() {
   const k = POT.h / 112;
-  const profile = [[0, 0], [20, 0], [24, -2], [40, -12], [54, -30], [59, -48], [55, -66], [42, -80], [28, -88], [24, -93], [25, -97], [33, -102], [35, -105], [32, -107], [24, -104]].map(([r, y]) => [r * k, y * k]);
+  const profile = [
+    [0, 0],
+    [20, 0],
+    [24, -2],
+    [40, -12],
+    [54, -30],
+    [59, -48],
+    [55, -66],
+    [42, -80],
+    [28, -88],
+    [24, -93],
+    [25, -97],
+    [33, -102],
+    [35, -105],
+    [32, -107],
+    [24, -104],
+  ].map(([r, y]) => [r * k, y * k]);
   const clayPot = solid('#a8481f', { shine: 0.1, gloss: 18, wrap: 0.34, occlude: 0.6 });
   const inner = glowing(['#b83a08', '#ff8a1c', '#ffc448', '#ffeaa0']);
-  const holes = [[0.27, 22, 0.013, 'dot'], [0.355, 18, 0.034, 'petal'], [0.455, 24, 0.016, 'dot'], [0.545, 18, 0.036, 'petal'], [0.635, 20, 0.014, 'dot']];
-  const bands = [[0.215, C.white], [0.235, C.red], [0.69, C.red], [0.71, C.white], [0.77, C.yellow], [0.9, C.red]];
+  const holes = [
+    [0.27, 22, 0.013, 'dot'],
+    [0.355, 18, 0.034, 'petal'],
+    [0.455, 24, 0.016, 'dot'],
+    [0.545, 18, 0.036, 'petal'],
+    [0.635, 20, 0.014, 'dot'],
+  ];
+  const bands = [
+    [0.215, C.white],
+    [0.235, C.red],
+    [0.69, C.red],
+    [0.71, C.white],
+    [0.77, C.yellow],
+    [0.9, C.red],
+  ];
   return model()
     .add(lathe(profile), {
       grid: [220, 260],
@@ -190,7 +295,7 @@ function garbo() {
       paint: (u, v, o) => {
         o.tone = 0.05 * noise(u * 20, v * 30, 3);
         for (const [row, n, r, kind] of holes) {
-          const q = (((u * n + (kind === 'dot' ? 0.5 : 0)) % 1) + 1) % 1 - 0.5;
+          const q = ((((u * n + (kind === 'dot' ? 0.5 : 0)) % 1) + 1) % 1) - 0.5;
           const dy = (v - row) / r;
           const dx = (q * (kind === 'dot' ? 0.075 : 0.052) * 22) / n / (kind === 'dot' ? 0.0135 : 0.0165);
           const d = kind === 'dot' ? Math.hypot(dx, dy) : Math.hypot(dx * (1 + 0.5 * dy), dy * 0.9);
@@ -204,7 +309,7 @@ function garbo() {
         bands.forEach(([row], i) => {
           if (Math.abs(v - row) < 0.0085) o.material = 2 + i;
         });
-        const bead = (((u * 46) % 1) + 1) % 1 - 0.5;
+        const bead = ((((u * 46) % 1) + 1) % 1) - 0.5;
         if (Math.hypot(bead * 0.9, (v - 0.74) * 46) < 0.34) o.material = 2;
       },
     })
@@ -226,7 +331,13 @@ function lamp({ ctx }) {
   const flowers = garlandFlowers({ size: 6.4, orange: '#f5820f', yellow: '#ffc21f' });
   garland(ctx, catenary([x - 70, y - 4], [x + 70, y - 4], 15), flowers, { pattern: 'oyorgo', step: 8, rows: 2 });
   const cup = diya({ size: 23 });
-  for (const [dx, dy] of [[-106, 2], [106, 2], [-150, -10], [150, -10]]) lightDiya(ctx, cup, x + dx, y + dy, { flameH: 16 });
+  for (const [dx, dy] of [
+    [-106, 2],
+    [106, 2],
+    [-150, -10],
+    [150, -10],
+  ])
+    lightDiya(ctx, cup, x + dx, y + dy, { flameH: 16 });
 }
 
 // ---- the toran ----
@@ -252,36 +363,60 @@ function toranCloth({ ctx }) {
     const second = cloths[(i + 1) % 3];
     const x = (i + 0.5) * w;
     r.raise(flag(i, 0.985), { height: 2, bevel: 1.6, material: id(main) });
-    r.raise((g) => {
-      g.lineWidth = 2;
-      g.stroke(new Path2D(flag(i, 0.84)));
-    }, { height: 0.8, bevel: 0.8, inside: true, material: id(C.white) });
+    r.raise(
+      (g) => {
+        g.lineWidth = 2;
+        g.stroke(new Path2D(flag(i, 0.84)));
+      },
+      { height: 0.8, bevel: 0.8, inside: true, material: id(C.white) },
+    );
     r.raise((g) => floret(g, { x, y: 68, r: 15, petals: 8, heart: 0.1 }), { height: 1, bevel: 1.2, inside: true, material: id(second) });
-    r.raise((g) => floret(g, { x, y: 68, r: 9.4, petals: 8, rot: 0.39, heart: 0.5 }), { height: 0.8, bevel: 0.8, inside: true, material: id(C.white) });
-    r.raise((g) => {
-      for (const s of [-1, 1]) floret(g, { x: x + s * 15, y: 52, r: 4.6, petals: 5, heart: 0.3 });
-      floret(g, { x, y: 92, r: 5, petals: 5, heart: 0.3 });
-    }, { height: 0.9, bevel: 0.8, inside: true, material: id(i % 3 === 2 ? C.pink : C.green) });
+    r.raise((g) => floret(g, { x, y: 68, r: 9.4, petals: 8, rot: 0.39, heart: 0.5 }), {
+      height: 0.8,
+      bevel: 0.8,
+      inside: true,
+      material: id(C.white),
+    });
+    r.raise(
+      (g) => {
+        for (const s of [-1, 1]) floret(g, { x: x + s * 15, y: 52, r: 4.6, petals: 5, heart: 0.3 });
+        floret(g, { x, y: 92, r: 5, petals: 5, heart: 0.3 });
+      },
+      { height: 0.9, bevel: 0.8, inside: true, material: id(i % 3 === 2 ? C.pink : C.green) },
+    );
     mirrors.push([x, 68, 5.6], [x, 92, 1.9], [x - 15, 52, 1.8], [x + 15, 52, 1.8]);
   }
   r.raise(rectPath(-6, -4, W + 12, 48), { height: 3, bevel: 1.4, material: id(C.indigo), flatten: 0 });
-  r.raise((g) => {
-    border(g, { x: -6, y: 36, w: W + 12, h: 7, kind: 'petals' });
-    border(g, { x: -6, y: 2, w: W + 12, h: 6, kind: 'diamonds' });
-  }, { height: 0.9, bevel: 0.9, inside: true, material: id(C.yellow) });
-  r.raise((g) => {
-    g.fillRect(-6, 10, W + 12, 1.3);
-    g.fillRect(-6, 33, W + 12, 1.3);
-  }, { height: 0.8, bevel: 0.6, inside: true, material: id(C.white) });
+  r.raise(
+    (g) => {
+      border(g, { x: -6, y: 36, w: W + 12, h: 7, kind: 'petals' });
+      border(g, { x: -6, y: 2, w: W + 12, h: 6, kind: 'diamonds' });
+    },
+    { height: 0.9, bevel: 0.9, inside: true, material: id(C.yellow) },
+  );
+  r.raise(
+    (g) => {
+      g.fillRect(-6, 10, W + 12, 1.3);
+      g.fillRect(-6, 33, W + 12, 1.3);
+    },
+    { height: 0.8, bevel: 0.6, inside: true, material: id(C.white) },
+  );
   for (let i = 0; i < 14; i++) {
     const x = (i + 0.5) * (W / 14);
-    r.raise((g) => floret(g, { x, y: 22, r: 10, petals: 8, heart: 0.1 }), { height: 1, bevel: 1, inside: true, material: id(i % 2 ? C.red : C.pink) });
+    r.raise((g) => floret(g, { x, y: 22, r: 10, petals: 8, heart: 0.1 }), {
+      height: 1,
+      bevel: 1,
+      inside: true,
+      material: id(i % 2 ? C.red : C.pink),
+    });
     r.raise((g) => floret(g, { x, y: 22, r: 6, petals: 8, rot: 0.39, heart: 0.5 }), { height: 0.8, bevel: 0.7, inside: true, material: id(C.white) });
     mirrors.push([x, 22, 3.7]);
   }
   // rows of thread
   r.ripple((x, y) => 0.09 * Math.sin((x + y) * 3.1) + 0.06 * Math.sin((x - y) * 4.3));
-  r.render(colors.map((c) => solid(c, { wrap: 0.42, shine: 0.05, occlude: 0.7 }))).draw(ctx, 0, 0, { shadow: { dx: 5, dy: 9, blur: 6, alpha: 0.6, color: '#06031c' } });
+  r.render(colors.map((c) => solid(c, { wrap: 0.42, shine: 0.05, occlude: 0.7 }))).draw(ctx, 0, 0, {
+    shadow: { dx: 5, dy: 9, blur: 6, alpha: 0.6, color: '#06031c' },
+  });
   for (const [x, y, q] of mirrors) mirror(ctx, x, y, q, rand);
   const lift = ctx.createLinearGradient(0, 0, 0, 112);
   lift.addColorStop(0, 'rgba(12,6,44,.5)');
@@ -295,13 +430,18 @@ function toranCloth({ ctx }) {
   const balls = [pompom(C.yellow, 5), pompom(C.red, 5), pompom(C.pink, 5), pompom(C.green, 5)];
   for (let i = 0; i < n; i++) balls[i % 2].draw(ctx, (i + 0.5) * w, 111, { shadow: cloth });
   mirrored(ctx, (g, s) => {
-    for (const [x, length] of [[8, 150], [0 + w, 74]]) {
+    for (const [x, length] of [
+      [8, 150],
+      [0 + w, 74],
+    ]) {
       if (s < 0 && x > W) continue;
       for (let i = 0; i * 15 < length; i++) {
         const y = 74 + i * 15;
         balls[(i + (s > 0 ? 0 : 1)) % 4].draw(g, x, y, { scale: 0.92, shadow: cloth });
       }
-      tassel({ h: 26, material: solid(s > 0 ? C.yellow : C.red, { wrap: 0.5 }), head: gold.k22(), cord: 4 }).draw(g, x, 74 + length - 4, { shadow: cloth });
+      tassel({ h: 26, material: solid(s > 0 ? C.yellow : C.red, { wrap: 0.5 }), head: gold.k22(), cord: 4 }).draw(g, x, 74 + length - 4, {
+        shadow: cloth,
+      });
     }
   });
 }

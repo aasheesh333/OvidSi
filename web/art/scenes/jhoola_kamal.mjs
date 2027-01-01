@@ -1,8 +1,40 @@
 // A lotus hammock on leafy ropes under a blossoming tree, by a quiet lake at first light. Nobody in it yet.
 
 import {
-  W, bell, bouquet, clamp, cloud, curve, fiveflower, godRays, gold, haze, hills, jasmineBud, leaf, lightPath, lotus, lotusBud, model,
-  noise, paste, petalSkin, ribbon, rng, rope, sheet, sky, smooth, solid, sparks, spray, treeline, variants, walk, water,
+  W,
+  bell,
+  bouquet,
+  clamp,
+  cloud,
+  curve,
+  fiveflower,
+  godRays,
+  gold,
+  haze,
+  hills,
+  jasmineBud,
+  leaf,
+  lightPath,
+  lotus,
+  lotusBud,
+  model,
+  noise,
+  paste,
+  petalSkin,
+  ribbon,
+  rng,
+  rope,
+  sheet,
+  sky,
+  smooth,
+  solid,
+  sparks,
+  spray,
+  tassel,
+  treeline,
+  variants,
+  walk,
+  water,
 } from '../kit/index.js';
 import { lilyPad } from '../kit/moments-kit.js';
 
@@ -15,11 +47,18 @@ const SAGE = ['#8ba888', '#a4bb98', '#749476'];
 const hang = { l: 92, r: 298, top: 62, y: 292 };
 
 function lake({ ctx }) {
-  paste(ctx, sky({
-    stops: ['#f7cdb4', '#fbdcc6', '#fdeada', '#fff5e6', '#fdebd2'],
-    clouds: 0.36, cloudLight: '#fffaf1', cloudShade: '#f1bfa8', horizon: SHORE, seed: 5,
-    sun: { x: 92, y: 290, r: 210, color: '#ffe3ae', power: 0.5 },
-  }));
+  paste(
+    ctx,
+    sky({
+      stops: ['#f7cdb4', '#fbdcc6', '#fdeada', '#fff5e6', '#fdebd2'],
+      clouds: 0.36,
+      cloudLight: '#fffaf1',
+      cloudShade: '#f1bfa8',
+      horizon: SHORE,
+      seed: 5,
+      sun: { x: 92, y: 290, r: 210, color: '#ffe3ae', power: 0.5 },
+    }),
+  );
   cloud(ctx, { x: 318, y: 286, w: 170, h: 38, color: '#fffaf2', shade: '#f2c8b4', alpha: 0.7, seed: 4 });
   hills(ctx, { y: SHORE, height: 70, color: '#cfd3bd', air: '#fce8d6', mist: 0.85, seed: 4, depth: 10 });
   hills(ctx, { y: SHORE, height: 40, color: '#b3c2a4', air: '#f8e6d2', mist: 0.78, seed: 11, depth: 10 });
@@ -32,7 +71,17 @@ function lake({ ctx }) {
   water(ctx, { y: SHORE, color: '#f9dfca', deep: '#c6ccb0', alpha: 0.44, ripple: 0.7, glints: 70, shine: '#fffaf0', from: 120 });
   lightPath(ctx, { x: 96, y: SHORE + 3, h: 100, w: 26, color: '#fff3cf', alpha: 0.4 });
   godRays(ctx, { x: -10, y: -40, angle: 0.95, spread: 0.7, color: '#fff3d8', alpha: 0.3, blur: 8 });
-  for (const [x, y, r, t] of [[36, 418, 30, 1], [84, 434, 22, 3], [8, 446, 26, 5], [344, 420, 27, 4], [384, 438, 30, 2], [300, 436, 20, 0.5], [196, 470, 24, 2.5], [130, 486, 30, 4.4], [268, 492, 32, 1.2]])
+  for (const [x, y, r, t] of [
+    [36, 418, 30, 1],
+    [84, 434, 22, 3],
+    [8, 446, 26, 5],
+    [344, 420, 27, 4],
+    [384, 438, 30, 2],
+    [300, 436, 20, 0.5],
+    [196, 470, 24, 2.5],
+    [130, 486, 30, 4.4],
+    [268, 492, 32, 1.2],
+  ])
     lilyPad(ctx, x, y, r, { turn: t, color: '#8fae86', light: '#c8d8ae', deep: '#64886a' });
   const bloom = { base: '#ffeade', tip: '#ee9a80' };
   lotus({ size: 24, view: 0.8, seed: 5, ...bloom }).draw(ctx, 42, 412);
@@ -66,7 +115,10 @@ function sling(front) {
           if (v < 0.035) o.material = 1;
           else if (v > 0.07 && v < 0.2) {
             const e = (v - 0.135) / 0.06;
-            if (Math.abs(q * 2.1 + e * 0.6) < 0.62 * (1 - e * e)) { o.material = Math.round(u * 34) % 3 ? 1 : 2; o.bump = 0.3; }
+            if (Math.abs(q * 2.1 + e * 0.6) < 0.62 * (1 - e * e)) {
+              o.material = Math.round(u * 34) % 3 ? 1 : 2;
+              o.bump = 0.3;
+            }
           } else if (v > 0.235 && v < 0.255) o.material = 1;
           if (!front) o.tone = -0.16;
         },
@@ -82,14 +134,21 @@ function cushion() {
       (u, v) => {
         const a = u * Math.PI * 2;
         const b = (v - 0.5) * Math.PI;
-        return [64 * pow(Math.cos(b), 0.55) * pow(Math.cos(a), 0.7), 25 * pow(Math.sin(b), 0.9) - 3 * Math.cos(a * 2), 24 * pow(Math.cos(b), 0.6) * pow(Math.sin(a), 0.7)];
+        return [
+          64 * pow(Math.cos(b), 0.55) * pow(Math.cos(a), 0.7),
+          25 * pow(Math.sin(b), 0.9) - 3 * Math.cos(a * 2),
+          24 * pow(Math.cos(b), 0.6) * pow(Math.sin(a), 0.7),
+        ];
       },
       {
         grid: [120, 70],
         material: solid('#f6e6d2', { shade: '#c4937c', light: '#fff8ec', wrap: 0.45, shine: 0.03 }),
         extra: [solid(SAGE[1], { wrap: 0.5 })],
         paint: (u, v, o) => {
-          if (Math.abs(v - 0.5) < 0.022) { o.material = 1; o.bump = 0.8; }
+          if (Math.abs(v - 0.5) < 0.022) {
+            o.material = 1;
+            o.bump = 0.8;
+          }
           o.bump += 0.4 * noise(u * 14, v * 5, 2);
         },
       },
@@ -128,34 +187,100 @@ function petals(foot, tips, { hollow = 1, dim = 0 } = {}) {
 function swing({ ctx }) {
   const shadow = { dx: 3, dy: 5, blur: 5, alpha: 0.28, color: '#7a4434' };
   sling(false).draw(ctx);
-  petals([CX, 388], [[-104, -62, 50], [104, -62, 50], [-76, -88, 52], [76, -88, 52], [-40, -106, 54], [40, -106, 54], [0, -112, 56]], { hollow: -0.7, dim: 0.05 }).draw(ctx, 0, 0, { shadow });
+  petals(
+    [CX, 388],
+    [
+      [-104, -62, 50],
+      [104, -62, 50],
+      [-76, -88, 52],
+      [76, -88, 52],
+      [-40, -106, 54],
+      [40, -106, 54],
+      [0, -112, 56],
+    ],
+    { hollow: -0.7, dim: 0.05 },
+  ).draw(ctx, 0, 0, { shadow });
   cushion().draw(ctx, CX, 352, { shadow: { dx: 2, dy: 3, blur: 5, alpha: 0.3, color: '#7a4434' } });
   const wild = variants(3, (i) => fiveflower({ size: 11, ...PEACH, seed: i + 20, tilt: 0.7, heart: '#d99a3e' }));
   const sprig = variants(3, (i) => leaf({ size: 24, kind: 'olive', color: SAGE[i], seed: i, bend: 0.2 }));
-  bouquet(ctx, [
-    { sprite: sprig[0], x: 180, y: 336, rot: -1.9 }, { sprite: sprig[1], x: 190, y: 334, rot: 1.3 }, { sprite: sprig[2], x: 184, y: 336, rot: 2 },
-    { sprite: wild[0], x: 178, y: 334 }, { sprite: wild[1], x: 193, y: 337, scale: 0.85 },
-  ], { shadow: { dx: 2, dy: 3, blur: 2.4, alpha: 0.35, color: '#7a4434' } });
+  bouquet(
+    ctx,
+    [
+      { sprite: sprig[0], x: 180, y: 336, rot: -1.9 },
+      { sprite: sprig[1], x: 190, y: 334, rot: 1.3 },
+      { sprite: sprig[2], x: 184, y: 336, rot: 2 },
+      { sprite: wild[0], x: 178, y: 334 },
+      { sprite: wild[1], x: 193, y: 337, scale: 0.85 },
+    ],
+    { shadow: { dx: 2, dy: 3, blur: 2.4, alpha: 0.35, color: '#7a4434' } },
+  );
   sling(true).draw(ctx, 0, 0, { shadow });
-  petals([CX, 408], [[-103, -84, 40], [103, -84, 40], [-84, -68, 48], [84, -68, 48], [-47, -58, 52], [47, -58, 52], [0, -52, 58]]).draw(ctx, 0, 0, { shadow });
-  const leaves = variants(6, (i) => leaf({ size: 19, kind: i % 2 ? 'olive' : 'plain', color: SAGE[i % 3], seed: i, bend: 0.14 * (i - 2.5), turn: 0.2 * (i - 2.5) }));
+  petals(
+    [CX, 408],
+    [
+      [-103, -84, 40],
+      [103, -84, 40],
+      [-84, -68, 48],
+      [84, -68, 48],
+      [-47, -58, 52],
+      [47, -58, 52],
+      [0, -52, 58],
+    ],
+  ).draw(ctx, 0, 0, { shadow });
+  tassel({ h: 30, r: 4, material: solid(SAGE[0], { wrap: 0.5 }), head: gold.k14(), cord: 0 }).draw(ctx, CX, 403, { shadow });
+  const leaves = variants(6, (i) =>
+    leaf({ size: 19, kind: i % 2 ? 'olive' : 'plain', color: SAGE[i % 3], seed: i, bend: 0.14 * (i - 2.5), turn: 0.2 * (i - 2.5) }),
+  );
   const bloom = variants(3, (i) => fiveflower({ size: 7.5, ...PEACH, seed: i + 3, tilt: 0.2 + 0.1 * i, heart: '#d99a3e' }));
   const rand = rng(5);
-  for (const [x, s] of [[hang.l, 1], [hang.r, -1]]) {
-    const line = curve([[x - s * 2, -12], [x + s * 1.5, hang.top + 60], [x - s * 1, 200], [x, hang.y + 4]]);
-    rope(ctx, [[x - s * 2, -12], [x + s * 1.5, hang.top + 60], [x - s * 1, 200], [x, hang.y + 4]], { r: 1.9, material: solid('#c9b48c', { wrap: 0.4 }), twist: 0.5 });
+  for (const [x, s] of [
+    [hang.l, 1],
+    [hang.r, -1],
+  ]) {
+    const line = curve([
+      [x - s * 2, -12],
+      [x + s * 1.5, hang.top + 60],
+      [x - s * 1, 200],
+      [x, hang.y + 4],
+    ]);
+    rope(
+      ctx,
+      [
+        [x - s * 2, -12],
+        [x + s * 1.5, hang.top + 60],
+        [x - s * 1, 200],
+        [x, hang.y + 4],
+      ],
+      { r: 1.9, material: solid('#c9b48c', { wrap: 0.4 }), twist: 0.5 },
+    );
     walk(line, 9.5, (px, py, a, i) => {
       const side = i % 2 ? 1 : -1;
-      rand.pick(leaves).draw(ctx, px, py, { rot: Math.PI + side * rand.range(0.5, 0.95), scale: rand.range(0.8, 1.1), shadow: { dx: 1.6, dy: 2.4, blur: 2, alpha: 0.26, color: '#7a4434' } });
-      if (i % 5 === 2) bloom[i % 3].draw(ctx, px + side * 2, py, { rot: 0.1 * side, shadow: { dx: 1.6, dy: 2.4, blur: 2, alpha: 0.26, color: '#7a4434' } });
+      rand
+        .pick(leaves)
+        .draw(ctx, px, py, {
+          rot: Math.PI + side * rand.range(0.5, 0.95),
+          scale: rand.range(0.8, 1.1),
+          shadow: { dx: 1.6, dy: 2.4, blur: 2, alpha: 0.26, color: '#7a4434' },
+        });
+      if (i % 5 === 2)
+        bloom[i % 3].draw(ctx, px + side * 2, py, { rot: 0.1 * side, shadow: { dx: 1.6, dy: 2.4, blur: 2, alpha: 0.26, color: '#7a4434' } });
     });
     // the knot where rope and cloth meet
     const big = variants(3, (i) => fiveflower({ size: 15, ...PEACH, seed: i + 9, tilt: 0.3, turn: -0.2 * s }));
-    bouquet(ctx, [
-      { sprite: leaves[1], x: x - 4, y: hang.y, rot: -2.1, scale: 1.7 }, { sprite: leaves[3], x: x + 4, y: hang.y, rot: 2.1, scale: 1.7 },
-      { sprite: leaves[2], x, y: hang.y + 2, rot: 3.1, scale: 1.8 }, { sprite: leaves[5], x: x - 3, y: hang.y - 2, rot: -0.9, scale: 1.5 }, { sprite: leaves[0], x: x + 3, y: hang.y - 2, rot: 0.9, scale: 1.5 },
-      { sprite: big[0], x: x - s * 7, y: hang.y + 5, scale: 0.8 }, { sprite: big[1], x: x + s * 7, y: hang.y - 6, scale: 0.72 }, { sprite: big[2], x, y: hang.y + 1 },
-    ], { shadow: { dx: 2, dy: 3.4, blur: 3, alpha: 0.3, color: '#7a4434' } });
+    bouquet(
+      ctx,
+      [
+        { sprite: leaves[1], x: x - 4, y: hang.y, rot: -2.1, scale: 1.7 },
+        { sprite: leaves[3], x: x + 4, y: hang.y, rot: 2.1, scale: 1.7 },
+        { sprite: leaves[2], x, y: hang.y + 2, rot: 3.1, scale: 1.8 },
+        { sprite: leaves[5], x: x - 3, y: hang.y - 2, rot: -0.9, scale: 1.5 },
+        { sprite: leaves[0], x: x + 3, y: hang.y - 2, rot: 0.9, scale: 1.5 },
+        { sprite: big[0], x: x - s * 7, y: hang.y + 5, scale: 0.8 },
+        { sprite: big[1], x: x + s * 7, y: hang.y - 6, scale: 0.72 },
+        { sprite: big[2], x, y: hang.y + 1 },
+      ],
+      { shadow: { dx: 2, dy: 3.4, blur: 3, alpha: 0.3, color: '#7a4434' } },
+    );
   }
 }
 
@@ -171,25 +296,86 @@ function canopy({ ctx }) {
     ctx.fillStyle = bark;
     ribbon(ctx, curve(points), (t) => width * (1 - t * 0.76));
   };
-  branch([[-12, 50], [40, 34], [98, 32], [156, 18], [226, 26]], 10);
-  branch([[402, 26], [350, 34], [296, 26], [240, 12]], 8.5);
-  const green = variants(7, (i) => leaf({ size: 29, kind: i % 2 ? 'plain' : 'olive', color: SAGE[i % 3], seed: i, bend: 0.12 * (i - 3), turn: 0.22 * (i - 3), fold: 0.4 }));
+  branch(
+    [
+      [-12, 50],
+      [40, 34],
+      [98, 32],
+      [156, 18],
+      [226, 26],
+    ],
+    10,
+  );
+  branch(
+    [
+      [402, 26],
+      [350, 34],
+      [296, 26],
+      [240, 12],
+    ],
+    8.5,
+  );
+  const green = variants(7, (i) =>
+    leaf({ size: 29, kind: i % 2 ? 'plain' : 'olive', color: SAGE[i % 3], seed: i, bend: 0.12 * (i - 3), turn: 0.22 * (i - 3), fold: 0.4 }),
+  );
   const buds = variants(3, (i) => jasmineBud({ size: 9, roll: 0.2 * (i - 1), color: '#ffd9c6' }));
   const rand = rng(8);
-  const twig = (x, y, rot, length, bend, scale = 1, pairs = 6) => spray(ctx, green, { x, y, rot, length, bend, pairs, scale, rand, stem: '#9a8a68', buds: { sprites: buds, chance: 0.2 }, shadow });
+  const twig = (x, y, rot, length, bend, scale = 1, pairs = 6) =>
+    spray(ctx, green, { x, y, rot, length, bend, pairs, scale, rand, stem: '#9a8a68', buds: { sprites: buds, chance: 0.2 }, shadow });
   for (const a of [
-    [150, 20, 1.5, 78, 0.5, 0.78, 5], [214, 24, 1.8, 62, 0.5, 0.62, 4], [110, 32, 2.5, 62, -0.3, 0.8, 5], [44, 36, 2.9, 88, -0.25, 1], [2, 54, 2.65, 120, 0.3, 1.05, 7],
-    [4, 96, 3, 120, 0.1, 0.95, 7], [70, 34, 0.9, 70, 0.5, 0.9, 5], [18, 36, 0.35, 60, 0.5, 1, 4],
-    [300, 26, -1.5, 66, -0.45, 0.72, 5], [252, 16, -1.9, 50, -0.5, 0.6, 4], [338, 32, -2.6, 70, 0.3, 0.84, 5], [388, 36, -2.75, 124, -0.25, 1.05, 7],
-    [390, 88, -3, 122, -0.1, 0.95, 7], [360, 34, -0.8, 64, -0.5, 0.9, 5], [390, 34, -0.2, 56, -0.4, 0.95, 4],
-  ]) twig(...a);
+    [150, 20, 1.5, 78, 0.5, 0.78, 5],
+    [214, 24, 1.8, 62, 0.5, 0.62, 4],
+    [110, 32, 2.5, 62, -0.3, 0.8, 5],
+    [44, 36, 2.9, 88, -0.25, 1],
+    [2, 54, 2.65, 120, 0.3, 1.05, 7],
+    [4, 96, 3, 120, 0.1, 0.95, 7],
+    [70, 34, 0.9, 70, 0.5, 0.9, 5],
+    [18, 36, 0.35, 60, 0.5, 1, 4],
+    [300, 26, -1.5, 66, -0.45, 0.72, 5],
+    [252, 16, -1.9, 50, -0.5, 0.6, 4],
+    [338, 32, -2.6, 70, 0.3, 0.84, 5],
+    [388, 36, -2.75, 124, -0.25, 1.05, 7],
+    [390, 88, -3, 122, -0.1, 0.95, 7],
+    [360, 34, -0.8, 64, -0.5, 0.9, 5],
+    [390, 34, -0.2, 56, -0.4, 0.95, 4],
+  ])
+    twig(...a);
   const tones = [PEACH, { base: '#f6b79a', tip: '#fff8ee' }, { base: '#ea8f73', tip: '#ffe3d2' }];
-  const bloom = variants(9, (i) => fiveflower({ size: 17, ...tones[i % 3], seed: i + 1, turn: 0.3 * ((i % 3) - 1), tilt: 0.24 + 0.08 * (i % 4), roll: i * 0.7, heart: '#d99a3e' }));
+  const bloom = variants(9, (i) =>
+    fiveflower({ size: 17, ...tones[i % 3], seed: i + 1, turn: 0.3 * ((i % 3) - 1), tilt: 0.24 + 0.08 * (i % 4), roll: i * 0.7, heart: '#d99a3e' }),
+  );
   const at = [
-    [12, 34, 1.3], [44, 18, 1.15], [34, 52, 1.05], [70, 40, 0.95], [6, 72, 1.1], [92, 20, 1.05], [118, 38, 0.9], [26, 92, 0.85], [140, 14, 0.85], [162, 28, 0.7], [8, 122, 0.9], [20, 150, 0.66],
-    [380, 30, 1.3], [348, 18, 1.1], [358, 50, 1.05], [322, 34, 0.95], [386, 74, 1.1], [298, 16, 0.9], [276, 30, 0.7], [368, 92, 0.85], [384, 120, 0.9], [374, 150, 0.66], [252, 12, 0.66], [206, 18, 0.66], [228, 26, 0.6],
+    [12, 34, 1.3],
+    [44, 18, 1.15],
+    [34, 52, 1.05],
+    [70, 40, 0.95],
+    [6, 72, 1.1],
+    [92, 20, 1.05],
+    [118, 38, 0.9],
+    [26, 92, 0.85],
+    [140, 14, 0.85],
+    [162, 28, 0.7],
+    [8, 122, 0.9],
+    [20, 150, 0.66],
+    [380, 30, 1.3],
+    [348, 18, 1.1],
+    [358, 50, 1.05],
+    [322, 34, 0.95],
+    [386, 74, 1.1],
+    [298, 16, 0.9],
+    [276, 30, 0.7],
+    [368, 92, 0.85],
+    [384, 120, 0.9],
+    [374, 150, 0.66],
+    [252, 12, 0.66],
+    [206, 18, 0.66],
+    [228, 26, 0.6],
   ];
-  bouquet(ctx, at.map(([x, y, scale], i) => ({ sprite: bloom[(i * 4) % 9], x, y, scale, rot: (i % 5) * 0.14 - 0.28 })), { shadow });
+  bouquet(
+    ctx,
+    at.map(([x, y, scale], i) => ({ sprite: bloom[(i * 4) % 9], x, y, scale, rot: (i % 5) * 0.14 - 0.28 })),
+    { shadow },
+  );
   const chime = bell({ h: 15, material: gold.k14(), chain: 34 });
   chime.draw(ctx, 140, 22, { shadow });
   chime.draw(ctx, 250, 18, { scale: 1.1, shadow });

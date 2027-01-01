@@ -2,7 +2,6 @@
 
 import { fieldOf, isFilled, valueOf } from './fields.js';
 import { hasAnswer, normalizeExtraFields } from './extra.js';
-import { list } from './shape.js';
 import { formOf, isForChild } from './form.js';
 
 const MESSAGES = {

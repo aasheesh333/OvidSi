@@ -32,7 +32,7 @@ export default [
       events: [
         { title: 'Chaat and mocktails', dayOffset: 0, time: '19:30', venue: 'Street food counters', dress: 'Bright and easy' },
         { title: 'DJ and dance floor', dayOffset: 0, time: '20:30', venue: 'Rooftop', dress: 'Neon and denim' },
-        { title: 'Midnight chai', dayOffset: 0, time: '23:30', venue: 'Chai stall', dress: '' },
+        { title: 'Late night chai', dayOffset: 0, time: '23:30', venue: 'Chai stall', dress: '' },
       ],
     },
   },
@@ -46,7 +46,7 @@ export default [
     tier: 'pro',
     order: 81,
     palette: { ink: '#5A3D14', accent: '#E3C083', surface: '#FBF5E8', wash: '#6B4B26', deep: '#120C0D', onDeep: '#F9E8C2' },
-    fonts: { display: 'limelight', heading: 'italiana', upper: false, scale: 1.1 },
+    fonts: { display: 'limelight', heading: 'cinzel', upper: false, scale: 1.1 },
     art: {
       layers: [
         { src: 'chevron_lift/back.webp', depth: 0.1, anim: 'none' },
@@ -62,7 +62,7 @@ export default [
     ambient: 'gold_dust',
     defaults: {
       blessing: 'Going up? We saved you a place.',
-      welcome: 'Step in for an evening of jazz, good company and something sparkling. The doors open at half past seven and close when the band goes home.',
+      welcome: 'Step in for an evening of jazz, good company and something sparkling. The night ends when the band goes home.',
       dressCode: 'Black, champagne and a touch of gold',
       nearby: '',
       events: [
@@ -118,7 +118,7 @@ export default [
     tier: 'free',
     order: 83,
     palette: { ink: '#6B3B34', accent: '#A8643F', surface: '#FFF8EF', wash: '#EBA98D', deep: '#3A1F1B', onDeep: '#FFF3E6' },
-    fonts: { display: 'pinyon', heading: 'cormorant', upper: false, scale: 1.5 },
+    fonts: { display: 'great_vibes', heading: 'cormorant', upper: false, scale: 1.5 },
     art: {
       layers: [
         { src: 'jhoola_kamal/back.webp', depth: 0.1, anim: 'none' },
@@ -154,7 +154,7 @@ export default [
     tier: 'free',
     order: 84,
     palette: { ink: '#14505A', accent: '#E8C27A', surface: '#F5F8F1', wash: '#2F7480', deep: '#08303B', onDeep: '#FDF5E2' },
-    fonts: { display: 'italiana', heading: 'italiana', upper: false, scale: 1.15 },
+    fonts: { display: 'playfair', heading: 'cormorant', upper: false, scale: 1.08 },
     art: {
       layers: [
         { src: 'palna_chandni/back.webp', depth: 0.08, anim: 'none' },
@@ -190,7 +190,7 @@ export default [
     style: 'festive',
     tier: 'free',
     order: 85,
-    palette: { ink: '#8A1428', accent: '#F8B21F', surface: '#FFF6E6', wash: '#8C2F4A', deep: '#150C3E', onDeep: '#FFF1D2' },
+    palette: { ink: '#8A1428', accent: '#F8B21F', surface: '#FFF6E6', wash: '#5A2F86', deep: '#150C3E', onDeep: '#FFF1D2' },
     fonts: { display: 'rozha', heading: 'rozha', upper: false, scale: 1 },
     art: {
       layers: [
@@ -266,7 +266,7 @@ export default [
     tier: 'pro',
     order: 87,
     palette: { ink: '#1E2F66', accent: '#E2BD72', surface: '#F7F6F1', wash: '#2C437F', deep: '#0A1230', onDeep: '#FBF2DE' },
-    fonts: { display: 'bodoni', heading: 'bodoni', upper: false, scale: 1.1 },
+    fonts: { display: 'bodoni', heading: 'playfair', upper: false, scale: 1.1 },
     art: {
       layers: [
         { src: 'pachees_pachaas/back.webp', depth: 0.1, anim: 'none' },

@@ -178,7 +178,7 @@ export default [
     tier: 'free',
     order: 55,
     palette: { ink: '#4A3B2C', accent: '#96733A', surface: '#FBF7EF', wash: '#CDBBA6', deep: '#2E241A', onDeep: '#FBF3E4' },
-    fonts: { display: 'bodoni', heading: 'bodoni', upper: true, scale: 1.05 },
+    fonts: { display: 'bodoni', heading: 'bodoni', upper: true, scale: 0.94 },
     art: {
       layers: [
         { src: 'editorial_ivory_monogram/back.webp', depth: 0.14, anim: 'none' },
@@ -187,7 +187,7 @@ export default [
       tint: '',
       tintOpacity: 0,
     },
-    nameBox: { x: 50, y: 40, w: 46, h: 26, depth: 0.14 },
+    nameBox: { x: 50, y: 40, w: 50, h: 26, depth: 0.14 },
     card: 'ivory',
     reveal: 'envelope',
     ambient: 'none',

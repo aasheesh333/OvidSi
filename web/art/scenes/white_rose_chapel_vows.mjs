@@ -24,7 +24,6 @@ import {
   peony,
   rng,
   rose,
-  silk,
   smooth,
   spray,
   variants,
@@ -35,7 +34,6 @@ export const look = { names: ['Ananya', '&', 'Rohan'], font: 'pinyon', ink: '#43
 // ---- the building ----
 // Worked out in three dimensions: every pixel follows a ray to the plaster, then light is added from the windows.
 // Metres: x right, y up from the floor, z away from the viewer. Only distances near the eye are needed, so the shapes are plain formulas.
-
 
 const EYE = { y: 1.5, f: 385, horizon: 337 };
 const HALF = 2.8;
@@ -340,7 +338,6 @@ function back({ ctx }) {
 
 function aisle({ ctx }) {
   const candle = stand();
-  const ribbon = silk('#efe9dd');
   PEWS.slice(1).reverse().forEach((z, i) => {
     for (const side of [-1, 1]) {
       const [cx, cy, ck] = onPage(side * 0.94, 0, z - 0.52);

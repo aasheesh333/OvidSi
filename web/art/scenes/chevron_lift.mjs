@@ -1,14 +1,40 @@
 // The lift of a grand 1920s hotel: black marble, stepped champagne gold, doors just opening on a warm lacquered car, a coupe tower waiting.
 
 import {
-  H, W, clamp, fbm, glow, gold, lathe, marble, mirrored, mix, model, paste, pixels, rectPath, relief, rgba, solid, sparks,
+  H,
+  W,
+  clamp,
+  fbm,
+  glow,
+  gold,
+  lathe,
+  marble,
+  mirrored,
+  mix,
+  model,
+  paste,
+  pixels,
+  rectPath,
+  relief,
+  rgba,
+  solid,
+  sparks,
 } from '../kit/index.js';
 import { champagne, coupe, lacquerBlack, pane, poly, soft, sparkle, stepped } from '../kit/moments-kit.js';
 
 export const look = { names: ['Nisha'], font: 'limelight', ink: '#f8e3b4', scale: 1.2, nameBox: { x: 50, y: 42, w: 46 }, card: 'night' };
 
 const CX = W / 2;
-const DOOR = { half: 124, top: 142, bottom: 448, steps: [[15, 12], [15, 12], [18, 10]] };
+const DOOR = {
+  half: 124,
+  top: 142,
+  bottom: 448,
+  steps: [
+    [15, 12],
+    [15, 12],
+    [18, 10],
+  ],
+};
 const LEAF = 29;
 const L = CX - DOOR.half;
 const R = CX + DOOR.half;
@@ -58,19 +84,82 @@ function car({ ctx }) {
       };
       const [x0, a0, b0] = at(i / n);
       const [x1, a1, b1] = at((i + 1) / n);
-      pane(g, [[x0, a0], [x1, a1], [x1, b1], [x0, b0]], ['#1a0f0b', '#6d4f2c', '#b8925a', '#4a321c', '#150c0a'], [x0, 0], [x1, 0]);
-      pane(g, [[x0, a0], [x1, a1], [x1, b1], [x0, b0]], [[0, 'rgba(10,6,8,0)'], [0.55, 'rgba(10,6,8,.5)'], [1, 'rgba(10,6,8,.9)']], [0, t], [0, b]);
+      pane(
+        g,
+        [
+          [x0, a0],
+          [x1, a1],
+          [x1, b1],
+          [x0, b0],
+        ],
+        ['#1a0f0b', '#6d4f2c', '#b8925a', '#4a321c', '#150c0a'],
+        [x0, 0],
+        [x1, 0],
+      );
+      pane(
+        g,
+        [
+          [x0, a0],
+          [x1, a1],
+          [x1, b1],
+          [x0, b0],
+        ],
+        [
+          [0, 'rgba(10,6,8,0)'],
+          [0.55, 'rgba(10,6,8,.5)'],
+          [1, 'rgba(10,6,8,.9)'],
+        ],
+        [0, t],
+        [0, b],
+      );
     }
   };
   mirrored(ctx, side);
   // ceiling light in three steps
-  pane(ctx, [[L, 128], [R, 128], [r, t], [l, t]], ['#2b1c12', '#4a3320'], [0, 128], [0, t]);
-  [[18, 0, '#9c7740'], [34, 3, '#e6bd74'], [50, 6, '#fff0c9']].forEach(([inset, up, c]) =>
-    pane(ctx, [[L + inset, 128 + up], [R - inset, 128 + up], [r - inset * 0.62, t - 3 - up * 0.6], [l + inset * 0.62, t - 3 - up * 0.6]], [mix(c, '#7a4a1c', 0.2), c], [0, 128], [0, t]),
+  pane(
+    ctx,
+    [
+      [L, 128],
+      [R, 128],
+      [r, t],
+      [l, t],
+    ],
+    ['#2b1c12', '#4a3320'],
+    [0, 128],
+    [0, t],
+  );
+  [
+    [18, 0, '#9c7740'],
+    [34, 3, '#e6bd74'],
+    [50, 6, '#fff0c9'],
+  ].forEach(([inset, up, c]) =>
+    pane(
+      ctx,
+      [
+        [L + inset, 128 + up],
+        [R - inset, 128 + up],
+        [r - inset * 0.62, t - 3 - up * 0.6],
+        [l + inset * 0.62, t - 3 - up * 0.6],
+      ],
+      [mix(c, '#7a4a1c', 0.2), c],
+      [0, 128],
+      [0, t],
+    ),
   );
   glow(ctx, CX, 160, 130, '#ffd08a', 0.5, { flat: 0.55 });
   // floor of the car
-  pane(ctx, [[l, b], [r, b], [R, bottom], [L, bottom]], ['#3a2716', '#140d0b'], [0, b], [0, bottom]);
+  pane(
+    ctx,
+    [
+      [l, b],
+      [r, b],
+      [R, bottom],
+      [L, bottom],
+    ],
+    ['#3a2716', '#140d0b'],
+    [0, b],
+    [0, bottom],
+  );
   // edges of the back wall and the hand rail
   const trim = relief({ x: l - 6, y: t - 4, w: r - l + 12, h: b - t + 8 })
     .raise(rectPath(l, t, r - l, 2), { height: 1, bevel: 0.8 })
@@ -106,11 +195,27 @@ function lobby({ ctx }) {
     g.lineWidth = width;
     g.stroke(new Path2D(stepped({ ...DOOR, x: CX, bottom: 600, grow })));
   };
-  for (const [grow, width] of [[34, 2.4], [41, 1], [58, 2.4], [65, 1], [84, 2.4], [91, 1], [112, 2.4], [119, 1]])
+  for (const [grow, width] of [
+    [34, 2.4],
+    [41, 1],
+    [58, 2.4],
+    [65, 1],
+    [84, 2.4],
+    [91, 1],
+    [112, 2.4],
+    [119, 1],
+  ])
     wall.raise(echo(grow, width), { height: 1, bevel: 0.7 });
   // the portal: gold, lacquer, gold
-  const bands = [[20, 2.2, 0], [15.5, 3.4, 1], [11.5, 4.8, 0], [7, 3.6, 1], [3.4, 2.2, 0]];
-  for (const [grow, height, mat] of bands) wall.raise(stepped({ ...DOOR, x: CX, bottom: 600, grow }), { height, bevel: 0.9, edge: 'chamfer', material: mat, flatten: 0 });
+  const bands = [
+    [20, 2.2, 0],
+    [15.5, 3.4, 1],
+    [11.5, 4.8, 0],
+    [7, 3.6, 1],
+    [3.4, 2.2, 0],
+  ];
+  for (const [grow, height, mat] of bands)
+    wall.raise(stepped({ ...DOOR, x: CX, bottom: 600, grow }), { height, bevel: 0.9, edge: 'chamfer', material: mat, flatten: 0 });
   wall.cut(stepped({ ...DOOR, x: CX, bottom: 600 }));
   wall.render([gilt, lacquerBlack()]).draw(ctx, 0, 0, { shadow: { dx: 3, dy: 5, blur: 5, alpha: 0.8, color: '#020103' } });
   ctx.save();
@@ -128,12 +233,23 @@ function lobby({ ctx }) {
 function doors(ctx) {
   mirrored(ctx, (g, s) => {
     const x = s > 0 ? L : L;
-    const leafShape = poly([[x, 560], [x, 176], [x + 15, 176], [x + 15, 164], [x + LEAF, 164], [x + LEAF, 560]]);
+    const leafShape = poly([
+      [x, 560],
+      [x, 176],
+      [x + 15, 176],
+      [x + 15, 164],
+      [x + LEAF, 164],
+      [x + LEAF, 560],
+    ]);
     const r = relief({ x: x - 1, y: 150, w: LEAF + 3, h: 410 }).raise(leafShape, { height: 2, bevel: 0.8 });
     const chevrons = (c) => {
       for (let i = 0; i < 13; i++) {
         const y = 150 + i * 31;
-        for (const [d, thick] of [[0, 11], [15, 3.4], [21, 1.6]]) {
+        for (const [d, thick] of [
+          [0, 11],
+          [15, 3.4],
+          [21, 1.6],
+        ]) {
           c.beginPath();
           c.moveTo(x + LEAF - 3, y + d);
           c.lineTo(x + LEAF - 3, y + d + thick);
@@ -164,7 +280,14 @@ function sunburst(ctx, gilt) {
     const half = (Math.PI / n) * 0.46;
     const k = Math.abs(i - (n - 1) / 2);
     const len = [108, 92, 99, 82, 88, 72, 76, 62, 64][k];
-    const ray = (q, h) => poly([[x + 30 * Math.cos(a - h), y + 30 * Math.sin(a - h)], [x + q * Math.cos(a - h), y + q * Math.sin(a - h)], [x + (q + 5) * Math.cos(a), y + (q + 5) * Math.sin(a)], [x + q * Math.cos(a + h), y + q * Math.sin(a + h)], [x + 30 * Math.cos(a + h), y + 30 * Math.sin(a + h)]]);
+    const ray = (q, h) =>
+      poly([
+        [x + 30 * Math.cos(a - h), y + 30 * Math.sin(a - h)],
+        [x + q * Math.cos(a - h), y + q * Math.sin(a - h)],
+        [x + (q + 5) * Math.cos(a), y + (q + 5) * Math.sin(a)],
+        [x + q * Math.cos(a + h), y + q * Math.sin(a + h)],
+        [x + 30 * Math.cos(a + h), y + 30 * Math.sin(a + h)],
+      ]);
     fan.raise(ray(len, half), { height: 1.6, bevel: 1.1, edge: 'chamfer', material: i % 2 ? 1 : 0 });
     if (!(i % 2)) fan.engrave(ray(len - 9, half * 0.38), { depth: 0.8, bevel: 0.6, material: 1 });
   }
@@ -189,12 +312,33 @@ function sunburst(ctx, gilt) {
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const q = r - 6;
     const w = big ? 2.2 : 1.3;
-    marks.raise(poly([[x + (q + w * 1.4) * c, y + (q + w * 1.4) * s], [x + q * c - w * s, y + q * s + w * c], [x + (q - w * 1.4) * c, y + (q - w * 1.4) * s], [x + q * c + w * s, y + q * s - w * c]]), { height: 0.9, bevel: 0.8, material: 1 });
+    marks.raise(
+      poly([
+        [x + (q + w * 1.4) * c, y + (q + w * 1.4) * s],
+        [x + q * c - w * s, y + q * s + w * c],
+        [x + (q - w * 1.4) * c, y + (q - w * 1.4) * s],
+        [x + q * c + w * s, y + q * s - w * c],
+      ]),
+      { height: 0.9, bevel: 0.8, material: 1 },
+    );
   }
   const a = Math.PI * 1.68;
   const [c, s] = [Math.cos(a), Math.sin(a)];
-  const hand = (b, e, w0, w1) => poly([[x + b * c - w0 * s, y + b * s + w0 * c], [x + e * c - w1 * s, y + e * s + w1 * c], [x + e * c + w1 * s, y + e * s - w1 * c], [x + b * c + w0 * s, y + b * s - w0 * c]]);
-  marks.raise(hand(0, r - 15, 1.1, 0.8), { height: 1.4, bevel: 0.8 }).raise(poly([[x + (r - 16) * c - 3.4 * s, y + (r - 16) * s + 3.4 * c], [x + (r - 7) * c, y + (r - 7) * s], [x + (r - 16) * c + 3.4 * s, y + (r - 16) * s - 3.4 * c]]), { height: 1.4, bevel: 0.9 });
+  const hand = (b, e, w0, w1) =>
+    poly([
+      [x + b * c - w0 * s, y + b * s + w0 * c],
+      [x + e * c - w1 * s, y + e * s + w1 * c],
+      [x + e * c + w1 * s, y + e * s - w1 * c],
+      [x + b * c + w0 * s, y + b * s - w0 * c],
+    ]);
+  marks.raise(hand(0, r - 15, 1.1, 0.8), { height: 1.4, bevel: 0.8 }).raise(
+    poly([
+      [x + (r - 16) * c - 3.4 * s, y + (r - 16) * s + 3.4 * c],
+      [x + (r - 7) * c, y + (r - 7) * s],
+      [x + (r - 16) * c + 3.4 * s, y + (r - 16) * s - 3.4 * c],
+    ]),
+    { height: 1.4, bevel: 0.9 },
+  );
   marks.raise(`M${x - 7} ${y}A7 7 0 0 1 ${x + 7} ${y}Z`, { height: 2, bevel: 2 });
   marks.render([gold.k22({ lift: -0.14 }), lacquerBlack()]).draw(ctx, 0, 0, { shadow: { dx: 1.4, dy: 2, blur: 1.4, alpha: 0.5, color: '#5a2c08' } });
   glow(ctx, x, y - 12, 78, '#ffd590', 0.34);
@@ -204,20 +348,81 @@ function sunburst(ctx, gilt) {
 function lamp(ctx, x, y) {
   glow(ctx, x, y - 24, 92, '#ffc479', 0.5);
   soft(ctx, 9, (g) => {
-    pane(g, [[x - 9, y - 44], [x + 9, y - 44], [x + 34, y - 150], [x - 34, y - 150]], ['rgba(255,206,132,.75)', 'rgba(255,206,132,0)'], [0, y - 44], [0, y - 150]);
-    pane(g, [[x - 7, y + 26], [x + 7, y + 26], [x + 26, y + 120], [x - 26, y + 120]], ['rgba(255,196,120,.5)', 'rgba(255,196,120,0)'], [0, y + 26], [0, y + 120]);
+    pane(
+      g,
+      [
+        [x - 9, y - 44],
+        [x + 9, y - 44],
+        [x + 34, y - 150],
+        [x - 34, y - 150],
+      ],
+      ['rgba(255,206,132,.75)', 'rgba(255,206,132,0)'],
+      [0, y - 44],
+      [0, y - 150],
+    );
+    pane(
+      g,
+      [
+        [x - 7, y + 26],
+        [x + 7, y + 26],
+        [x + 26, y + 120],
+        [x - 26, y + 120],
+      ],
+      ['rgba(255,196,120,.5)', 'rgba(255,196,120,0)'],
+      [0, y + 26],
+      [0, y + 120],
+    );
   });
   const tier = (w, top, bottom) => {
-    pane(ctx, [[x - w, bottom], [x - w, top], [x + w, top], [x + w, bottom]], ['#c98437', '#ffe2a4', '#fffdf0', '#ffe6b0', '#b87430'], [x - w, 0], [x + w, 0]);
-    pane(ctx, [[x - w, bottom], [x - w, top], [x + w, top], [x + w, bottom]], ['rgba(140,70,20,0)', 'rgba(140,70,20,.5)'], [0, top], [0, bottom]);
+    pane(
+      ctx,
+      [
+        [x - w, bottom],
+        [x - w, top],
+        [x + w, top],
+        [x + w, bottom],
+      ],
+      ['#c98437', '#ffe2a4', '#fffdf0', '#ffe6b0', '#b87430'],
+      [x - w, 0],
+      [x + w, 0],
+    );
+    pane(
+      ctx,
+      [
+        [x - w, bottom],
+        [x - w, top],
+        [x + w, top],
+        [x + w, bottom],
+      ],
+      ['rgba(140,70,20,0)', 'rgba(140,70,20,.5)'],
+      [0, top],
+      [0, bottom],
+    );
   };
   tier(4, y - 62, y);
   tier(8, y - 48, y);
   tier(12.5, y - 32, y);
   const mount = relief({ x: x - 20, y: y - 66, w: 40, h: 110 });
-  for (const s of [-1, 1]) for (const [w, top] of [[4, -62], [8, -48], [12.5, -32]]) mount.raise(rectPath(x + s * w - 0.7, y + top, 1.4, -top), { height: 1.2, bevel: 0.6 });
-  for (const [w, top] of [[4, -62], [8, -48], [12.5, -32]]) mount.raise(rectPath(x - w - 0.7, y + top - 0.6, 2 * w + 1.4, 1.6), { height: 1.2, bevel: 0.6 });
-  for (const [w, a, b] of [[15, 0, 6], [11, 6, 13], [7, 13, 21], [3.4, 21, 32]]) mount.raise(rectPath(x - w, y + a, 2 * w, b - a), { height: 2.4, bevel: 1.1 });
+  for (const s of [-1, 1])
+    for (const [w, top] of [
+      [4, -62],
+      [8, -48],
+      [12.5, -32],
+    ])
+      mount.raise(rectPath(x + s * w - 0.7, y + top, 1.4, -top), { height: 1.2, bevel: 0.6 });
+  for (const [w, top] of [
+    [4, -62],
+    [8, -48],
+    [12.5, -32],
+  ])
+    mount.raise(rectPath(x - w - 0.7, y + top - 0.6, 2 * w + 1.4, 1.6), { height: 1.2, bevel: 0.6 });
+  for (const [w, a, b] of [
+    [15, 0, 6],
+    [11, 6, 13],
+    [7, 13, 21],
+    [3.4, 21, 32],
+  ])
+    mount.raise(rectPath(x - w, y + a, 2 * w, b - a), { height: 2.4, bevel: 1.1 });
   mount.render(champagne()).draw(ctx, 0, 0, { shadow: { dx: 2, dy: 4, blur: 3, alpha: 0.7, color: '#020103' } });
   glow(ctx, x, y - 26, 34, '#fff0c6', 0.5);
 }
@@ -236,7 +441,11 @@ function fanPalm({ size = 90, blades = 15, spread = 2.5, material, tilt = 0 }) {
         const droop = len * 0.16 * v ** 3;
         const px = e * w;
         const py = -len * v;
-        return [px * Math.cos(a) - py * Math.sin(a), px * Math.sin(a) + py * Math.cos(a) + droop, 3 * Math.abs(e) * w * 0.3 + 6 * Math.sin(v * 2.6) - Math.abs(t) * 4];
+        return [
+          px * Math.cos(a) - py * Math.sin(a),
+          px * Math.sin(a) + py * Math.cos(a) + droop,
+          3 * Math.abs(e) * w * 0.3 + 6 * Math.sin(v * 2.6) - Math.abs(t) * 4,
+        ];
       },
       { grid: [8, 26], material },
     );
@@ -248,7 +457,18 @@ function fanPalm({ size = 90, blades = 15, spread = 2.5, material, tilt = 0 }) {
 function welcome({ ctx }) {
   // polished floor with chevrons running to the doors
   const y0 = 446;
-  pane(ctx, [[-4, y0], [W + 4, y0], [W + 4, H], [-4, H]], ['#1b1416', '#0c080b'], [0, y0], [0, H]);
+  pane(
+    ctx,
+    [
+      [-4, y0],
+      [W + 4, y0],
+      [W + 4, H],
+      [-4, H],
+    ],
+    ['#1b1416', '#0c080b'],
+    [0, y0],
+    [0, H],
+  );
   ctx.save();
   ctx.beginPath();
   ctx.rect(-4, y0, W + 8, H);
@@ -258,29 +478,68 @@ function welcome({ ctx }) {
     return [CX + u * 38 * d, y0 + (d - 1) * 74];
   };
   for (let row = -1; row < 9; row++)
-    for (const [from, thick, color] of [[0, 0.055, '#b8965f'], [0.075, 0.01, '#8c6c3f']]) {
+    for (const [from, thick, color] of [
+      [0, 0.055, '#b8965f'],
+      [0.075, 0.01, '#8c6c3f'],
+    ]) {
       const edge = (add) => Array.from({ length: 17 }, (_, i) => at(i - 8, row * 0.12 + from + add + (i % 2 ? 0.055 : 0)));
       pane(ctx, [...edge(0), ...edge(thick).reverse()], [mix(color, '#2a1a10', 0.45), color, mix(color, '#2a1a10', 0.5)], [40, 0], [W - 40, 0]);
     }
   ctx.restore();
-  pane(ctx, [[-4, y0], [W + 4, y0], [W + 4, H], [-4, H]], [[0, 'rgba(8,5,8,.1)'], [0.5, 'rgba(8,5,8,.35)'], [1, 'rgba(8,5,8,.8)']], [0, y0], [0, H]);
-  const sill = relief({ x: -4, y: y0 - 5, w: W + 8, h: 10 }).raise(rectPath(-4, y0 - 3, W + 8, 6), { height: 1.6, bevel: 1.4 }).render(champagne());
+  pane(
+    ctx,
+    [
+      [-4, y0],
+      [W + 4, y0],
+      [W + 4, H],
+      [-4, H],
+    ],
+    [
+      [0, 'rgba(8,5,8,.1)'],
+      [0.5, 'rgba(8,5,8,.35)'],
+      [1, 'rgba(8,5,8,.8)'],
+    ],
+    [0, y0],
+    [0, H],
+  );
+  const sill = relief({ x: -4, y: y0 - 5, w: W + 8, h: 10 })
+    .raise(rectPath(-4, y0 - 3, W + 8, 6), { height: 1.6, bevel: 1.4 })
+    .render(champagne());
   sill.draw(ctx, 0, 0, { shadow: { dx: 0, dy: 3, blur: 3, alpha: 0.6, color: '#020103' } });
 
   const green = solid('#3c5a44', { shade: '#122620', light: '#a9b583', shine: 0.2 });
   const gilded = gold.k18({ lift: -0.05 });
   const urn = model()
-    .add(lathe([[0, 0], [22, 0], [22, -7], [13, -12], [13, -18], [30, -40], [36, -66], [35, -84], [40, -87], [40, -93], [33, -93]], { smoothed: false }), {
-      grid: [80, 200],
-      material: lacquerBlack(),
-      extra: [champagne()],
-      paint: (u, v, o) => {
-        if (v < 0.2 || (v > 0.52 && v < 0.55) || v > 0.86) o.material = 1;
+    .add(
+      lathe(
+        [
+          [0, 0],
+          [22, 0],
+          [22, -7],
+          [13, -12],
+          [13, -18],
+          [30, -40],
+          [36, -66],
+          [35, -84],
+          [40, -87],
+          [40, -93],
+          [33, -93],
+        ],
+        { smoothed: false },
+      ),
+      {
+        grid: [80, 200],
+        material: lacquerBlack(),
+        extra: [champagne()],
+        paint: (u, v, o) => {
+          if (v < 0.2 || (v > 0.52 && v < 0.55) || v > 0.86) o.material = 1;
+        },
       },
-    })
+    )
     .render();
   mirrored(ctx, (g) => {
-    const put = (o, x, y, rot, scale = 1) => fanPalm(o).draw(g, x, y, { rot, scale, shadow: { dx: 3, dy: 5, blur: 5, alpha: 0.6, color: '#020103' } });
+    const put = (o, x, y, rot, scale = 1) =>
+      fanPalm(o).draw(g, x, y, { rot, scale, shadow: { dx: 3, dy: 5, blur: 5, alpha: 0.6, color: '#020103' } });
     put({ size: 112, material: green }, 4, 430, 0.12);
     put({ size: 90, material: gilded, spread: 2.2 }, 22, 452, 0.52);
     put({ size: 92, material: green }, -8, 452, -0.25);
@@ -297,6 +556,27 @@ function tower(ctx) {
     .raise(rectPath(CX - 70, base - 3, 140, 7), { height: 2, bevel: 1.4 })
     .raise(rectPath(CX - 64, base + 4, 128, 5), { height: 1.4, bevel: 1, material: 1 })
     .raise(rectPath(CX - 58, base + 9, 116, 130), { height: 1, bevel: 1, material: 1 })
+    .raise(
+      (g) => {
+        g.lineJoin = 'miter';
+        for (const [y, width] of [
+          [20, 5],
+          [30, 2],
+          [36, 1],
+          [64, 5],
+          [74, 2],
+          [80, 1],
+        ]) {
+          g.lineWidth = width;
+          g.beginPath();
+          g.moveTo(CX - 54, base + y + 34);
+          g.lineTo(CX, base + y);
+          g.lineTo(CX + 54, base + y + 34);
+          g.stroke();
+        }
+      },
+      { height: 0.8, bevel: 0.7, inside: true, material: 0 },
+    )
     .render([champagne(), lacquerBlack()]);
   table.draw(ctx, 0, 0, { shadow: { dx: 2, dy: 6, blur: 6, alpha: 0.7, color: '#020103' } });
   const w = 24;
