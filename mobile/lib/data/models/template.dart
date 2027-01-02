@@ -3,6 +3,9 @@ import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 
 import 'dates.dart';
+import 'extra.dart';
+import 'json.dart';
+import 'registry.dart';
 import 'template_legacy.dart';
 import 'text.dart';
 import 'vocabulary.dart';
@@ -121,6 +124,7 @@ class TemplateDefaults {
 class TemplateSpec {
   const TemplateSpec._({
     required this.id,
+    required this.kind,
     required this.name,
     required this.subtitle,
     required this.occasions,
@@ -136,17 +140,23 @@ class TemplateSpec {
     required this.reveal,
     required this.ambient,
     required this.defaults,
+    required this.needs,
+    required this.extraFields,
+    required this.hides,
     required this.sampleNames,
     required this.isBundled,
     required this.json,
   });
 
-  /// Fills every gap and never throws.
+  /// Fills every gap and never throws. Reads a design the way the page engine
+  /// does (`normalizeTemplate`), with the fields and fonts of [registry].
   factory TemplateSpec.fromMap(
     Map<String, Object?> given, {
     String? id,
     bool isBundled = false,
+    Registry? registry,
   }) {
+    final known = registry ?? Registry.current;
     final raw = isLegacyTemplate(given) ? fromLegacyTemplate(given) : given;
     final templateId = id ?? _string(raw['id'], 'custom');
     final palette = _map(raw['palette']);
@@ -156,11 +166,27 @@ class TemplateSpec {
     final sample = _map(raw['sample']);
     final ink = _color(palette['ink'], const Color(0xFF6E1F12));
     final night = raw['card'] == 'night';
-    final occasions = _list(raw['occasions'])
-        .map((o) => termOf(Occasion.values, o))
-        .nonNulls
-        .toSet()
-        .toList();
+    // A category nobody knows here is kept: it may come from the server.
+    final occasions = {
+      for (final id in _list(raw['occasions']))
+        if (Registry.isCategoryId(id)) Occasion(id! as String),
+    }.take(_mostOccasions).toList();
+    String font(Object? key) =>
+        key is String && (known.fonts.isEmpty || known.fonts.containsKey(key))
+        ? _string(key, 'playfair')
+        : 'playfair';
+    final display = font(fonts['display']);
+    final lettering = mapOf(known.fonts[display]);
+    // What a host types or chooses. A switch is theirs alone to turn.
+    bool isContent(Object? id) =>
+        id is String && !(known.field(id)?.isSwitch ?? true);
+    String words(String field) => cleanText(
+      defaults[field],
+      known.limit(field),
+      lines: known.field(field)?.isLong ?? false,
+    );
+    String part(Map<Object?, Object?> event, String name) =>
+        cleanText(event[name], known.limit('events', name));
     final layers = [
       for (final layer in _list(_map(raw['art'])['layers']))
         if (_isLayerSrc(_map(layer)['src']))
@@ -172,6 +198,7 @@ class TemplateSpec {
     ];
     return TemplateSpec._(
       id: templateId,
+      kind: raw['kind'] == 'custom' ? 'custom' : 'scene',
       name: _string(cleanText(raw['name'], 80), 'Untitled'),
       subtitle: cleanText(raw['subtitle'], 120),
       occasions: List.unmodifiable(
@@ -196,10 +223,15 @@ class TemplateSpec {
         onDeep: _color(palette['onDeep'], const Color(0xFFFFF6EA)),
       ),
       fonts: TemplateFonts(
-        display: _string(fonts['display'], 'playfair'),
-        heading: _string(fonts['heading'], 'playfair'),
-        upper: fonts['upper'] == true,
-        scale: _number(fonts['scale'], 0.5, 2.5, 1),
+        display: display,
+        heading: font(fonts['heading']),
+        upper: fonts['upper'] == true && lettering['upperOk'] != false,
+        scale: _number(
+          fonts['scale'],
+          0.5,
+          2.5,
+          lettering['baseScale'] is num ? lettering['baseScale']! as num : 1,
+        ),
       ),
       layers: List.unmodifiable(layers),
       nameBox: NameBox(
@@ -219,22 +251,36 @@ class TemplateSpec {
       reveal: termOf(Reveal.values, raw['reveal']) ?? Reveal.doors,
       ambient: termOf(Ambient.values, raw['ambient']) ?? Ambient.none,
       defaults: TemplateDefaults(
-        blessing: cleanText(defaults['blessing'], 220, lines: true),
-        welcome: cleanText(defaults['welcome'], 500, lines: true),
-        dressCode: cleanText(defaults['dressCode'], 300, lines: true),
-        nearby: cleanText(defaults['nearby'], 300),
+        blessing: words('blessing'),
+        welcome: words('welcome'),
+        dressCode: words('dressCode'),
+        nearby: words('nearby'),
         events: [
-          for (final event in _list(defaults['events']).map(_map))
-            if (cleanText(event['title'], 80).isNotEmpty)
+          for (final event
+              in _list(defaults['events']).take(_mostEvents).map(_map))
+            if (part(event, 'title').isNotEmpty)
               TemplateEvent(
-                title: cleanText(event['title'], 80),
+                title: part(event, 'title'),
                 dayOffset: _number(event['dayOffset'], -30, 30, 0).toInt(),
                 time: isTime(event['time']) ? event['time']! as String : '',
-                venue: cleanText(event['venue'], 120),
-                dress: cleanText(event['dress'], 60),
+                venue: part(event, 'venue'),
+                dress: part(event, 'dress'),
               ),
         ],
       ),
+      needs: List.unmodifiable({
+        for (final id in _list(raw['needs']))
+          if (isContent(id)) id! as String,
+      }),
+      extraFields: List.unmodifiable(
+        normalizeExtraFields(raw['extraFields'], registry: known),
+      ),
+      hides: Map.unmodifiable({
+        // Listed twice, the first reason counts.
+        for (final entry in _list(raw['hides']).reversed.map(_map))
+          if (isContent(entry['field']) && !_alwaysShown.contains(entry['field']))
+            entry['field']! as String: cleanText(entry['why'], 200),
+      }),
       sampleNames: [
         for (final key in ['name1', 'name2'])
           if (cleanText(sample[key], 60).isNotEmpty) cleanText(sample[key], 60),
@@ -245,8 +291,14 @@ class TemplateSpec {
   }
 
   final String id;
+
+  /// `scene`: pictures, colours and a name box, and the engine draws the
+  /// page. `custom`: the design brings its own page (contract section 11.3).
+  final String kind;
   final String name;
   final String subtitle;
+
+  /// The categories it is made for. One this app does not know yet is kept.
   final List<Occasion> occasions;
   final Hosts hosts;
   final TemplateStyle style;
@@ -261,6 +313,16 @@ class TemplateSpec {
   final Ambient ambient;
   final TemplateDefaults defaults;
 
+  /// Fields that must be filled before this design can go live, beyond what
+  /// the occasion requires (contract section 11.2).
+  final List<String> needs;
+
+  /// Questions only this design asks. The answers are in `details.extra`.
+  final List<ExtraField> extraFields;
+
+  /// Fields this design leaves out of the page, each with its reason.
+  final Map<String, String> hides;
+
   /// Fictional names to show on the poster before the person has typed any.
   final List<String> sampleNames;
 
@@ -271,9 +333,15 @@ class TemplateSpec {
   final Map<String, Object?> json;
 
   bool get isPro => tier == Tier.pro;
+  bool get isCustom => kind == 'custom';
 
   /// Brings its own page, which the list of designs leaves out for its size.
-  bool get lacksLayout => json['kind'] == 'custom' && json['layout'] == null;
+  bool get lacksLayout => isCustom && json['layout'] == null;
+
+  /// The pictures it needs from the server: those uploaded in the admin panel.
+  List<String> get assetIds => [
+    for (final layer in layers) ?layer.assetId,
+  ];
 
   Set<OccasionGroup> get groups => {for (final o in occasions) o.group};
 
@@ -342,6 +410,12 @@ class TemplateSpec {
       value is String && _hex.hasMatch(value)
       ? Color(0xFF000000 | int.parse(value.substring(1), radix: 16))
       : fallback;
+
+  static const _mostOccasions = 40;
+  static const _mostEvents = 12;
+
+  /// Without these a page is no invitation, so no design can leave them out.
+  static const _alwaysShown = {'name1', 'name2', 'date'};
 
   static final _layerFile = RegExp(
     r'^(?!.*\.\.)[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.(?:webp|png|jpg|jpeg|svg|avif)$',

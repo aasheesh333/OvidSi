@@ -1,6 +1,13 @@
 /// The shared vocabulary (contract section 3). Ids are written out because
 /// enum names may change in an obfuscated build. Icons are Lucide names.
+///
+/// Categories and their groups are no fixed list: they come from the registry,
+/// which the server can add to.
 library;
+
+import 'package:flutter/foundation.dart';
+
+import 'registry.dart';
 
 abstract interface class Term {
   String get id;
@@ -15,25 +22,44 @@ T? termOf<T extends Term>(List<T> values, Object? id) {
   return null;
 }
 
-enum OccasionGroup implements Term {
-  wedding('wedding', 'Wedding', 'heart'),
-  birthday('birthday', 'Birthday', 'cake'),
-  party('party', 'Party', 'party-popper'),
-  baby('baby', 'Baby', 'baby'),
-  home('home', 'Home and pooja', 'house');
+/// A tab of the gallery: a group of categories. Which groups there are, and in
+/// which words, says the registry.
+@immutable
+class OccasionGroup implements Term {
+  const OccasionGroup(this.id);
 
-  const OccasionGroup(this.id, this.label, this.icon);
+  /// Where the usual invitation is found.
+  static const wedding = OccasionGroup('wedding');
+
+  /// Where a category goes whose group this app does not know.
+  static const other = OccasionGroup(Registry.otherGroup);
+
+  /// Every group in the order of the gallery.
+  static List<OccasionGroup> get values => [
+    for (final group in Registry.current.groups) OccasionGroup(group.id),
+  ];
 
   @override
   final String id;
+
+  CategoryGroup get _known => Registry.current.group(id);
+
   @override
-  final String label;
-  final String icon;
+  String get label => _known.label;
+  String get icon => _known.icon;
 
   List<Occasion> get occasions => [
-    for (final occasion in Occasion.values)
-      if (occasion.group == this) occasion,
+    for (final category in _known.categories) Occasion(category),
   ];
+
+  @override
+  bool operator ==(Object other) => other is OccasionGroup && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'OccasionGroup($id)';
 }
 
 enum Hosts implements Term {
@@ -61,82 +87,67 @@ enum HostSide implements Term {
   final String label;
 }
 
-enum Occasion implements Term {
-  wedding('wedding', 'Wedding', OccasionGroup.wedding, Hosts.couple, 'heart'),
-  saveTheDate(
-    'savethedate',
-    'Save the date',
-    OccasionGroup.wedding,
-    Hosts.couple,
-    'calendar-heart',
-  ),
-  engagement(
-    'engagement',
-    'Engagement',
-    OccasionGroup.wedding,
-    Hosts.couple,
-    'gem',
-  ),
-  haldi('haldi', 'Haldi', OccasionGroup.wedding, Hosts.couple, 'sun'),
-  mehendi('mehendi', 'Mehendi', OccasionGroup.wedding, Hosts.couple, 'hand'),
-  sangeet('sangeet', 'Sangeet', OccasionGroup.wedding, Hosts.couple, 'music'),
-  reception(
-    'reception',
-    'Reception',
-    OccasionGroup.wedding,
-    Hosts.couple,
-    'wine',
-  ),
-  anniversary(
-    'anniversary',
-    'Anniversary',
-    OccasionGroup.wedding,
-    Hosts.couple,
-    'infinity',
-  ),
-  birthday(
-    'birthday',
-    'Birthday',
-    OccasionGroup.birthday,
-    Hosts.single,
-    'cake',
-  ),
-  party('party', 'Party', OccasionGroup.party, Hosts.single, 'party-popper'),
-  garba('garba', 'Garba night', OccasionGroup.party, Hosts.single, 'drum'),
-  babyShower(
-    'babyshower',
-    'Baby shower',
-    OccasionGroup.baby,
-    Hosts.couple,
-    'baby',
-  ),
-  naming(
-    'naming',
-    'Naming ceremony',
-    OccasionGroup.baby,
-    Hosts.single,
-    'sparkles',
-  ),
-  housewarming(
-    'housewarming',
-    'Housewarming',
-    OccasionGroup.home,
-    Hosts.single,
-    'house',
-  ),
-  pooja('pooja', 'Pooja', OccasionGroup.home, Hosts.single, 'flame');
+/// A kind of celebration, the contract's "occasion", named by the id of its
+/// category. Its words, its group and its form come from the registry, so one
+/// that was made in the admin panel works like a built-in one. An id nobody
+/// knows stays as it is and is treated as a general invitation.
+@immutable
+class Occasion implements Term {
+  const Occasion(this.id);
 
-  const Occasion(this.id, this.label, this.group, this.hosts, this.icon);
+  /// What a missing category reads as.
+  static const wedding = Occasion(Registry.usualId);
+
+  /// For anything without a category of its own.
+  static const invitation = Occasion(Registry.generalId);
+
+  /// Two built-in categories by name, for the demo and for tests.
+  static const birthday = Occasion('birthday');
+  static const anniversary = Occasion('anniversary');
+
+  /// Every category in the order of the gallery.
+  static List<Occasion> get values => [
+    for (final category in Registry.current.categories) Occasion(category.id),
+  ];
+
+  /// The occasion a stored document names: a wedding when it names none, a
+  /// general invitation when the name cannot be an id.
+  static Occasion read(Object? id) => id is! String || id.isEmpty
+      ? wedding
+      : Registry.isCategoryId(id)
+      ? Occasion(id)
+      : invitation;
 
   @override
   final String id;
+
+  CategorySpec get _category => Registry.current.category(id);
+
+  /// Whether the app has a category of this id, built in or from the server.
+  bool get isKnown => Registry.current.has(id);
+
   @override
-  final String label;
-  final OccasionGroup group;
+  String get label => _category.label;
+  String get icon => _category.icon;
+
+  /// A category whose group this app does not know stands under "other".
+  OccasionGroup get group =>
+      OccasionGroup(Registry.current.groupOf(id).id);
 
   /// How many names this occasion usually has.
-  final Hosts hosts;
-  final String icon;
+  Hosts get hosts => _category.hosts.first;
+
+  /// Every number of names it can have, the usual one first.
+  List<Hosts> get shapes => _category.hosts;
+
+  @override
+  bool operator ==(Object other) => other is Occasion && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'Occasion($id)';
 }
 
 enum TemplateStyle implements Term {

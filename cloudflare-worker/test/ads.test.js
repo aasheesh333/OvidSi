@@ -61,7 +61,10 @@ it('counts a callback once, however often it comes', async () => {
   // The same ad cannot pay for another page.
   expect((await callback({ custom_data: second.intentId, transaction_id: transaction })).body).toBe('already counted');
   expect(await rewarded(second.intentId)).toBe(false);
-  expect(await read(db.reward(transaction))).toEqual({ intentId: first.intentId, adUnit: '2747237135', createdAt: expect.any(Date) });
+  const kept = await read(db.reward(transaction));
+  expect(kept).toEqual({ intentId: first.intentId, adUnit: '2747237135', createdAt: expect.any(Date), expiresAt: expect.any(Date) });
+  // Google repeats a callback for a few seconds, so the record is not kept for ever: the daily job removes it.
+  expect(kept.expiresAt - kept.createdAt).toBe(2 * 86_400_000);
 });
 
 it('accepts a genuine callback for something else without giving a reward', async () => {

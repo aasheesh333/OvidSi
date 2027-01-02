@@ -8,8 +8,9 @@ import 'template.dart';
 import 'vocabulary.dart';
 
 /// The first form of an occasion nobody has filled in yet. Names and families
-/// are carried over from a profile of the same kind, so a couple that filled in
-/// the wedding does not type them again for the sangeet.
+/// are carried over from a profile of the same people, so a couple that filled
+/// in the wedding does not type them again for the sangeet. Which occasions
+/// share their people says the registry, see `Occasion.samePeopleAs`.
 Details startingProfile(
   Occasion occasion,
   Map<Occasion, Details> profiles, {
@@ -20,7 +21,8 @@ Details startingProfile(
   final blank = FieldPlan.of(occasion, hosts: hosts).blank;
   Details? related;
   for (final MapEntry(key: other, value: details) in profiles.entries) {
-    if (_shareNames(other, occasion) && details.hosts == blank.hosts) {
+    if (details.hosts == blank.hosts &&
+        occasion.samePeopleAs(other, hosts: blank.hosts)) {
       related = details;
       break;
     }
@@ -40,14 +42,9 @@ Details startingProfile(
   );
 }
 
-bool _shareNames(Occasion a, Occasion b) =>
-    _isWeddingFunction(a) && _isWeddingFunction(b);
-
-bool _isWeddingFunction(Occasion occasion) =>
-    occasion.group == OccasionGroup.wedding && occasion != Occasion.anniversary;
-
 /// Details for [template], filled from the profile. Empty texts and an empty
-/// programme take the suggestions of the template.
+/// programme take the suggestions of the template. Of the answers to the
+/// questions of other designs, as many stay as can be stored.
 Details fillTemplate(TemplateSpec template, Details profile) {
   final defaults = template.defaults;
   String or(String own, String suggestion) => own.isEmpty ? suggestion : own;
@@ -68,7 +65,7 @@ Details fillTemplate(TemplateSpec template, Details profile) {
                 dress: event.dress,
               ),
           ],
-  );
+  ).keepingExtra(template.extraFields.map((question) => question.key));
 }
 
 /// The occasion to use when a design is opened from the gallery.

@@ -129,6 +129,9 @@ export const patch = (target, data) => ({
 
 export const remove = (target) => ({ delete: target.name ?? target, ...(target.updateTime && { currentDocument: { updateTime: target.updateTime } }) });
 
+/** Writes nothing: the commit goes through only while this document is as it was read. Not counted as a write. */
+export const unchanged = (doc) => ({ verify: doc.name, currentDocument: { updateTime: doc.updateTime } });
+
 /** Writes a document whether or not it is there already. */
 export const put = (name, data) => ({ update: { name, fields: encodeFields(data) } });
 

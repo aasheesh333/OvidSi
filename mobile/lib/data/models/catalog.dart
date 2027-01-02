@@ -1,20 +1,24 @@
 import 'package:flutter/foundation.dart';
 
+import 'json.dart';
+import 'registry.dart';
 import 'template.dart';
 import 'vocabulary.dart';
 
-/// Every design the app knows, in order, and how an id (old or new) finds its
-/// design.
+/// Every design the app knows, in order, how an id (old or new) finds its
+/// design, and the registry of categories and form fields that came with them.
 @immutable
 class Catalog {
   const Catalog({
     required this.templates,
     this.exactAliases = const {},
     this.suffixAliases = const {},
+    this._registry,
   });
 
   /// Reads `assets/catalog.json`, which the web build writes.
   factory Catalog.fromJson(Map<String, Object?> json) {
+    final registry = json['fields'] is List ? Registry.fromJson(json) : null;
     final aliases = json['aliases'];
     Map<String, String> table(String key) => {
       if (aliases is Map && aliases[key] is Map)
@@ -25,22 +29,33 @@ class Catalog {
       templates: _sorted([
         for (final spec in json['templates'] as List? ?? const [])
           TemplateSpec.fromMap(
-            (spec as Map).cast<String, Object?>(),
+            mapOf(spec),
             isBundled: true,
+            registry: registry,
           ),
       ]),
       exactAliases: table('exact'),
       suffixAliases: table('bySuffix'),
+      registry: registry,
     );
   }
 
   final List<TemplateSpec> templates;
   final Map<String, String> exactAliases;
   final Map<String, String> suffixAliases;
+  final Registry? _registry;
 
-  /// Adds live designs from Firestore. One with a known id takes the place of
-  /// the bundled design.
-  Catalog merge(List<TemplateSpec> live) {
+  /// The categories and form fields that belong to these designs. A catalogue
+  /// made without them uses the ones the app has.
+  Registry get registry => _registry ?? Registry.current;
+
+  /// Adds what was made in the admin panel: live designs, and [categories] as
+  /// the server sends them. One with a known id takes the place of the
+  /// built-in one.
+  Catalog merge(
+    List<TemplateSpec> live, {
+    Iterable<Object?> categories = const [],
+  }) {
     final replaced = {for (final spec in live) spec.id};
     return Catalog(
       templates: _sorted([
@@ -50,6 +65,9 @@ class Catalog {
       ]),
       exactAliases: exactAliases,
       suffixAliases: suffixAliases,
+      registry: categories.isEmpty
+          ? _registry
+          : registry.withCategories(categories),
     );
   }
 

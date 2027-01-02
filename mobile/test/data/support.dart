@@ -1,7 +1,19 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ovidsi/data/data.dart';
 import 'package:ovidsi/data/demo/demo_backend.dart';
+
+/// The catalogue that comes with the app, as the web build wrote it.
+final bundledJson =
+    jsonDecode(File('assets/catalog.json').readAsStringSync())
+        as Map<String, Object?>;
+
+/// The categories and the fields of the form, as the app has them once it has
+/// started. flutter_test_config.dart calls this before every test file here.
+void useBundledRegistry() => Registry.current = Registry.fromJson(bundledJson);
 
 Map<String, Object?> templateJson(
   String id, {
@@ -23,7 +35,9 @@ Map<String, Object?> templateJson(
   'defaults': defaults,
 };
 
+/// A few designs, with the categories and fields of the real catalogue.
 final testCatalog = Catalog.fromJson({
+  ...bundledJson,
   'templates': [
     templateJson(
       'sacred_mandir_classic',

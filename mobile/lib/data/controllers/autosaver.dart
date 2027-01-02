@@ -66,7 +66,7 @@ class Autosaver<T> {
     this.settle = const Duration(seconds: 1),
     this.quiet = const Duration(seconds: 20),
     this.patience = const Duration(seconds: 4),
-  }) : _sent = stored == null ? null : (value: stored);
+  }) : _stored = stored == null ? null : (value: stored);
 
   /// Keeps a value on this phone; null once there is nothing left to send.
   final Future<void> Function(T? value) _keep;
@@ -92,23 +92,26 @@ class Autosaver<T> {
   /// Changed and not sent yet.
   ({T value})? _waiting;
 
-  /// What the server has, or is about to have.
-  ({T value})? _sent;
+  /// What the server has confirmed, and the send that brought it there.
+  ({T value})? _stored;
+  int _storedTurn = 0;
 
-  /// Sends the server has not answered.
-  int _open = 0;
+  /// Sends the server has not answered, oldest first.
+  final _open = <({T value})>[];
   int _turn = 0;
   bool _closed = false;
   SavePhase _phase = SavePhase.idle;
 
   void add(T value) {
     _stopTimers();
-    if (_sent case final sent? when _same(sent.value, value)) {
+    // What the server has, or is about to have.
+    if (_open.lastOrNull ?? _stored case final sent?
+        when _same(sent.value, value)) {
       // Typed and taken back.
       final changed = _waiting != null;
       _waiting = null;
       if (changed) unawaited(_keepNow(null));
-      if (_open == 0) _report(const SaveStatus(SavePhase.saved));
+      if (_open.isEmpty) _report(const SaveStatus(SavePhase.saved));
       return;
     }
     _waiting = (value: value);
@@ -129,9 +132,7 @@ class Autosaver<T> {
     if (waiting == null) return;
     if (!_canSend(waiting.value)) return _keepWaiting();
     _waiting = null;
-    final before = _sent;
-    _sent = waiting;
-    _open++;
+    _open.add(waiting);
     final turn = ++_turn;
     bool isLatest() => turn == _turn && _waiting == null;
 
@@ -140,12 +141,16 @@ class Autosaver<T> {
     }
     final answered = _send(waiting.value).then<void>(
       (_) {
-        _open--;
+        _open.remove(waiting);
+        // The server takes them in the order they were sent.
+        if (turn > _storedTurn) {
+          _stored = waiting;
+          _storedTurn = turn;
+        }
         isLatest() ? _report(const SaveStatus(SavePhase.saved)) : _sendLater();
       },
       onError: (Object error) {
-        _open--;
-        if (_sent == waiting) _sent = before;
+        _open.remove(waiting);
         if (!isLatest()) return _sendLater();
         // Stays here; the next change or the next flush tries again.
         _waiting = waiting;
@@ -172,13 +177,13 @@ class Autosaver<T> {
   /// Offline every send would wait in a queue and count as one write each
   /// later, so a pause sends nothing while an answer is missing.
   void _sendAfterPause() {
-    if (_open == 0) unawaited(flush());
+    if (_open.isEmpty) unawaited(flush());
   }
 
   /// An answer came while something newer was waiting.
   void _sendLater() {
     final waiting = _waiting;
-    if (_closed || _open > 0 || waiting == null) return;
+    if (_closed || _open.isNotEmpty || waiting == null) return;
     if (!_canSend(waiting.value) || (_quietTimer?.isActive ?? false)) return;
     _quietTimer = Timer(quiet, _sendAfterPause);
   }

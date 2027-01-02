@@ -41,11 +41,23 @@ String addDays(String date, int days) {
   return parsed == null ? '' : dateText(parsed.add(Duration(days: days)));
 }
 
-/// Whole days from the phone's today to [date]; negative once it has passed.
-int? daysUntil(String date, {DateTime? now}) {
+const _indiaAhead = Duration(hours: 5, minutes: 30);
+
+/// Whole days from today to [date]; negative once it has passed. Today is the
+/// day in India for a celebration there, wherever the phone is. For any other
+/// place it is the phone's own day, because the app carries no table of time
+/// zones.
+int? daysUntil(
+  String date, {
+  DateTime? now,
+  String timeZone = defaultTimeZone,
+}) {
   final target = parseDate(date);
   if (target == null) return null;
-  final today = now ?? DateTime.now();
+  final moment = now ?? DateTime.now();
+  final today = timeZone == defaultTimeZone
+      ? moment.toUtc().add(_indiaAhead)
+      : moment;
   return target
       .difference(DateTime.utc(today.year, today.month, today.day))
       .inDays;
@@ -53,10 +65,7 @@ int? daysUntil(String date, {DateTime? now}) {
 
 /// The calendar day in India at an instant. The old app was used only there.
 String indianDay(int millis) => dateText(
-  DateTime.fromMillisecondsSinceEpoch(
-    millis,
-    isUtc: true,
-  ).add(const Duration(hours: 5, minutes: 30)),
+  DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true).add(_indiaAhead),
 );
 
 String _format(String date, String pattern, InviteLanguage language) {

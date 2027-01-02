@@ -2,32 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import 'dates.dart';
 import 'details_legacy.dart';
+import 'extra.dart';
+import 'registry.dart';
 import 'text.dart';
 import 'vocabulary.dart';
-
-abstract final class DetailLimits {
-  static const name = 60;
-  static const headline = 80;
-  static const family = 120;
-  static const blessing = 220;
-  static const welcome = 500;
-  static const story = 800;
-  static const venueName = 140;
-  static const venueQuery = 250;
-  static const dressCode = 300;
-  static const nearby = 300;
-  static const film = 300;
-  static const hashtag = 40;
-  static const contactName = 60;
-  static const contactPhone = 20;
-  static const photos = 6;
-  static const events = 12;
-  static const eventTitle = 80;
-  static const eventVenue = 120;
-  static const eventDress = 60;
-  static const eventQuery = 200;
-  static const age = 120;
-}
 
 /// One function or programme item of a celebration.
 @immutable
@@ -41,15 +19,19 @@ class EventItem {
     this.query = '',
   });
 
-  factory EventItem.fromMap(Object? raw) {
+  /// As long as the registry lets each part be.
+  factory EventItem.fromMap(Object? raw, [Registry? registry]) {
     final map = raw is Map ? raw : const {};
+    final known = registry ?? Registry.current;
+    String text(String part) =>
+        cleanText(map[part], known.limit('events', part));
     return EventItem(
-      title: cleanText(map['title'], DetailLimits.eventTitle),
+      title: text('title'),
       date: isDate(map['date']) ? map['date'] as String : '',
       time: isTime(map['time']) ? map['time'] as String : '',
-      venue: cleanText(map['venue'], DetailLimits.eventVenue),
-      dress: cleanText(map['dress'], DetailLimits.eventDress),
-      query: cleanText(map['query'], DetailLimits.eventQuery),
+      venue: text('venue'),
+      dress: text('dress'),
+      query: text('query'),
     );
   }
 
@@ -179,8 +161,10 @@ class Modules {
 /// [toFirestore] clean it exactly as the page engine does.
 @immutable
 class Details {
+  /// Without an occasion it is the usual one, a wedding for two. With one, and
+  /// without [hosts], it has as many names as that occasion usually has.
   Details({
-    this.occasion = Occasion.wedding,
+    Occasion? occasion,
     Hosts? hosts,
     this.name1 = '',
     this.name2 = '',
@@ -209,54 +193,70 @@ class Details {
     this.reveal,
     this.modules = const Modules(),
     List<EventItem> events = const [],
-  }) : hosts = hosts ?? occasion.hosts,
+    Map<String, Object> extra = const {},
+  }) : occasion = occasion ?? Occasion.wedding,
+       hosts = hosts ?? (occasion == null ? Hosts.couple : occasion.hosts),
        photos = List.unmodifiable(photos),
-       events = List.unmodifiable(events);
+       events = List.unmodifiable(events),
+       extra = Map.unmodifiable(extra);
 
   /// Accepts schema 2 and documents of the old app. Never throws; unknown
-  /// fields are dropped.
-  factory Details.fromFirestore(Map<String, Object?>? raw) {
+  /// fields are dropped. An occasion this app does not know is kept: it may
+  /// come from the server.
+  factory Details.fromFirestore(
+    Map<String, Object?>? raw, {
+    Registry? registry,
+  }) {
     final given = raw ?? const <String, Object?>{};
     final map = isLegacyDetails(given) ? fromLegacyDetails(given) : given;
-    final occasion =
-        termOf(Occasion.values, map['occasion']) ?? Occasion.wedding;
-    final hosts = termOf(Hosts.values, map['hosts']) ?? occasion.hosts;
+    final known = registry ?? Registry.current;
+    final occasion = Occasion.read(map['occasion']);
+    final hosts =
+        termOf(Hosts.values, map['hosts']) ??
+        known.category(occasion.id).hosts.first;
     final age = switch (map['age']) {
       final num n when n.isFinite => n.toInt(),
       final String s => (num.tryParse(s.trim()) ?? 0).toInt(),
       _ => 0,
     };
-    String text(String key, int max, {bool lines = false}) =>
-        cleanText(map[key], max, lines: lines);
+    String text(String key) => cleanText(
+      map[key],
+      known.limit(key),
+      lines: known.field(key)?.isLong ?? false,
+    );
+    final oldest = known.max('age');
     return Details(
       occasion: occasion,
       hosts: hosts,
-      name1: text('name1', DetailLimits.name),
-      name2: hosts == Hosts.couple ? text('name2', DetailLimits.name) : '',
+      name1: text('name1'),
+      name2: hosts == Hosts.couple ? text('name2') : '',
       hostSide: termOf(HostSide.values, map['hostSide']) ?? HostSide.both,
-      age: age > 0 && age <= DetailLimits.age ? age : 0,
-      headline: text('headline', DetailLimits.headline),
-      family1: text('family1', DetailLimits.family),
-      family2: text('family2', DetailLimits.family),
-      blessing: text('blessing', DetailLimits.blessing, lines: true),
-      welcome: text('welcome', DetailLimits.welcome, lines: true),
-      story: text('story', DetailLimits.story, lines: true),
+      age: age > 0 && (oldest == 0 || age <= oldest) ? age : 0,
+      headline: text('headline'),
+      family1: text('family1'),
+      family2: text('family2'),
+      blessing: text('blessing'),
+      welcome: text('welcome'),
+      story: text('story'),
       date: isDate(map['date']) ? map['date']! as String : '',
       time: isTime(map['time']) ? map['time']! as String : '',
       timeZone: isTimeZone(map['tz']) ? map['tz']! as String : defaultTimeZone,
-      venueName: text('venueName', DetailLimits.venueName),
-      venueQuery: text('venueQuery', DetailLimits.venueQuery),
-      dressCode: text('dressCode', DetailLimits.dressCode, lines: true),
-      nearby: text('nearby', DetailLimits.nearby),
-      film: httpsUrl(map['film'], DetailLimits.film),
-      hashtag: cleanHashtag(map['hashtag'], DetailLimits.hashtag),
-      contactName: text('contactName', DetailLimits.contactName),
-      contactPhone: cleanPhone(map['contactPhone'], DetailLimits.contactPhone),
+      venueName: text('venueName'),
+      venueQuery: text('venueQuery'),
+      dressCode: text('dressCode'),
+      nearby: text('nearby'),
+      film: httpsUrl(map['film'], known.limit('film')),
+      hashtag: cleanHashtag(map['hashtag'], known.limit('hashtag')),
+      contactName: text('contactName'),
+      contactPhone: cleanPhone(
+        map['contactPhone'],
+        known.limit('contactPhone'),
+      ),
       photos: _list(map['photos'])
           .map(_photoId)
           .where((id) => id.isNotEmpty)
           .toSet()
-          .take(DetailLimits.photos)
+          .take(known.limit('photos'))
           .toList(),
       cover: _photoId(map['cover']),
       language:
@@ -265,10 +265,11 @@ class Details {
       reveal: termOf(Reveal.values, map['reveal']),
       modules: Modules.fromMap(map['modules']),
       events: _list(map['events'])
-          .take(DetailLimits.events)
-          .map(EventItem.fromMap)
+          .take(known.limit('events'))
+          .map((event) => EventItem.fromMap(event, known))
           .where((event) => event.title.isNotEmpty)
           .toList(),
+      extra: normalizeExtraValues(map['extra'], registry: known),
     );
   }
 
@@ -307,6 +308,11 @@ class Details {
   final Reveal? reveal;
   final Modules modules;
   final List<EventItem> events;
+
+  /// Answers to questions only one design asks, by their key: texts, numbers
+  /// and switches (contract section 11.2). They stay when the design changes,
+  /// so another design with the same question is already answered.
+  final Map<String, Object> extra;
 
   /// The first name or names are filled in, so this can be stored.
   bool get canBeSaved => name1.trim().isNotEmpty;
@@ -352,6 +358,7 @@ class Details {
     'reveal': reveal?.id ?? '',
     'modules': modules.toMap(),
     'events': [for (final event in events) event.toMap()],
+    'extra': extra,
   };
 
   /// The same details with every field cleaned and cut to its limit.
@@ -390,6 +397,7 @@ class Details {
     ValueGetter<Reveal?>? reveal,
     Modules? modules,
     List<EventItem>? events,
+    Map<String, Object>? extra,
   }) => Details(
     occasion: occasion ?? this.occasion,
     hosts: hosts ?? this.hosts,
@@ -420,13 +428,32 @@ class Details {
     reveal: reveal == null ? this.reveal : reveal(),
     modules: modules ?? this.modules,
     events: events ?? this.events,
+    extra: extra ?? this.extra,
   );
+
+  /// A copy with the answer to a question of a design: a text, a number or a
+  /// switch. null takes the answer away.
+  Details withExtra(String key, Object? value) => copyWith(
+    extra: {
+      for (final answer in extra.entries)
+        if (answer.key != key) answer.key: answer.value,
+      key: ?value,
+    },
+  );
+
+  /// A copy that holds no more answers than can be stored. Those to [asked],
+  /// the questions of the design in use, are kept first.
+  Details keepingExtra(Iterable<String> asked) =>
+      extra.length <= ExtraLimits.answers
+      ? this
+      : copyWith(extra: normalizeExtraValues(extra, asked: asked));
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is Details &&
           other.modules == modules &&
+          mapEquals(other.extra, extra) &&
           listEquals(other.events, events) &&
           listEquals(other.photos, photos) &&
           listEquals(other._scalars, _scalars);
@@ -437,6 +464,7 @@ class Details {
     modules,
     Object.hashAll(photos),
     Object.hashAll(events),
+    Object.hashAllUnordered(extra.keys),
   );
 
   List<Object?> get _scalars => [

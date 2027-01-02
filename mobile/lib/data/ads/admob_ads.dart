@@ -15,6 +15,10 @@ class AdMobAds implements AdsService {
   static const _loadLimit = Duration(seconds: 15);
 
   Future<bool>? _allowed;
+
+  /// Google did not say whether consent is needed, for example offline. That
+  /// is not a no, so the next ad asks again.
+  bool _unanswered = false;
   Future<void>? _started;
   RewardedAd? _ad;
   int _turn = 0;
@@ -28,6 +32,7 @@ class AdMobAds implements AdsService {
       if (!updated.isCompleted) updated.complete();
     }
 
+    _unanswered = false;
     try {
       ConsentInformation.instance.requestConsentInfoUpdate(
         ConsentRequestParameters(),
@@ -36,11 +41,16 @@ class AdMobAds implements AdsService {
           await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
           finish();
         },
-        (_) => finish(),
+        (_) {
+          _unanswered = true;
+          finish();
+        },
       );
       await updated.future;
+      // An earlier answer still counts when this question got none.
       return await ConsentInformation.instance.canRequestAds();
     } on Exception {
+      _unanswered = true;
       return false;
     }
   }
@@ -62,7 +72,10 @@ class AdMobAds implements AdsService {
         _consentLimit,
         onTimeout: () => false,
       );
-      if (!allowed) return false;
+      if (!allowed) {
+        if (_unanswered) _allowed = null;
+        return false;
+      }
       await (_started ??= _start()).timeout(_loadLimit);
       final ad = await _requestAd(intentId).timeout(_loadLimit);
       if (turn != _turn) {

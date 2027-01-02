@@ -16,10 +16,13 @@ export 'models/deploy_intent.dart';
 export 'models/detail_field.dart';
 export 'models/details.dart';
 export 'models/entitlement.dart';
+export 'models/extra.dart' show ExtraField, ExtraLimits;
 export 'models/field_plan.dart';
+export 'models/headline.dart' show defaultHeadline;
 export 'models/invitation.dart';
-export 'models/occasion_copy.dart' show defaultHeadline;
 export 'models/published_site.dart';
+export 'models/registry.dart'
+    show CategoryGroup, CategorySpec, Registry, RegistryField;
 export 'models/rsvp.dart';
 export 'models/slug.dart';
 export 'models/template.dart';

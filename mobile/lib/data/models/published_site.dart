@@ -42,7 +42,7 @@ class PublishedSite {
       ),
       deployedAt: storedTime(data['deployedAt']),
       views: switch (data['views']) {
-        final num n => n.toInt(),
+        final num n when n.isFinite && n > 0 => n.toInt(),
         _ => 0,
       },
     );

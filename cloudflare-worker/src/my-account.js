@@ -31,6 +31,8 @@ export async function updateAccount({ db, user, body }) {
     changes.displayName = body.displayName.replace(INVISIBLE, ' ').trim();
     if ([...changes.displayName].length > NAME_LENGTH) throw new ApiError(422, 'invalid_name', `Use at most ${NAME_LENGTH} characters for your name.`);
   }
+  // Anybody can make an account with somebody else's address. Only a confirmed one gets email from us.
+  if (body.emailUpdates === true && !user.emailConfirmed) throw new ApiError(403, 'email_not_confirmed', 'Please confirm your email address first. Then you can switch this on.');
   if (typeof body.emailUpdates === 'boolean') Object.assign(changes, { emailUpdates: body.emailUpdates, emailUpdatesAt: now });
   if (!Object.keys(changes).length) throw new ApiError(400, 'bad_request', 'There is nothing to change.');
 

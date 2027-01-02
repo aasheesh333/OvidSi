@@ -10,6 +10,7 @@ import '../models/dates.dart';
 import '../models/details.dart';
 import '../models/invitation.dart';
 import '../models/published_site.dart';
+import '../models/registry.dart';
 import '../models/rsvp.dart';
 import '../models/template.dart';
 import '../models/user_account.dart';
@@ -147,6 +148,7 @@ class DemoBackend implements Backend {
     );
     final birthday = Details(
       occasion: Occasion.birthday,
+      hosts: Hosts.single,
       name1: 'Aarav',
       age: 1,
       family1: 'Priya and Nikhil Kapoor',
@@ -294,21 +296,37 @@ class DemoAuth implements AuthRepository {
 }
 
 class DemoTemplates implements TemplateRepository {
-  DemoTemplates(this._catalog);
+  /// A given catalogue may hold designs and categories as the admin panel
+  /// makes them: `bundled.merge(designs, categories: documents)`.
+  DemoTemplates(this._catalog) {
+    // The categories and fields of the form, as early as they can be had.
+    if (_catalog case final catalog?) {
+      Registry.current = catalog.registry;
+    } else {
+      unawaited(_bundled.load().then<void>((_) {}, onError: (Object _) {}));
+    }
+  }
 
   final Catalog? _catalog;
   final _bundled = BundledCatalog();
+
+  /// Pictures of designs made in the admin panel, by their id. A `data:`
+  /// address works without a server.
+  final assets = <String, Uri>{};
 
   @override
   Stream<Catalog> watch() async* {
     yield _catalog ?? await _bundled.load();
   }
 
+  /// A design in full. The catalogue of the demo leaves nothing out.
   @override
-  Future<TemplateSpec?> find(String id) async => null;
+  Future<TemplateSpec?> find(String id) async =>
+      (_catalog ?? await _bundled.load()).find(id);
 
   @override
   Uri assetUrl(String assetId) =>
+      assets[assetId] ??
       Uri.parse('https://api.example.com/v1/assets/$assetId');
 }
 

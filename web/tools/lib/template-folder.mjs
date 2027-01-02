@@ -1,125 +1,99 @@
-// A template as a folder: template.json, art/, and for a custom one layout.html and layout.css. And as one packed file.
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
-import { isObject, list } from '../../engine/schema/shape.js';
-import { textOf } from '../../engine/text.js';
+// A template on disk: a folder with template.json, art/ and, for a custom one, layout.html and layout.css. Or the zip of
+// such a folder. Both are read into the same thing, which the rest of the tool calls a pack.
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { packageFiles, readPackage } from './template-package.mjs';
+import { readZip, writeZip, ZIP_LIMITS, ZipTrouble } from './template-zip.mjs';
 
-export const SPEC_VERSION = 1;
-export const PACK_ENDING = '.ovidsi.json';
-const FORMAT = 'ovidsi-template';
-const PICTURE = /^[A-Za-z0-9_-]+\.webp$/;
+export const ZIP_ENDING = '.zip';
+const PARTS = ['template.json', 'layout.html', 'layout.css'];
+/** What a computer or this tool leaves in a folder, and what is hidden there. It is passed over without a word. */
+const PASSED_OVER = /^(?:\..*|preview\.png|Thumbs\.db|desktop\.ini|__MACOSX)$/i;
+const LITTER = /^(?:\.DS_Store|\._.*|Thumbs\.db|desktop\.ini)$/i;
 /** Ids become names of folders and files, so nothing but words joined by _ gets through. */
 export const isTemplateId = (id) => typeof id === 'string' && id.length <= 64 && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(id);
 
 /** Something the person at the keyboard can put right. The command line prints only its message. */
 export class Trouble extends Error {}
 
-/** { width, height } of a WebP file, or null when it is none. */
-export function webpSize(bytes) {
-  if (bytes.length < 30 || bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.toString('latin1', 8, 12) !== 'WEBP') return null;
-  const kind = bytes.toString('latin1', 12, 16);
-  if (kind === 'VP8X') return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
-  if (kind === 'VP8 ') return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
-  if (kind === 'VP8L') { const bits = bytes.readUInt32LE(21); return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }; }
-  return null;
-}
-
-const isFile = (file) => Boolean(statSync(file, { throwIfNoEntry: false })?.isFile());
-const readText = (file) => readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-
-function readJson(file) {
-  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) throw new Trouble(`There is no file ${file}.`);
-  let value;
-  try {
-    value = JSON.parse(readText(file));
-    // Fails when lists are nested without end, which nothing after this could handle either.
-    JSON.stringify(value);
-  } catch (error) {
-    throw new Trouble(`${file} is not valid JSON: ${error.message}`);
-  }
-  if (!isObject(value)) throw new Trouble(`${file} must hold one object: { ... }.`);
-  return value;
-}
+const problem = (message, fix = '') => ({ level: 'error', message, fix });
+const advice = (message, fix = '') => ({ level: 'advice', message, fix });
+const kindOf = (path) => lstatSync(path, { throwIfNoEntry: false });
 
 /** Where a template may be written: a folder that is not there yet, or an empty one. */
-export function emptyFolder(path, advice) {
+export function emptyFolder(path, hint) {
   const folder = resolve(path);
   const there = statSync(folder, { throwIfNoEntry: false });
-  if (there && !there.isDirectory()) throw new Trouble(`${folder} is a file. ${advice}`);
-  if (there && readdirSync(folder).length) throw new Trouble(`${folder} already exists and is not empty. ${advice}`);
+  if (there && !there.isDirectory()) throw new Trouble(`${folder} is a file. ${hint}`);
+  if (there && readdirSync(folder).length) throw new Trouble(`${folder} already exists and is not empty. ${hint}`);
   return folder;
 }
 
-/** readFolder(path) -> { folder, template, pictures: [{ name, src, bytes, width, height }], extraFiles }. Parts of template that must be lists may be anything. */
+/** A pack, or the first thing that is wrong with its template.json. */
+function usable(pack, where) {
+  if (pack.template) return pack;
+  const { message, fix } = pack.problems[0];
+  throw new Trouble(`${where}: ${message}${fix ? ` ${fix}` : ''}`);
+}
+
+/**
+ * readFolder(path) -> pack: { folder, template, text, pictures: [{ name, src, mime, bytes, width, height }], problems }
+ * As readPackage() of template-package.mjs, for a folder. Links and folders inside art/ are named and not followed.
+ */
 export function readFolder(path) {
   const folder = resolve(path);
-  const file = join(folder, 'template.json');
-  if (!existsSync(file)) throw new Trouble(`There is no template.json in ${folder}. Make a new template with: node web/tools/template.mjs new my_template`);
-  const spec = readJson(file);
-  const template = { ...spec };
-  delete template.$schema;
-  if (template.kind === 'custom') {
-    const text = (name) => (isFile(join(folder, name)) ? readText(join(folder, name)) : '');
-    template.layout = { html: text('layout.html'), css: text('layout.css') };
-  }
+  const spec = join(folder, 'template.json');
+  if (!existsSync(spec)) throw new Trouble(`There is no template.json in ${folder}. Make a new template with: node web/tools/template.mjs new my_template`);
+  if (!statSync(spec).isFile()) throw new Trouble(`There is no file ${spec}.`);
+  const found = [];
+  const files = PARTS.filter((name) => kindOf(join(folder, name))?.isFile()).map((name) => ({ name, bytes: readFileSync(join(folder, name)) }));
   const art = join(folder, 'art');
-  const names = statSync(art, { throwIfNoEntry: false })?.isDirectory() ? readdirSync(art).sort() : [];
-  const isPicture = (name) => PICTURE.test(name) && isFile(join(art, name));
-  const pictures = names.filter(isPicture).map((name) => {
-    const bytes = readFileSync(join(art, name));
-    return { name, src: `${textOf(template.id)}/${name}`, bytes, ...webpSize(bytes) };
-  });
-  return { folder, template, pictures, extraFiles: names.filter((name) => !isPicture(name)) };
-}
-
-const checksum = (content) => createHash('sha256').update(JSON.stringify(content)).digest('hex');
-
-/** One file with everything: the template, and its pictures in base64 under the name that art.layers uses. */
-export function packed({ template, pictures }, poster) {
-  const used = new Set(list(template.art?.layers).map((layer) => layer?.src));
-  const content = {
-    format: FORMAT, specVersion: SPEC_VERSION, template: { ...template, specVersion: SPEC_VERSION },
-    pictures: Object.fromEntries(pictures.filter(({ src }) => used.has(src)).map(({ src, bytes, width, height }) => [src, { mime: 'image/webp', width, height, base64: bytes.toString('base64') }])),
-    ...(poster && { poster: { mime: 'image/webp', width: 780, height: 1120, base64: poster.toString('base64') } }),
-  };
-  return { ...content, checksum: checksum(content) };
-}
-
-/** The pictures of a packed file as [[name, bytes]]. Its names come from someone else, so they are never used as a path. */
-function picturesOf({ pictures = {} }, id) {
-  if (!isObject(pictures)) throw new Trouble('The pictures inside cannot be read.');
-  const taken = new Set();
-  return Object.entries(pictures).map(([src, picture]) => {
-    const name = src.startsWith(`${id}/`) ? src.slice(id.length + 1) : '';
-    // On Windows and macOS A.webp and a.webp are the same file.
-    if (!PICTURE.test(name) || taken.has(name.toLowerCase())) throw new Trouble(`The picture ${JSON.stringify(src)} has no usable name.`);
-    taken.add(name.toLowerCase());
-    const bytes = Buffer.from(typeof picture?.base64 === 'string' ? picture.base64 : '', 'base64');
-    if (!webpSize(bytes)) throw new Trouble(`The picture ${JSON.stringify(src)} is not a WebP picture.`);
-    return [name, bytes];
-  });
-}
-
-/** Writes a packed file as a folder again. Returns the folder. */
-export function unpack(file, target) {
-  const name = basename(file);
-  const { checksum: given, ...content } = readJson(resolve(file));
-  if (content.format !== FORMAT) throw new Trouble(`${name} is not a packed template.`);
-  if (!Number.isInteger(content.specVersion) || content.specVersion < 1) throw new Trouble(`${name} does not say for which version it was made.`);
-  if (content.specVersion > SPEC_VERSION) throw new Trouble(`${name} was made for a newer version (${content.specVersion}). Update this tool first.`);
-  if (checksum(content) !== given) throw new Trouble(`${name} is damaged or was changed by hand: the checksum does not match. Ask for the file again, or change the folder and pack it again.`);
-  const { layout, ...spec } = Object(content.template);
-  if (!isTemplateId(spec.id)) throw new Trouble('The template inside has no usable id.');
-  if (layout !== undefined && (typeof layout?.html !== 'string' || typeof layout.css !== 'string')) throw new Trouble('The layout inside cannot be read.');
-  const pictures = picturesOf(content, spec.id);
-  const folder = emptyFolder(target ?? spec.id, 'Give another place with --out.');
-  mkdirSync(join(folder, 'art'), { recursive: true });
-  writeFileSync(join(folder, 'template.json'), `${JSON.stringify(spec, null, 2)}\n`);
-  if (layout) {
-    writeFileSync(join(folder, 'layout.html'), layout.html);
-    writeFileSync(join(folder, 'layout.css'), layout.css);
+  for (const name of statSync(art, { throwIfNoEntry: false })?.isDirectory() ? readdirSync(art).sort() : []) {
+    const kind = kindOf(join(art, name));
+    if (LITTER.test(name)) continue;
+    if (kind.isSymbolicLink()) found.push(problem(`art/${name} is a link to another file.`, 'Put the file itself into art/.'));
+    else if (!kind.isFile()) found.push(problem(`art/${name} is a folder.`, 'Pictures lie straight in art/.'));
+    else if (kind.size > ZIP_LIMITS.zipBytes) found.push(problem(`art/${name} has ${Math.round(kind.size / 1024 / 1024)} MB.`, 'That is more than a whole template can have. Save the picture smaller.'));
+    else files.push({ name: `art/${name}`, bytes: readFileSync(join(art, name)) });
   }
-  for (const [picture, bytes] of pictures) writeFileSync(join(folder, 'art', picture), bytes);
-  return folder;
+  const others = readdirSync(folder).filter((name) => ![...PARTS, 'art'].includes(name) && !PASSED_OVER.test(name)).sort();
+  if (others.length) found.push(advice(`Not part of the template: ${others.join(', ')}.`, 'Such files stay out of the zip that pack writes. A zip made by hand with them inside is refused.'));
+  const pack = usable(readPackage(files), folder);
+  return { folder, ...pack, problems: [...pack.problems, ...found] };
+}
+
+/** readZipFile(path) -> Promise<pack>, with `file` in the place of `folder`. Nothing is written to disk. */
+export async function readZipFile(path) {
+  const file = resolve(path);
+  const there = statSync(file, { throwIfNoEntry: false });
+  if (!there?.isFile()) throw new Trouble(`There is no file ${file}.`);
+  const name = basename(file);
+  if (there.size > ZIP_LIMITS.zipBytes) throw new Trouble(`${name} has ${Math.round(there.size / 1024 / 1024)} MB. A template's zip can have at most ${ZIP_LIMITS.zipBytes / 1024 / 1024} MB.`);
+  const files = await readZip(readFileSync(file)).catch((error) => { throw error instanceof ZipTrouble ? new Trouble(`${name}: ${error.message}`) : error; });
+  return { file, ...usable(readPackage(files), name) };
+}
+
+/** openTemplate(path) -> Promise<pack>, from a folder, from the template.json inside one, or from a zip. */
+export async function openTemplate(path) {
+  const given = resolve(path);
+  const there = statSync(given, { throwIfNoEntry: false });
+  if (there?.isFile()) return basename(given) === 'template.json' ? readFolder(dirname(given)) : readZipFile(given);
+  if (!there && given.toLowerCase().endsWith(ZIP_ENDING)) throw new Trouble(`There is no file ${given}.`);
+  return readFolder(given);
+}
+
+/** The zip of a pack, as bytes: always the same for the same files. */
+export const zipOf = (pack) => writeZip(packageFiles(pack));
+
+/** Writes a zip as a folder again and returns the pack that now lies there. Only files with the names of a template are written. */
+export async function unpack(file, target) {
+  const pack = await readZipFile(file);
+  if (!isTemplateId(pack.template.id)) throw new Trouble(`${basename(file)}: the template inside has no usable id. An id is lowercase words joined by _, such as: paper_kites.`);
+  const folder = emptyFolder(target ?? pack.template.id, 'Give another place with --out.');
+  mkdirSync(join(folder, 'art'), { recursive: true });
+  writeFileSync(join(folder, 'template.json'), pack.text);
+  if (pack.template.layout) for (const part of ['html', 'css']) writeFileSync(join(folder, `layout.${part}`), pack.template.layout[part]);
+  // A file with the name of a picture that is none stays where it is.
+  for (const { name, mime, bytes } of pack.pictures) if (mime) writeFileSync(join(folder, 'art', name), bytes);
+  return { ...pack, folder };
 }

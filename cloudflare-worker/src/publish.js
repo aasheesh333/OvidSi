@@ -2,15 +2,16 @@
 // the app only says which invitation it means.
 
 import { ApiError, isId, randomId, requireId } from './http.js';
-import { create, isConflict, patch, remove, replace } from './google/firestore.js';
+import { create, isConflict, patch, remove, replace, unchanged } from './google/firestore.js';
 import { today, takeOne } from './counters.js';
 import { isExpired } from './clean-up.js';
+import { isGood, registryOf } from './categories.js';
 import { checkDetails } from './details.js';
+import { normalizeDetails } from './engine.js';
 import { hasPro } from './entitlement.js';
 import { liveUrl, reachableUrl } from './hosts.js';
 import { occupied, refusal } from './slugs.js';
-import { chooseTemplate, layoutBytes } from './templates.js';
-import { LAYOUT } from './limits.js';
+import { assetsOf, chooseTemplate, requireSmallLayout } from './templates.js';
 import { forgetPage } from './page-cache.js';
 
 const INTENT_LIFE = 60 * 60_000;
@@ -38,24 +39,30 @@ async function plan(db, uid, invitationId, now) {
   ]);
   if (!invitation) throw new ApiError(404, 'invitation_not_found', 'This invitation was not found.');
 
-  const { details, problems } = checkDetails(invitation.data);
-  if (Object.keys(problems).length) throw invalid(problems);
   const { templateId } = invitation.data;
   const slug = typeof invitation.data.slug === 'string' ? invitation.data.slug.trim().toLowerCase() : '';
   if (refusal(slug) === 'invalid') throw new ApiError(422, 'invalid_slug', 'Use 3 to 48 letters, numbers or hyphens for the address.');
   if (!isId(templateId)) throw new ApiError(422, 'template_not_found', 'Please choose a template.');
 
+  // What the invitation names, read before it can be checked: its category and its template say what it needs.
+  const named = normalizeDetails(invitation.data);
   // The list of fields matters: without it every photo would be downloaded in full.
-  const [[site, tombstone, ...photos], templateDoc] = await Promise.all([
-    db.getAll([db.site(slug), db.tombstone(slug), ...photoIds(details).map(db.photo)], ['userId', 'invitationId', 'status']),
-    db.get(db.template(templateId)),
+  const [[site, tombstone, ...photos], [templateDoc, categoryDoc]] = await Promise.all([
+    db.getAll([db.site(slug), db.tombstone(slug), ...photoIds(named).filter(isId).map(db.photo)], ['userId', 'invitationId', 'status']),
+    db.getAll([db.template(templateId), db.category(named.occasion)]),
   ]);
-  if (!photos.every((photo) => photo?.data.userId === uid)) throw invalid({ photos: 'One of the photos is no longer available. Please add it again.' });
 
   const before = sites.filter((other) => other.data.invitationId === invitationId);
-  const chosen = chooseTemplate({ id: templateId, doc: templateDoc, live: before[0] });
+  // A category from the database counts when it is live and sound. Any other is read as the built-in list reads it:
+  // one nobody knows, for example because it was deleted, is a general invitation (section 11.1).
+  const own = [categoryDoc].filter(isGood);
+  const registry = registryOf(own);
+  const chosen = chooseTemplate({ id: templateId, doc: templateDoc, live: before[0], registry });
+  const { details, problems } = checkDetails(invitation.data, { template: chosen?.spec, registry });
+  if (Object.keys(problems).length) throw invalid(problems);
+  if (!photos.every((photo) => photo?.data.userId === uid)) throw invalid({ photos: 'One of the photos is no longer available. Please add it again.' });
   if (!chosen) throw new ApiError(422, 'template_not_found', 'This template is no longer available. Please choose another.');
-  if (layoutBytes(chosen.spec) > LAYOUT.bytes) throw new ApiError(422, 'template_too_large', 'This design is too large to open quickly for your guests. Please choose another.');
+  requireSmallLayout(chosen.spec);
   const pro = hasPro({ invitation: invitation.data, user: user?.data, templateId });
   if (chosen.spec.tier === 'pro' && !pro) throw new ApiError(403, 'pro_required', 'This template is available for OvidSi Pro accounts.');
 
@@ -68,7 +75,10 @@ async function plan(db, uid, invitationId, now) {
 
   const rewardedAt = before.map((page) => page.data.rewardedAt).find((at) => at instanceof Date && now - at.getTime() < REWARD_LASTS);
   return {
-    invitationId, slug, details, templateId, snapshot: chosen.snapshot, site, rewardedAt,
+    invitation, invitationId, slug, details, templateId, snapshot: chosen.snapshot, site, rewardedAt,
+    // Like the template, a category from the database is kept with the page, and so are the names of its uploaded
+    // pictures: a later change or removal in the admin panel never reaches a page that is live (section 5).
+    category: own.length ? registry.category(named.occasion) : undefined, assets: assetsOf(chosen.spec),
     left: before.filter((page) => page.id !== slug),
     views: before.reduce((sum, page) => sum + (page.data.views ?? 0), 0),
     watermark: !pro,
@@ -119,12 +129,16 @@ async function attempt({ db, env, user, body, intentName }) {
   const { slug, watermark } = page;
   const site = {
     userId: user.uid, slug, liveUrl: liveUrl(slug, env), invitationId: page.invitationId, templateId: page.templateId,
-    template: page.snapshot, watermark, status: 'live', details: page.details, deployedAt: new Date(now), views: page.views,
+    template: page.snapshot, category: page.category, assets: page.assets.length ? page.assets : undefined,
+    watermark, status: 'live', details: page.details, deployedAt: new Date(now), views: page.views,
     rewardedAt: ad.earned ? new Date(now) : page.rewardedAt,
   };
   await db.commit([
     page.site ? replace(page.site, site) : create(db.site(slug), site),
     patch(intent, { usedAt: new Date(now), slug, watermark }),
+    // The invitation has to be as it was read: two requests that saw different addresses for it cannot both go
+    // through, so one invitation never has two pages.
+    unchanged(page.invitation),
     ...page.left.map(remove),
     ...(ad.write ? [ad.write] : []),
   ]);

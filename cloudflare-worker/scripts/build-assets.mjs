@@ -40,15 +40,18 @@ if (missing.length) {
   console.warn(`Left out, not built yet: ${list}`);
 }
 
-// The Worker draws every page with web/dist/engine.js. Files the build writes itself (*.schema.json) do not count.
+// The Worker draws every page with web/dist/engine.js, which is built from web/engine and web/templates and kept in git.
+// File times are all there is to compare, so after a fresh checkout this can ask for a build that was not needed; the
+// build is quick then. Files the build writes itself (*.schema.json) do not count.
 const changedAt = (path) => statSync(path).mtimeMs;
 const engineSources = ['engine', 'templates'].flatMap((folder) => readdirSync(join(WEB, folder), { recursive: true, withFileTypes: true }))
   .filter((entry) => entry.isFile() && !entry.name.endsWith('.schema.json')).map((entry) => join(entry.parentPath, entry.name));
 const newer = existsSync(ENGINE) ? engineSources.filter((path) => changedAt(path) > changedAt(ENGINE)) : engineSources;
 if (newer.length) {
-  const what = `web/dist/engine.js is ${existsSync(ENGINE) ? 'older than' : 'missing, and needs'} ${relative(join(WORKER, '..'), newer[0])}${newer.length > 1 ? ` and ${newer.length - 1} more` : ''}`;
+  const more = newer.length > 1 ? ` and ${newer.length - 1} more` : '';
+  const what = existsSync(ENGINE) ? `web/dist/engine.js is older than ${relative(join(WORKER, '..'), newer[0])}${more}` : 'web/dist/engine.js is missing';
   if (!allowMissing) {
-    console.error(`The template engine was changed after it was built: ${what}. Run "npm run build" in web/ first; deploying now would draw pages the old way.`);
+    console.error(`The template engine has to be built again: ${what}. Run "npm run build" in web/ first; deploying now would draw pages the old way.`);
     process.exit(1);
   }
   console.warn(`The built template engine is not up to date: ${what}`);

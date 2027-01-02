@@ -146,6 +146,20 @@ test('agreeing to email carries the time of the server', async () => {
   await allowed(updateDoc(at(ACCOUNT), { emailUpdates: false, emailUpdatesAt: serverTimestamp(), ...touched() }));
 });
 
+test('nobody agrees to email for an address they have not confirmed', async () => {
+  // Anybody can make an account with somebody else's address. Only the link in our message proves whose it is.
+  const unconfirmed = connect({ sub: 'asha', email: 'asha@example.com', email_verified: false });
+  const yes = { emailUpdates: true, emailUpdatesAt: serverTimestamp() };
+  await denied(setDoc(at(ACCOUNT, unconfirmed), me(yes)), 'with a new account');
+  await allowed(setDoc(at(ACCOUNT, unconfirmed), me()));
+  await denied(updateDoc(at(ACCOUNT, unconfirmed), { ...yes, ...touched() }), 'later');
+  await allowed(updateDoc(at(ACCOUNT, unconfirmed), { emailUpdates: false, emailUpdatesAt: serverTimestamp(), ...touched() }), 'saying no');
+  await allowed(updateDoc(at(ACCOUNT, unconfirmed), { displayName: 'Asha Rao', ...touched() }), 'everything else');
+  await allowed(updateDoc(at(ACCOUNT), { ...yes, ...touched() }), 'once confirmed');
+  // A yes that was given stays when the same person saves something else from a phone that has not refreshed its pass.
+  await allowed(updateDoc(at(ACCOUNT, unconfirmed), { displayName: 'Asha', ...touched() }));
+});
+
 test('times come from the server and createdAt never changes', async () => {
   await denied(setDoc(at(ACCOUNT), me({ createdAt: EARLIER })));
   await denied(setDoc(at(ACCOUNT), me({ updatedAt: EARLIER })));

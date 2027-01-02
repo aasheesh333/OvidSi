@@ -20,7 +20,7 @@ class Rsvp {
     guestName: cleanText(data['guestName'], 80),
     attending: data['attending'] == true,
     guestCount: switch (data['guestCount']) {
-      final num n when n >= 1 => n.toInt(),
+      final num n when n.isFinite && n >= 1 => n.toInt(),
       _ => 1,
     },
     message: cleanText(data['message'], 400, lines: true),

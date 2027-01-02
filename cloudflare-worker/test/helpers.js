@@ -1,6 +1,7 @@
 import { setupNetwork } from '@msw/cloudflare';
 import { http, HttpResponse, passthrough } from 'msw';
 import { env, exports } from 'cloudflare:workers';
+import { REGISTRY, resolveTemplate } from '../src/engine.js';
 import { create } from '../src/google/firestore.js';
 import { openStore } from '../src/store.js';
 
@@ -54,7 +55,7 @@ export async function signToken(claims, { header = {}, forged = false } = {}) {
 export const seconds = () => Math.floor(Date.now() / 1000);
 export const idToken = (uid, claims = {}, options) => signToken({
   aud: env.FIREBASE_PROJECT_ID, iss: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`, sub: uid,
-  iat: seconds() - 5, auth_time: seconds() - 30, exp: seconds() + 3600, ...claims,
+  iat: seconds() - 5, auth_time: seconds() - 30, exp: seconds() + 3600, email_verified: true, ...claims,
 }, options);
 
 export const unique = (prefix) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
@@ -95,6 +96,17 @@ export async function edit({ uid, id }, data) {
 
 export const put = (name, data) => db.commit([create(name, data)]);
 export const read = async (name) => (await db.get(name))?.data ?? null;
+
+/** False with the small stand-in of test/fixtures/engine.js, which knows no categories and checks no templates. */
+export const realEngine = Array.isArray(REGISTRY.categories);
+
+const SAVED = { status: 'live', createdBy: 'admin-uid', createdAt: new Date(), updatedAt: new Date() };
+/** A template as the admin panel saves it: complete, and nothing wrong with it. */
+export const templateDoc = (id, over = {}) => ({ ...resolveTemplate('blush_peony'), id, name: 'Ours', ...SAVED, ...over });
+/** The same with a layout of its own. */
+export const customDoc = (id, html = '<ov-names></ov-names><ov-rest></ov-rest>', css = '', over = {}) => templateDoc(id, { kind: 'custom', layout: { html, css }, ...over });
+/** A category as the admin panel saves it: a party under another name. */
+export const categoryDoc = (id, over = {}) => ({ ...REGISTRY.category('party'), id, label: { en: 'Kitty party', hi: 'किटी पार्टी' }, ...SAVED, ...over });
 
 export async function startPublish(inv) {
   return api('POST', '/v1/deploy/intent', { user: inv.uid, body: { invitationId: inv.id } });

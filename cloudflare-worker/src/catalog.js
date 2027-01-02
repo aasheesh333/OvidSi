@@ -1,6 +1,8 @@
 // GET /v1/catalog: the templates and categories made in the admin panel, in one answer for the app and the website.
 // The built-in ones are a static file, /_a/catalog.json, and cost nothing.
 
+import { registryOf } from './categories.js';
+import { normalizeTemplate } from './engine.js';
 import { text } from './http.js';
 import { ADDED_TEMPLATES } from './limits.js';
 import { cached } from './page-cache.js';
@@ -18,23 +20,35 @@ export const TEMPLATE_FIELDS = [
   'card', 'reveal', 'ambient', 'defaults', 'needs', 'extraFields', 'hides',
 ];
 
-/** Differs after anything was added, edited or removed. Costs four reads, however many templates there are. */
-async function currentVersion(db) {
+/**
+ * Differs after anything was added, edited or removed, and after a new version of the Worker, which may clean
+ * differently. Costs four reads, however many templates there are.
+ */
+async function currentVersion({ db, env }) {
   const parts = await Promise.all(KINDS.flatMap((from) => [
     db.count({ from }),
     db.query({ from, newest: 'updatedAt', fields: ['updatedAt'], limit: 1 }).then(([doc]) => doc?.updateTime ?? ''),
   ]));
-  return parts.join(' ');
+  return [env.VERSION?.id ?? '', ...parts].join(' ');
 }
 
-async function lookUp({ db }, copy) {
-  const version = await currentVersion(db);
+// Whoever saved a document, it is read as a stranger's: what goes out is what the engine made of it, complete and with
+// nothing in it the engine does not know. Whether a page may go live with it is checked when one does (publish.js):
+// checking a hundred of them here would not fit into one request.
+const cleanTemplate = ({ id, data }) => {
+  const { layout, ...spec } = normalizeTemplate({ ...data, id });
+  return spec;
+};
+
+async function lookUp({ db, env }, copy) {
+  const version = await currentVersion({ db, env });
   if (copy?.version === version && Date.now() - copy.readAt < IN_FULL) return copy;
   const where = { status: 'live' };
   const [templates, categories] = await Promise.all([db.query({ from: 'templates', where, fields: TEMPLATE_FIELDS }), db.query({ from: 'categories', where })]);
   if (templates.length > ADDED_TEMPLATES) console.error('too many templates in the database for one answer: build some of them in.', templates.length);
-  const plain = ({ id, data: { status, createdBy, createdAt, updatedAt, ...spec } }) => ({ ...spec, id });
-  return { version, readAt: Date.now(), body: JSON.stringify({ version, templates: templates.map(plain), categories: categories.map(plain) }) };
+  const registry = registryOf(categories);
+  const cleaned = categories.filter(({ id }) => registry.has(id)).map(({ id }) => registry.category(id));
+  return { version, readAt: Date.now(), body: JSON.stringify({ version, templates: templates.map(cleanTemplate), categories: cleaned }) };
 }
 
 export async function catalog(context) {

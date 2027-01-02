@@ -76,7 +76,7 @@ void main() {
     test('a passed date is advice only', () {
       final problems = validateDetails(
         Details(name1: 'A', name2: 'B', date: '2026-12-31'),
-        now: DateTime(2027),
+        now: DateTime(2027, 1, 1, 12),
       );
       expect(problems.single.field, DetailField.date);
       expect(problems.single.blocks, isFalse);

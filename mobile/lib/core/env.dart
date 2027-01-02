@@ -100,7 +100,7 @@ class Env {
         ],
         ('FIRESTORE_DATABASE_ID', firestoreDatabaseId),
         ('GOOGLE_WEB_CLIENT_ID', googleWebClientId),
-        ('API_BASE', _isHttps(apiBase) ? apiBase : ''),
+        ('API_BASE', _isOurServer(apiBase) ? apiBase : ''),
       ])
         if (value.isEmpty) key,
     ];
@@ -139,5 +139,13 @@ class Env {
 
   Uri _site(String path) => Uri.parse(siteBase).replace(path: '/$path');
 
-  static bool _isHttps(String value) => Uri.tryParse(value)?.isScheme('https') ?? false;
+  /// Names under the site that belong to other services (contract, section 8). A sign-in token sent there would
+  /// reach a server that is not ours.
+  static const _otherServices = ['api', 'beta', 'cdn'];
+
+  bool _isOurServer(String value) {
+    final uri = Uri.tryParse(value);
+    if (uri == null || !uri.isScheme('https') || uri.host.isEmpty || uri.userInfo.isNotEmpty) return false;
+    return !_otherServices.any((name) => uri.host == '$name.$siteDomain');
+  }
 }

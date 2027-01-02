@@ -32,11 +32,11 @@ What one action costs, counted with Google's emulator. Outside calls are those o
 
 | Action | Reads | Writes | Outside calls |
 | --- | --- | --- | --- |
-| Guest opens a page, warm / cold | 0 / 1 | 0.1 on average | 1 / 4, and 1 for a counted view |
+| Guest opens a page, warm / cold | 0 / 1 | 0.1 on average | 1 / 4, and up to 2 for a counted view |
 | First guest after a minute on a page that is known there: unchanged / changed | 1 small one / 2 | 0.1 on average | 4 / 5 |
 | Guest replies | 3 | 2 | 4 |
 | Photo seen for the first time in a data centre that week | 1 | 0 | 4 |
-| Address check, free / taken | 2 / 8 to 14 | 0 | 3 / 4 to 5 |
+| Address check, free / taken | 2 / 8 to 18 | 0 | 3 / 4 to 6 |
 | Publish for the first time, both steps | 13 + 2 per photo + 2 per other page | 3 | 7, then 9 |
 | AdMob confirms an ad | 1 | 2 | 4 |
 | Waiting for the ad, each time the app asks | 1 | 0 | 3 |

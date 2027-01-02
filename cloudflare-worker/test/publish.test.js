@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { api, db, edit, invitation, oldSite, publish, put, read, recover, refuse, startPublish, unique, visit, watchFirestore } from './helpers.js';
+import { api, customDoc, db, edit, invitation, oldSite, publish, put, read, recover, refuse, startPublish, templateDoc, unique, visit, watchFirestore } from './helpers.js';
 import { create, patch } from '../src/google/firestore.js';
 import { normalizeTemplate } from '../src/engine.js';
 
@@ -116,7 +116,7 @@ describe('who may publish what', () => {
     await put(db.user(single.uid), { proActive: false, unlockedTemplateIds: ['destination_sunset_pro'] });
     expect((await startPublish(single)).status).toBe(200);
     const other = unique('other').replace('-', '_');
-    await put(db.template(other), { id: other, name: 'Other', tier: 'pro', status: 'live' });
+    await put(db.template(other), templateDoc(other, { tier: 'pro' }));
     await edit(single, { templateId: other });
     expect((await startPublish(single)).status).toBe(403);
   });
@@ -178,7 +178,7 @@ describe('every field is checked on the server', () => {
     const cases = [
       [{ name1: '' }, 'name1'], [{ name1: 'x'.repeat(61) }, 'name1'], [{ name1: 7 }, 'name1'], [{ name2: 'x'.repeat(61) }, 'name2'],
       [{ date: '' }, 'date'], [{ date: '2027-13-01' }, 'date'], [{ time: '25:00' }, 'time'], [{ tz: 'Nowhere/Else' }, 'tz'],
-      [{ occasion: 'funeral' }, 'occasion'], [{ hosts: 'trio' }, 'hosts'], [{ hostSide: 'bride' }, 'hostSide'], [{ language: 'fr' }, 'language'], [{ reveal: 'explosion' }, 'reveal'],
+      [{ occasion: 'a funeral' }, 'occasion'], [{ name2: '' }, 'name2'], [{ hosts: 'trio' }, 'hosts'], [{ hostSide: 'bride' }, 'hostSide'], [{ language: 'fr' }, 'language'], [{ reveal: 'explosion' }, 'reveal'],
       [{ age: 121 }, 'age'], [{ age: '5' }, 'age'], [{ welcome: 'x'.repeat(501) }, 'welcome'], [{ story: 'x'.repeat(801) }, 'story'],
       [{ film: 'http://film.example/1' }, 'film'], [{ film: 'javascript:alert(1)' }, 'film'], [{ contactPhone: 'call me' }, 'contactPhone'],
       [{ modules: { rsvp: 'yes' } }, 'modules'], [{ modules: { payments: true } }, 'modules'],
@@ -293,7 +293,7 @@ describe('taking a page down', () => {
 describe('templates from the admin panel', () => {
   it('are stored with the page, so a later change or removal does not reach it', async () => {
     const id = `custom_${crypto.randomUUID().slice(0, 8)}`;
-    const spec = { id, name: 'Ours', tier: 'free', occasions: ['wedding'], createdBy: 'admin-uid', createdAt: new Date(), art: { layers: [{ src: 'db:asset1', depth: 0.2, anim: 'none' }] } };
+    const spec = templateDoc(id, { art: { layers: [{ src: 'db:asset1', depth: 0.2, anim: 'none' }], tint: '', tintOpacity: 0 } });
     await put(db.template(id), { ...spec, status: 'draft' });
     const inv = await invitation({ templateId: id });
     expect((await startPublish(inv)).body.error.code).toBe('template_not_found');
@@ -312,20 +312,14 @@ describe('templates from the admin panel', () => {
 
 
 describe('a layout made in the admin panel', () => {
-  const custom = (html, css) => ({
-    name: 'Ours', tier: 'free', kind: 'custom', status: 'live', layout: { html, css },
-    palette: { ink: '#111111', accent: '#222222', surface: '#FFFFFF', wash: '#333333', deep: '#000000', onDeep: '#FFFFFF' },
-    art: { layers: [{ src: 'blush_peony/back.webp', depth: 0, anim: 'none' }] },
-  });
-
   it('goes live while it is small enough to be drawn inside the free 10 ms, and is refused kindly beyond that', async () => {
     const { LAYOUT } = await import('../src/limits.js');
     expect(LAYOUT.bytes).toBe(30 * 1024);
-    const [fits, heavy] = [unique('fits'), unique('heavy')];
+    const [fits, heavy] = [unique('fits'), unique('heavy')].map((id) => id.replace('-', '_'));
     const html = '<p>{{names}}</p>';
-    await put(db.template(fits), custom(html, 'p{}'.padEnd(LAYOUT.bytes - html.length, ' ')));
+    await put(db.template(fits), customDoc(fits, html, 'p{}'.padEnd(LAYOUT.bytes - html.length, ' ')));
     // One letter of Hindi is three bytes, and bytes are what is read.
-    await put(db.template(heavy), custom(html, 'p{}'.padEnd(LAYOUT.bytes - html.length - 2, ' ') + 'अ'));
+    await put(db.template(heavy), customDoc(heavy, html, 'p{}'.padEnd(LAYOUT.bytes - html.length - 2, ' ') + 'अ'));
 
     expect((await publish(await invitation({ templateId: fits }))).status).toBe(200);
     const answer = await startPublish(await invitation({ templateId: heavy }));

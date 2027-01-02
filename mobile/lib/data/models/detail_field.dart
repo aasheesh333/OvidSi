@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
+
 import 'details.dart';
 import 'vocabulary.dart';
 
+/// How a field is drawn.
 enum FieldKind {
   text,
   multiline,
@@ -11,49 +14,95 @@ enum FieldKind {
   phone,
   toggle,
   choice,
+
+  /// One of the photos, such as the cover.
+  photo,
   photos,
   events,
   link,
 }
 
-/// Every control of the form. [maxLength] is 0 where it has no meaning.
+/// The kind for a type of the registry. A type this version of the app does
+/// not know is asked as text (contract section 11.5).
+FieldKind fieldKindOf(String type) => switch (type) {
+  'longtext' => FieldKind.multiline,
+  'number' => FieldKind.number,
+  'date' => FieldKind.date,
+  'time' => FieldKind.time,
+  'url' => FieldKind.url,
+  'phone' => FieldKind.phone,
+  'toggle' => FieldKind.toggle,
+  'choice' => FieldKind.choice,
+  'photo' => FieldKind.photo,
+  'photos' => FieldKind.photos,
+  'events' => FieldKind.events,
+  _ => FieldKind.text,
+};
+
+@immutable
+class FieldChoice {
+  const FieldChoice(this.value, this.label, [this.icon]);
+
+  /// Goes to [DetailsByField.withText].
+  final String value;
+  final String label;
+  final String? icon;
+}
+
+/// Where the details keep each field of the registry. Which fields a form
+/// asks, in which words and with which limits, says the registry alone.
+///
+/// Two are the app's own: [slug] is the page link, which belongs to the
+/// invitation, and [extra] stands for a question only one design asks, whose
+/// name is in its `FieldSpec` or `DetailProblem`.
 enum DetailField {
-  slug(FieldKind.link, 48),
-  name1(FieldKind.text, DetailLimits.name),
-  name2(FieldKind.text, DetailLimits.name),
-  hostSide(FieldKind.choice),
-  age(FieldKind.number, 3),
-  headline(FieldKind.text, DetailLimits.headline),
-  family1(FieldKind.text, DetailLimits.family),
-  family2(FieldKind.text, DetailLimits.family),
-  blessing(FieldKind.multiline, DetailLimits.blessing),
-  welcome(FieldKind.multiline, DetailLimits.welcome),
-  story(FieldKind.multiline, DetailLimits.story),
-  date(FieldKind.date),
-  time(FieldKind.time),
-  venueName(FieldKind.text, DetailLimits.venueName),
-  venueQuery(FieldKind.text, DetailLimits.venueQuery),
-  reveal(FieldKind.choice),
-  language(FieldKind.choice),
-  dressCode(FieldKind.multiline, DetailLimits.dressCode),
-  nearby(FieldKind.text, DetailLimits.nearby),
-  film(FieldKind.url, DetailLimits.film),
-  hashtag(FieldKind.text, DetailLimits.hashtag),
-  contactName(FieldKind.text, DetailLimits.contactName),
-  contactPhone(FieldKind.phone, DetailLimits.contactPhone),
-  photos(FieldKind.photos),
-  events(FieldKind.events),
-  showCountdown(FieldKind.toggle),
-  showScratch(FieldKind.toggle),
-  showRsvp(FieldKind.toggle),
-  showGallery(FieldKind.toggle),
-  showStory(FieldKind.toggle),
-  showNearby(FieldKind.toggle);
+  slug('slug'),
+  name1('name1'),
+  name2('name2'),
+  hostSide('hostSide'),
+  age('age'),
+  headline('headline'),
+  family1('family1'),
+  family2('family2'),
+  blessing('blessing'),
+  welcome('welcome'),
+  story('story'),
+  date('date'),
+  time('time'),
+  venueName('venueName'),
+  venueQuery('venueQuery'),
+  reveal('reveal'),
+  language('language'),
+  dressCode('dressCode'),
+  nearby('nearby'),
+  film('film'),
+  hashtag('hashtag'),
+  contactName('contactName'),
+  contactPhone('contactPhone'),
+  photos('photos'),
+  cover('cover'),
+  events('events'),
+  showCountdown('showCountdown'),
+  showScratch('showScratch'),
+  showRsvp('showRsvp'),
+  showGallery('showGallery'),
+  showStory('showStory'),
+  showNearby('showNearby'),
+  extra('extra');
 
-  const DetailField(this.kind, [this.maxLength = 0]);
+  const DetailField(this.id);
 
-  final FieldKind kind;
-  final int maxLength;
+  /// The id of the field in the registry.
+  final String id;
+
+  /// The field the registry calls [id], or null when the details have no
+  /// place for it.
+  static DetailField? of(String id) {
+    for (final field in values) {
+      if (field.id == id && field != slug && field != extra) return field;
+    }
+    return null;
+  }
 }
 
 /// Reading and changing details by field, so a form can be drawn from its plan.
@@ -82,6 +131,7 @@ extension DetailsByField on Details {
     DetailField.hostSide => hostSide.id,
     DetailField.language => language.id,
     DetailField.reveal => reveal?.id ?? '',
+    DetailField.cover => cover,
     _ => '',
   };
 
@@ -112,6 +162,7 @@ extension DetailsByField on Details {
       language: termOf(InviteLanguage.values, value),
     ),
     DetailField.reveal => copyWith(reveal: () => termOf(Reveal.values, value)),
+    DetailField.cover => copyWith(cover: value),
     _ => this,
   };
 

@@ -5,7 +5,8 @@ import { TEMPLATE_FIELDS } from '../src/catalog.js';
 import { create, patch } from '../src/google/firestore.js';
 import worker from '../src/index.js';
 import { forgetPage } from '../src/page-cache.js';
-import { ownDatabase, recover, refuse, unique, watchFirestore } from './helpers.js';
+import { REGISTRY, normalizeTemplate } from '../src/engine.js';
+import { categoryDoc, ownDatabase, realEngine, recover, refuse, templateDoc, unique, watchFirestore } from './helpers.js';
 
 const { env, db } = ownDatabase('catalog');
 const put = (name, data) => db.commit([create(name, data)]);
@@ -28,11 +29,11 @@ beforeEach(() => forgetPage('_catalog', env));
 afterEach(() => vi.useRealTimers());
 
 it('lists what was added in the admin panel in one answer, without drafts, layouts or who made it', async () => {
-  const [live, draft, kind] = [unique('live'), unique('draft'), unique('kitty')];
+  const [live, draft, kind] = [unique('live'), unique('draft'), unique('kitty').replace('-', '_')];
   await put(db.template(live), template(live));
   await put(db.template(draft), template(draft, { status: 'draft' }));
   await put(db.category(kind), category(kind));
-  await put(db.category(`${kind}-x`), category(`${kind}-x`, { status: 'draft' }));
+  await put(db.category(`${kind}_x`), category(`${kind}_x`, { status: 'draft' }));
 
   const response = await answer();
   expect(response.status).toBe(200);
@@ -45,7 +46,7 @@ it('lists what was added in the admin panel in one answer, without drafts, layou
   expect(ids(templates)).not.toContain(draft);
   expect(templates.find(({ id }) => id === live)).toMatchObject({ name: 'Ours', kind: 'custom', occasions: ['party'] });
   expect(ids(categories)).toContain(kind);
-  expect(ids(categories)).not.toContain(`${kind}-x`);
+  expect(ids(categories)).not.toContain(`${kind}_x`);
   expect(categories.find(({ id }) => id === kind)).toMatchObject({ label: { hi: 'किटी पार्टी' } });
 });
 
@@ -110,4 +111,31 @@ it('says in the log when there are more added templates than one answer has room
   expect((await ask()).templates.length).toBeGreaterThan(100);
   expect(log.mock.calls.flat().join(' ')).toMatch(/too many templates .* 10[1-9]/);
   log.mockRestore();
+});
+
+it.skipIf(!realEngine)('sends templates and categories as the engine cleaned them, never as they were found', async () => {
+  const [odd, half, kitty] = [unique('odd'), unique('half'), `kitty_${crypto.randomUUID().slice(0, 8)}`];
+  await put(db.template(odd), { ...templateDoc(odd), name: '  Ours  ', order: 'first', note: '<script>alert(1)</script>', palette: { ink: 'red', glow: '#FFFFFF' }, occasions: ['party', 7, 'Not An Id'] });
+  await put(db.template(half), { status: 'live', updatedAt: new Date() });
+  await put(db.category(kitty), { id: 'another_id', label: 'Kitty party', form: { required: ['nope'], script: 'x' }, note: '<script>alert(1)</script>', status: 'live', updatedAt: new Date() });
+  await put(db.category('Not-An-Id'), categoryDoc('Not-An-Id'));
+
+  const body = await (await answer()).text();
+  expect(body).not.toMatch(/alert|glow|Not.An.Id|another_id|admin-uid/);
+  const { templates, categories } = JSON.parse(body);
+  const cleaned = (id) => normalizeTemplate({ ...templates.find((spec) => spec.id === id), id });
+  expect(templates.find((spec) => spec.id === odd)).toMatchObject({ name: 'Ours', order: 9999, occasions: ['party'], palette: { ink: expect.stringMatching(/^#[0-9A-F]{6}$/) } });
+  // Cleaning twice changes nothing: every part is there and in its place.
+  for (const id of [odd, half]) expect(templates.find((spec) => spec.id === id)).toEqual(cleaned(id));
+  expect(categories.find(({ id }) => id === kitty)).toMatchObject({
+    id: kitty, label: { en: 'Kitty party', hi: 'Kitty party' }, group: 'other', hosts: ['single', 'couple'],
+    form: { required: expect.arrayContaining(['name1', 'date']), optional: expect.arrayContaining(['venueName']) }, copy: { en: { invitation: expect.any(String) }, hi: { headline: expect.any(String) } },
+  });
+});
+
+it.skipIf(!realEngine)('writes a built-in category that was changed in the panel out in full', async () => {
+  const garba = REGISTRY.category('garba');
+  await put(db.category('garba'), categoryDoc('garba', { ...garba, label: { en: 'Garba night', hi: garba.label.hi } }));
+  const { categories } = await ask();
+  expect(categories.find(({ id }) => id === 'garba')).toEqual({ ...JSON.parse(JSON.stringify(garba)), label: { en: 'Garba night', hi: garba.label.hi } });
 });

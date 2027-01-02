@@ -2,8 +2,10 @@
 
 import { ApiError, requireId, readBytes, text } from './http.js';
 import { create, isConflict, patch } from './google/firestore.js';
+import { hasPro } from './entitlement.js';
 import { forgetPage } from './page-cache.js';
 import { createOrder, fetchOrder, isCheckoutSigned, isWebhookSigned } from './razorpay.js';
+import { tierOf } from './templates.js';
 
 const CURRENCY = 'INR';
 const ATTEMPTS = 5;
@@ -68,20 +70,50 @@ async function fulfil(db, env, { orderId, paymentId, amount, currency }) {
   throw new Error('order kept changing');
 }
 
-/** A full refund takes Pro back, unless another order paid for the same invitation. */
-async function refund(db, env, orderId) {
-  const order = await db.get(db.order(orderId));
-  if (order?.data.status !== 'paid') return 'ignored';
-  const now = new Date();
-  const writes = [patch(order, { status: 'refunded', updatedAt: now })];
+// A refunded page is judged from these alone: nothing of what its hosts wrote has to be read.
+const PAGE_FIELDS = ['templateId', 'template.tier'];
+
+/**
+ * What a full refund changes: the invitation loses Pro, and each of its pages that has Pro in no other way gets our
+ * signature back. A page with a Pro design is taken down as well, since it could not have been published without Pro.
+ * The pages are found by themselves, so deleting the invitation first does not keep them.
+ */
+async function withoutPro(db, order, now) {
   const { userId, invitationId } = order.data;
-  const paid = userId ? await db.query({ from: 'orders', where: { userId, invitationId, status: 'paid' }, fields: ['status'] }) : [];
-  const invitation = userId && (await db.get(db.invitation(userId, invitationId), ['paidSource']));
-  const pages = invitation?.data.paidSource === 'razorpay' && paid.length === 1 ? await pagesOf(db, order.data) : null;
-  if (pages) writes.push(patch(invitation, { paid: false, paidSource: '', updatedAt: now }), ...pages.map((page) => patch(page.name, { watermark: true })));
-  await db.commit(writes);
-  await Promise.all((pages ?? []).map((page) => forgetPage(page.id, env)));
-  return 'refunded';
+  if (!userId) return { writes: [], pages: [] };
+  const [paid, [invitation, account], sites] = await Promise.all([
+    db.query({ from: 'orders', where: { userId, invitationId, status: 'paid' }, fields: ['status'] }),
+    db.getAll([db.invitation(userId, invitationId), db.user(userId)], ['paid', 'paidSource', 'proActive', 'unlockedTemplateIds']),
+    db.query({ from: 'published_sites', where: { userId, invitationId }, fields: PAGE_FIELDS }),
+  ]);
+  const paidOtherwise = paid.length > 1 || (invitation?.data.paid === true && invitation.data.paidSource !== 'razorpay');
+  if (paidOtherwise) return { writes: [], pages: [] };
+  const pages = sites.filter((site) => !hasPro({ invitation: {}, user: account?.data, templateId: site.data.templateId }));
+  return {
+    pages,
+    writes: [
+      ...(invitation?.data.paid === true ? [patch(invitation, { paid: false, paidSource: '', updatedAt: now })] : []),
+      ...pages.map((page) => patch(page.name, { watermark: true, ...(tierOf(page.data) === 'pro' && { status: 'down' }) })),
+    ],
+  };
+}
+
+/** A full refund takes Pro back, unless the invitation has it in another way. */
+async function refund(db, env, orderId) {
+  for (let i = 0; i < ATTEMPTS; i += 1) {
+    const order = await db.get(db.order(orderId));
+    if (order?.data.status !== 'paid') return 'ignored';
+    const now = new Date();
+    const { writes, pages } = await withoutPro(db, order, now);
+    try {
+      await db.commit([patch(order, { status: 'refunded', updatedAt: now }), ...writes]);
+      await Promise.all(pages.map((page) => forgetPage(page.id, env)));
+      return 'refunded';
+    } catch (error) {
+      if (!isConflict(error)) throw error;
+    }
+  }
+  throw new Error('order kept changing');
 }
 
 /** POST /v1/payments/verify, sent by the checkout page when Razorpay hands the buyer back. */
@@ -120,6 +152,9 @@ export async function paymentWebhook({ request, db, env }) {
   } else if (event === 'payment.captured' && payment?.status === 'captured' && payment.order_id) {
     outcome = await fulfil(db, env, { orderId: payment.order_id, paymentId: payment.id, amount: payment.amount, currency: payment.currency });
   } else if (event === 'refund.processed' && payment?.order_id && payment.amount_refunded === payment.amount) {
+    outcome = await refund(db, env, payment.order_id);
+  } else if (event === 'payment.dispute.lost' && payment?.order_id && payload.dispute?.entity?.amount === payment.amount) {
+    // The bank took the whole payment back for the buyer. For us that is a refund.
     outcome = await refund(db, env, payment.order_id);
   }
   if (outcome === 'unknown' || outcome === 'mismatch') console.error('razorpay webhook', outcome, request.headers.get('x-razorpay-event-id'));

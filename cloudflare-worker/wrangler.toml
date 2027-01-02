@@ -71,8 +71,12 @@ simple = { limit = 1, period = 60 }
 # Logs. The free plan takes in 500 MB a day for the whole account and keeps it a week; past that it stops writing until
 # 00:00 UTC, and nothing else fails. Every request is kept (rate 1): Cloudflare's line for one request is about 5 KB, we
 # are told and could not measure, so the 500 MB run out at about the same time as the day's 100,000 requests, not on a
-# normal day. Half the requests would also be half the faults, and those we want to see. If the dashboard (Observability,
-# Usage) shows the log full on ordinary days, lower the rate, for example to 0.5.
+# normal day. So nothing is left out for now: that line is also where the processor time of each request can be read.
+# If the dashboard (Observability, Usage) shows the log full on ordinary days, add
+#   [observability.logs]
+#   invocation_logs = false
+# which drops Cloudflare's line for each request and keeps every line of our own, the faults. A lower rate here would
+# drop half the faults together with half the requests.
 [observability]
 enabled = true
 head_sampling_rate = 1

@@ -5,6 +5,8 @@ import { create, isConflict, patch } from './google/firestore.js';
 import { isId, text } from './http.js';
 import { isExpired } from './clean-up.js';
 
+const KEPT = 2 * 86_400_000;
+
 /** The number of an ad unit, whether it was written in full (ca-app-pub-1/2) or short. */
 const unitNumber = (id) => id.trim().split('/').pop();
 
@@ -17,9 +19,11 @@ async function grant(db, env, callback) {
   const intent = await db.get(db.intent(intentId));
   if (!intent || isExpired(intent) || (uid && uid !== intent.data.userId)) return 'unknown intent';
   if (intent.data.rewarded || intent.data.usedAt) return 'already counted';
+  const now = Date.now();
   try {
     await db.commit([
-      create(db.reward(transactionId), { intentId, adUnit: unit, createdAt: new Date() }),
+      // Google repeats a callback for a few seconds only. After that the record is of no use, and the daily job removes it.
+      create(db.reward(transactionId), { intentId, adUnit: unit, createdAt: new Date(now), expiresAt: new Date(now + KEPT) }),
       patch(intent, { rewarded: true, transactionId }),
     ]);
     return 'rewarded';

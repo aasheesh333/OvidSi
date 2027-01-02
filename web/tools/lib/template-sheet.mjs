@@ -2,7 +2,8 @@
 import { writeFileSync } from 'node:fs';
 import { withPage } from './browser.mjs';
 import { casesOf } from './template-cases.mjs';
-import { makeStage, pageOf } from './template-stage.mjs';
+import { fitIn } from './template-fit.mjs';
+import { makeStage, needId, pageOf } from './template-stage.mjs';
 
 const PHONE = { width: 390, height: 844 };
 const POSTER = { width: 390, height: 560 };
@@ -13,9 +14,9 @@ const ROW = [['poster', 'In the gallery'], ['closed', 'Closed'], ['open', 'Just 
 
 const decoded = (page) => page.evaluate(() => Promise.allSettled([...document.images].filter((img) => img.loading !== 'lazy').map((img) => img.decode())));
 
-async function takePictures(template, stage, { page, open }) {
-  const cases = casesOf(template);
-  const show = (key, options) => open(pageOf(template, cases[key].details, { base: stage.base, lang: cases[key].lang, ...options }));
+async function takePictures(template, stage, { page, open, registry, categories }) {
+  const cases = casesOf(template, { registry });
+  const show = (key, options) => open(pageOf(template, cases[key].details, { base: stage.base, lang: cases[key].lang, categories, ...options }));
   const shoot = async () => { await decoded(page); return (await page.screenshot({ type: 'png' })).toString('base64'); };
   const rest = async (ms) => { await page.evaluate(() => document.querySelectorAll('.ov-rise').forEach((el) => el.classList.add('is-in'))); await page.waitForTimeout(ms); };
   const whole = async () => {
@@ -64,48 +65,28 @@ window.ready=(async()=>{
   }
 })();</script>`;
 
-/** Draws the sheet and writes it as a PNG. */
-export async function makeSheet(folder, out) {
-  const { template } = folder;
-  const stage = makeStage(folder);
-  try {
-    await withPage({ ...PHONE, reducedMotion: 'reduce' }, async (page, open) => {
-      const shots = await takePictures(template, stage, { page, open });
+/**
+ * makeSheet(pack, out, { registry, categories }) -> found. Draws the sheet and writes it as a PNG.
+ * The pictures are made WebP and small enough first, so the sheet shows them as guests will see them. found says what
+ * was done to them, or why it could not be done; then the sheet shows them as they are.
+ */
+export async function makeSheet(given, out, world = {}) {
+  needId(given.template);
+  return withPage({ ...PHONE, reducedMotion: 'reduce' }, async (page, open) => {
+    const { pack, found } = await fitIn(page, given);
+    const { template } = pack;
+    const stage = makeStage(pack);
+    try {
+      const shots = await takePictures(template, stage, { page, open, ...world });
       await page.setViewportSize({ width: 2600, height: 1000 });
       await open(sheetHtml(`${template.name} (${template.id})`, shots));
       await page.evaluate(() => window.ready);
       const size = await page.evaluate(() => { const r = document.body.getBoundingClientRect(); return { width: Math.ceil(r.width), height: Math.ceil(r.height) }; });
       await page.setViewportSize(size);
       writeFileSync(out, await page.screenshot({ type: 'png' }));
-    });
-  } finally {
-    stage.remove();
-  }
-  return out;
-}
-
-/** The picture for the gallery: 780 x 1120, WebP, about 90 KB. */
-export async function makePoster(folder) {
-  const stage = makeStage(folder);
-  try {
-    return await withPage({ ...POSTER, scale: 2, reducedMotion: 'reduce' }, async (page, open) => {
-      await open(pageOf(folder.template, {}, { base: stage.base, mode: 'poster', open: false }));
-      await decoded(page);
-      const shot = (await page.screenshot({ type: 'png' })).toString('base64');
-      const webp = await page.evaluate(async ({ shot, limit }) => {
-        const picture = new Image();
-        picture.src = `data:image/png;base64,${shot}`;
-        await picture.decode();
-        const canvas = Object.assign(document.createElement('canvas'), { width: 780, height: 1120 });
-        canvas.getContext('2d').drawImage(picture, 0, 0);
-        let quality = 0.86;
-        let data = canvas.toDataURL('image/webp', quality);
-        while (data.length * 0.75 > limit && quality > 0.5) data = canvas.toDataURL('image/webp', quality -= 0.06);
-        return data.split(',')[1];
-      }, { shot, limit: 92_000 });
-      return Buffer.from(webp, 'base64');
-    });
-  } finally {
-    stage.remove();
-  }
+    } finally {
+      stage.remove();
+    }
+    return found;
+  });
 }

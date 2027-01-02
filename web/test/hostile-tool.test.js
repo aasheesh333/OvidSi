@@ -2,16 +2,17 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { packed, readFolder, unpack } from '../tools/lib/template-folder.mjs';
+import { readFolder, unpack, zipOf } from '../tools/lib/template-folder.mjs';
 import { newTemplate } from '../tools/lib/template-new.mjs';
 import { checkFiles } from '../tools/lib/template-rules.mjs';
 import { makeStage } from '../tools/lib/template-stage.mjs';
 import { casesOf, markersFor } from '../tools/lib/template-cases.mjs';
+import { packageFiles } from '../tools/lib/template-package.mjs';
+import { LINK, zipOf as zipByHand } from './support/zips.mjs';
 
 const room = mkdtempSync(join(tmpdir(), 'ovidsi-hostile-'));
 after(() => rmSync(room, { recursive: true, force: true }));
@@ -51,7 +52,7 @@ test('no value in any place of template.json stops the check', () => {
 test('folders that are not what they should be are explained', () => {
   const folder = make();
   const file = join(folder, 'template.json');
-  for (const [text, message] of [['{"id": "x",}', /not valid JSON/], ['', /not valid JSON/], ['null', /one object/], ['[]', /one object/], ['"x"', /one object/], [`{"id":${'['.repeat(200_000)}${']'.repeat(200_000)}}`, /not valid JSON/], [Buffer.from('\u{FEFF}{"id":"x"}', 'utf16le'), /not valid JSON/]]) {
+  for (const [text, message] of [['{"id": "x",}', /not valid JSON/], ['', /not valid JSON/], ['null', /one object/], ['[]', /one object/], ['"x"', /one object/], [`{"id":${'['.repeat(20_000)}${']'.repeat(20_000)}}`, /not valid JSON/], [`{"id":${'['.repeat(200_000)}${']'.repeat(200_000)}}`, /template\.json has \d+ KB/], [Buffer.from('\u{FEFF}{"id":"x"}', 'utf16le'), /not valid JSON/]]) {
     writeFileSync(file, text);
     refuses(['check', folder, '--quick'], message);
   }
@@ -76,7 +77,7 @@ test('folders that are not what they should be are explained', () => {
 
   writeFileSync(join(room, 'taken'), 'x');
   refuses(['new', 'paper', '--out', 'taken'], /is a file/);
-  refuses(['unpack', 'nowhere.json'], /There is no file/);
+  refuses(['unpack', 'nowhere.zip'], /There is no file/);
   refuses(['unpack', room], /There is no file/);
 });
 
@@ -100,38 +101,45 @@ test('a template cannot point or write outside its own folder', () => {
   assert.ok(checkFiles(readFolder(folder)).some(({ level, message }) => level === 'advice' && /admin panel/.test(message)));
 });
 
-test('a packed file from a stranger writes nothing but a template', () => {
-  const given = packed(readFolder(make()));
-  const file = join(room, 'stranger.json');
-  const [src, picture] = Object.entries(given.pictures)[0];
-  const id = given.template.id;
-  // The checksum finds damage. It is no signature: whoever writes the file can write it too.
-  const offer = (change) => {
-    const { checksum: old, ...content } = structuredClone(given);
-    const changed = change(content) ?? content;
-    writeFileSync(file, JSON.stringify({ ...changed, checksum: createHash('sha256').update(JSON.stringify(changed)).digest('hex') }));
-  };
+test('a zip from a stranger writes nothing but a template', async () => {
+  const given = readFolder(make());
+  const { id } = given.template;
+  const files = Object.fromEntries(packageFiles(given).map(({ name, bytes }) => [name, Buffer.from(bytes)]));
+  const picture = files['art/ball.webp'];
+  const file = join(room, 'stranger.zip');
+  const spec = (change) => { const template = JSON.parse(files['template.json']); change(template); return JSON.stringify(template); };
+  /** The zip of the template with these files added or put in the place of its own. */
+  const offer = (changed, more = {}) => writeFileSync(file, zipByHand(Object.entries({ ...files, ...changed }).map(([name, data]) => ({ name, data, ...more[name] }))));
   const before = readdirSync(room).length + 1;
-  const cases = [
-    ...[`../${src}`, `${id}/../../x.webp`, `${id}/..\\x.webp`, `/tmp/x.webp`, `${id}/x.js`, `${id}/.webp`, `other/x.webp`, `${id}/a/b.webp`, `${id}/x.webp\n`, 'constructor'].map((name) => [(c) => { c.pictures = { [name]: picture }; }, /no usable name/]),
-    [(c) => { c.pictures[src.replace('ball', 'BALL')] = picture; }, /no usable name/],
-    ...[{ base64: 'R0lGODlh' }, { base64: 5 }, {}, null, 'x'].map((value) => [(c) => { c.pictures[src] = value; }, /is not a WebP picture/]),
-    ...[[], 'x', 5].map((value) => [(c) => { c.pictures = value; }, /cannot be read/]),
-    ...['../evil', '', null, 5, ['t'], '__proto__'].map((value) => [(c) => { c.template.id = value; }, /no usable id/]),
-    ...[null, 'x', 5, []].map((value) => [(c) => { c.template = value; }, /no usable id/]),
-    ...[null, 'x', { html: 5, css: '' }, { html: '' }].map((value) => [(c) => { c.template.layout = value; }, /layout inside/]),
-    ...[null, 0, -3, 0.5, '1', [], true].map((value) => [(c) => { c.specVersion = value; }, /for which version/]),
-    [(c) => { c.specVersion = 2; }, /newer version/], [(c) => { c.format = 'zip'; }, /not a packed template/], [() => ({}), /not a packed template/],
+  const ALLOWED = /^(?:template\.json|layout\.(?:html|css)|art|art\/[A-Za-z0-9_-]+\.(?:webp|png|jpg|jpeg))$/;
+  const refused = [
+    ...['../evil.webp', 'art/../../evil.webp', 'art/..\\evil.webp', '/tmp/evil.webp', 'C:/evil.webp', 'art/nul.webp', 'art/a.webp\n'].map((name) => [{ [name]: picture }, /name that is not allowed/]),
+    [{ 'art/BALL.webp': picture }, /twice/], [{ 'art/ball.webp': '/etc/hostname' }, /is a link/, { 'art/ball.webp': LINK }],
+    ...['../evil', '', null, 5, ['t'], '__proto__', 'a/b', 'CON'].map((value) => [{ 'template.json': spec((template) => { template.id = value; }) }, /no usable id/]),
+    ...['null', '"x"', '5', '[]', '{'].map((text) => [{ 'template.json': text }, /one object|not valid JSON/]),
+    [{ 'template.json': Buffer.alloc(70 * 1024, 32) }, /template\.json has 70 KB/],
   ];
-  for (const [change, message] of cases) {
-    offer(change);
-    assert.throws(() => unpack(file, join(room, 'never')), (error) => error.constructor.name === 'Trouble' && message.test(error.message), `${change} ${message}`);
+  for (const [changed, message, more] of refused) {
+    offer(changed, more);
+    await assert.rejects(() => unpack(file, join(room, 'never')), (error) => error.constructor.name === 'Trouble' && message.test(error.message), `${Object.keys(changed)} ${message}`);
   }
   assert.ok(!existsSync(join(room, 'never')));
   assert.equal(readdirSync(room).length, before);
-  offer(() => {});
-  assert.equal(readFolder(unpack(file, join(room, 'fine'))).template.id, id);
-  refuses(['unpack', 'stranger.json', '--out', 'taken'], /is a file/);
+
+  // What is not refused as a whole is written only under the names of a template. The rest is named and left out.
+  const extras = { 'run.js': 'x', 'art/run.sh': 'x', 'art/deep/x.webp': picture, 'fonts/a.woff2': 'x', '.ssh/authorized_keys': 'x', 'art/.htaccess': 'x', 'art/x.webp.exe': 'x', 'art/fake.png': 'MZ', 'layout.html': Buffer.from([0xff, 0xfe, 0x00]) };
+  offer(extras);
+  const written = await unpack(file, join(room, 'fine'));
+  const names = readdirSync(written.folder, { recursive: true }).map((name) => name.split('\\').join('/'));
+  assert.ok(names.every((name) => ALLOWED.test(name)), names.join(' '));
+  assert.deepEqual(names.sort(), ['art', 'art/ball.webp', 'layout.css', 'layout.html', 'template.json']);
+  const said = written.problems.map(({ message }) => message).join('\n');
+  for (const name of ['run.js', 'art/run.sh', 'art/deep/x.webp', 'fonts/a.woff2', '.ssh/authorized_keys', 'art/.htaccess', 'art/x.webp.exe', 'art/fake.png', 'layout.html']) assert.ok(said.includes(`${name} `), name);
+  assert.equal(readFolder(written.folder).template.id, id);
+  offer({});
+  const same = await unpack(file, join(room, 'same'));
+  assert.ok(Buffer.from(zipOf(given)).equals(Buffer.from(zipOf(readFolder(same.folder)))));
+  refuses(['unpack', 'stranger.zip', '--out', 'taken'], /is a file/);
 });
 
 test('fields that the form would never ask are refused in needs and hides', () => {

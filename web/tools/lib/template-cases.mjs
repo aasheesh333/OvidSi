@@ -24,12 +24,12 @@ const REST = {
 const SENTENCE = 'There will be food, music and far too many stories, and we would love to have you with us for all of it. ';
 const PHOTOS = [1, 2, 3, 4, 5, 6].map((n) => `photo_${n}`);
 
-/** The category ids a template is for, as far as the registry knows them. */
-export const categoriesOf = (template) => list(template.occasions).filter((id) => REGISTRY.has(id));
+/** The category ids a template is for, as far as the registry knows them. registry: with categories that are not built in. */
+export const categoriesOf = (template, registry = REGISTRY) => list(template.occasions).filter((id) => registry.has(id));
 
 /** The ids of the fields its form asks for, for one category. */
-export const askedBy = (template, category) =>
-  REGISTRY.form(category, template.hosts, { needs: template.needs, child: template.style === 'kids' }).sections.flatMap((section) => section.fields.map((field) => field.id));
+export const askedBy = (template, category, registry = REGISTRY) =>
+  registry.form(category, template.hosts, { needs: template.needs, child: template.style === 'kids' }).sections.flatMap((section) => section.fields.map((field) => field.id));
 
 /** Keeps what the category has a field for. */
 function only(details, asked) {
@@ -42,10 +42,10 @@ const extraAnswer = (field, text) => ({
 })[field.type];
 const extras = (template, text) => Object.fromEntries(normalizeExtraFields(template.extraFields).map((field) => [field.key, typeof text === 'function' ? text(field) : extraAnswer(field, text)]));
 
-/** { usual, long, hindi, empty, full }, each { title, details, lang }. */
-export function casesOf(template, category = categoriesOf(template)[0], now = Date.now()) {
-  const asked = askedBy(template, category);
-  const usual = { ...sampleDetails(category, template, now), occasion: category, hosts: template.hosts, extra: extras(template, 'A plant for every guest'), cover: PHOTOS[3], photos: PHOTOS.slice(0, 3) };
+/** { usual, long, hindi, empty, full }, each { title, details, lang }. For the first category of the template unless one is named. */
+export function casesOf(template, { registry = REGISTRY, category = categoriesOf(template, registry)[0], now = Date.now() } = {}) {
+  const asked = askedBy(template, category, registry);
+  const usual = { ...sampleDetails(category, template, now, registry), occasion: category, hosts: template.hosts, extra: extras(template, 'A plant for every guest'), cover: PHOTOS[3], photos: PHOTOS.slice(0, 3) };
   const single = template.hosts === 'single';
   const fill = (id, text) => text.repeat(9).slice(0, REGISTRY.field(id).max - 1).replace(/\s+\S*$/, '.');
   const event = (i, more) => ({ title: `Part ${i + 1}`, date: addDays(usual.date, Math.floor(i / 4)), time: `${10 + i}:30`, venue: 'Terrace garden', dress: 'Bright colours', query: '', ...more });
@@ -83,8 +83,8 @@ const PLAIN = ['name1', 'name2', 'headline', 'family1', 'family2', 'blessing', '
  * long as they can be, because a design may leave out the last ones without anybody noticing.
  * Our own wording with the age only shows while the host has written none, so that is a second set of details.
  */
-export function markersFor(template, category) {
-  const asked = askedBy(template, category);
+export function markersFor(template, category, registry = REGISTRY) {
+  const asked = askedBy(template, category, registry);
   const labelOf = (id) => REGISTRY.field(id).label.en;
   const wanted = [];
   const details = { occasion: category, hosts: template.hosts, language: 'en', modules: {}, extra: {} };

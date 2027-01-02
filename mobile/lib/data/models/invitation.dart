@@ -92,9 +92,15 @@ class Invitation {
   );
 
   /// The same invitation in another design. Words the person typed stay; the
-  /// entrance follows the new design unless the person chose one.
-  Invitation withTemplate(TemplateSpec template) =>
-      copyWith(templateId: template.id);
+  /// entrance follows the new design unless the person chose one. Answers to
+  /// the questions of earlier designs stay too, as many as can be stored, and
+  /// those the new design asks for come first.
+  Invitation withTemplate(TemplateSpec template) => copyWith(
+    templateId: template.id,
+    details: details.keepingExtra(
+      template.extraFields.map((question) => question.key),
+    ),
+  );
 
   @override
   bool operator ==(Object other) =>

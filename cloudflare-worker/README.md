@@ -91,7 +91,7 @@ These are in `wrangler.toml` under `[vars]`. Change them there and deploy.
 ### 4. Callbacks from Google and Razorpay
 
 - **AdMob**: open the rewarded ad unit, Advanced settings, Server-side verification, and enter `https://ovidsi.com/v1/ads/ssv`. "Verify URL" must succeed.
-- **Razorpay**: Account and settings, Webhooks, Add new webhook. URL `https://ovidsi.com/v1/razorpay/webhook`, the secret from step 2, and the events `order.paid`, `payment.captured` and `refund.processed`. Set payment capture to automatic.
+- **Razorpay**: Account and settings, Webhooks, Add new webhook. URL `https://ovidsi.com/v1/razorpay/webhook`, the secret from step 2, and the events `order.paid`, `payment.captured`, `refund.processed` and `payment.dispute.lost`. Set payment capture to automatic.
   Live and test mode have separate keys and separate webhooks.
 
 ### 5. Database rules and indexes
@@ -110,7 +110,7 @@ Build the web part first, then:
 npm run deploy
 ```
 
-It gathers the website, the admin panel and the art into `public/`. It stops if the website or the panel has not been built, so a deploy can never take them offline by accident, and if the template engine was changed after it was built (`npm run build` in `web/`), so that pages are never drawn by an old engine. `npm run check` and `npm run dev` only warn about both.
+It gathers the website, the admin panel and the art into `public/`. It stops if the website or the panel has not been built, so a deploy can never take them offline by accident, and if a file of the template engine is newer than the built `web/dist/engine.js`, so that pages are not drawn by an old engine: run `npm run build` in `web/` then. It goes by the times of the files, so after a fresh checkout it may ask for a build that was not needed. `npm run check` and `npm run dev` only warn about both.
 
 GitHub does the same by itself on every change to `main`, or by hand from the Actions tab, after running the tests. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (made from Cloudflare's "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
 
@@ -131,20 +131,20 @@ No paid plan is needed, as long as the following stays true. The limits and the 
 | --- | --- |
 | 100,000 Worker requests a day, for the whole account | Everything that can be a file is one, under `/_a/`. A page is one request, and each of its photos one more, once per phone. So a day has room for 100,000 visits to pages without photos, or 14,000 to pages with six. `beta` and `cdn` are Workers too; if they are in the same account, they share this number |
 | 10 ms of processor time for each request, and for each run of the cron | See "Processor time" below |
-| 50 outside calls for each request, `fetch` and the cache together | A page is 1 to 5, publishing 9. Deleting an account takes at most 31 a step. Publishing can reach 43 when the address is taken from under somebody three times and Firestore stumbles at every read. Should a request ever need more than 50, it ends with "please try again", and trying again is safe |
-| 1 second to start | Drawing the sample pages takes about 0.1 second here. `npx wrangler check startup` measures it |
+| 50 outside calls for each request, `fetch` and the cache together | A page is 1 to 6, publishing 9. Deleting an account takes at most 31 a step, a run of the cron at most 19. Publishing can reach 43 when the address is taken from under somebody three times and Firestore stumbles at every read. Should a request ever need more than 50, it ends with "please try again", and trying again is safe |
+| 1 second to start | Starting takes about 0.1 second here, half of it for drawing the sample pages. `npx wrangler check startup` measures it |
 | 5 cron triggers for the account | We use one |
 | 50,000 Firestore reads a day | An open page is asked about once a minute at most, in each data centre, and then only whether it has changed. Nobody reads lists that everybody shares: those are `/_a/catalog.json` and `/v1/catalog` |
 | 20,000 Firestore writes | One visit in ten is written down and counts for ten (`src/guest-page.js`). A reply is two writes, publishing three |
-| 20,000 Firestore deletes | Old publishing requests and counters go in small steps every morning, at most 4,800 a day (`src/clean-up.js`) |
+| 20,000 Firestore deletes | Old publishing requests, counters and records of watched ads go in small steps every morning, at most 4,800 a day, and with them what a phone still wrote after its account was deleted, two accounts a run (`src/clean-up.js`) |
 | 1 GiB in Firestore | 4,500 photos of 150 KB at most, which is 660 MB (`src/limits.js`, the only place for these numbers). When that is full, uploads are refused kindly and the log says "no room for more photos" |
 | 10 GiB sent out of Firestore a month | A data centre keeps a photo for a week and a template's picture for a month, and a phone keeps both for a year. A page that is known in a data centre is asked for three small fields, not for all of it |
 | 500 MB of logs a day for the account, kept for a week | Nothing is left out. One request is about 5 KB in Cloudflare's log, as far as we could find out, so the log fills up on about the same day the 100,000 requests do. Then Cloudflare stops writing until 00:00 UTC; nothing fails. `wrangler.toml` says how to keep less |
 
 Two limits of our own follow from these, both in `src/limits.js`:
 
-- A template with a layout of its own goes live only while `layout.html` and `layout.css` together are at most 30 KB. Larger ones do not fit the 10 ms when they are drawn for the first time (table below). The engine accepts 60 KB each; the number can rise when the engine keeps layouts ready-read.
-- `/v1/catalog` reads and rewrites every template that lives only in Firestore in one request. About 100 fit; beyond that the log says "too many templates in the database", and it is time to build some of them in (`web/templates/`), where they cost nothing.
+- A template with a layout of its own goes live only while `layout.html` and `layout.css` together are at most 30 KB. Larger ones are far from fitting the 10 ms when they are drawn for the first time after a start, and even these are a little over on the computer we measured on (table below). The engine accepts 60 KB each; the number can rise once the engine takes a layout that was read beforehand.
+- `/v1/catalog` reads and rewrites every template that lives only in Firestore in one request. About 100 fit into its 10 ms; beyond that the log says "too many templates in the database", and it is time to build some of them in (`web/templates/`), where they cost nothing.
 
 What people see when a daily limit of Firestore is reached: a page that was open before still opens, for up to 24 hours after Firestore last confirmed it. Other pages, replies, uploads and publishing say that OvidSi is full for today and when to come back, today or tomorrow after 2 pm in India (`daily_limit`), and store nothing.
 When the Worker's own 100,000 requests are used up, nothing of ours runs until 00:00 UTC, which is 5:30 am in India, and Cloudflare shows its own error page. Only files under `/_a/` still arrive.
@@ -160,37 +160,50 @@ Firestore's day starts at 12:30 or 1:30 pm in India, the Worker's at 5:30 am.
 
 Drawing a page is the heaviest thing the Worker does. It happens when a page was changed, when it has not been opened in that data centre for a day, and every six hours otherwise. The first drawing after the Worker has started is the expensive one, because its code has never run. So the Worker has the engine draw a few sample pages while it starts (`src/warm-up.js`), when there is a whole second to spend.
 
-What one request costs, in ms of processor time: the first request after a start, then the next one. Medians of 5 runs each, and where a journey was measured more than once the lowest and the highest median.
+What one request costs, in ms of processor time: the first request after a start, then the next one. Each number is the median of 5 runs; a range gives the lowest and the highest median of the cases in that row, and "highest" the slowest single run.
 
 | Request | First after a start | Next |
 | --- | --- | --- |
-| Page drawn, the heaviest built-in templates, Hindi, every field filled, 163 to 194 KB | 8.7 to 13.3 | 4.1 to 6.9 |
-| The same without the sample pages at the start | 18.9 to 20.3 | 4.7 to 5.4 |
-| Page drawn, English, every field filled, 110 to 141 KB | 6.4 to 7.7 | 3.3 to 4.1 |
-| Page drawn, short, 78 KB | 5.3 to 6.0 | 2.4 to 2.9 |
-| Page from the copy kept in the data centre | 2.9 to 3.7 | 1.7 to 2.2 |
-| Page that is known, asked again after a minute, unchanged | 6.2 | 3.2 |
-| Address with no page | 4.1 to 4.2 | 1.0 to 1.2 |
-| Page with a layout of its own, 16 KB / 27 KB / 70 KB / 105 KB of layout | 8.8 to 9.9 / 10.3 to 11.0 / 15.5 to 16.4 / 20.1 to 21.0 | 3.3 to 6.1 |
-| Reply | 4.6 | 2.2 |
-| Address check, free / taken | 4.5 / 4.9 | 1.2 / 1.6 |
-| Publish: first step / second step | 7.7 / 8.4 | 3.1 / 3.7 |
-| Photo of 150 KB: upload / shown for the first time in a data centre | 7.5 / 5.4 | 3.3 / 2.4 |
-| My pages on the website, 100 invitations | 7.2 | 4.0 |
-| `/v1/catalog` read in full, 50 / 100 / 200 templates | 10.0 / 9.1 / 16.0 | 6.6 / 5.9 / 14.3 |
-| Order / Razorpay's webhook / AdMob's callback | 6.6 / 6.7 / 6.1 to 8.7 | 2.5 / 2.8 / 1.9 to 3.2 |
-| Delete an account: a small one / one step of a very large one | 7.4 / 8.3 | 3.0 / 2.1 to 4.1 |
-| One run of the cron, 400 documents deleted / nothing to delete | 5.9 / 4.4 to 4.9 | 1.8 to 2.3 / 1.2 to 1.4 |
-| A page of the website | 1.9 | 1.0 |
-| Starting, sample pages included (limit 1,000) | 80 to 103 | |
+| Page drawn: the four heaviest built-in templates, Hindi, every field filled, 163 to 194 KB | 6.6 to 7.1, highest 8.6 | 4.0 to 4.5 |
+| The same without the sample pages at the start | 19.5 to 19.7 | 4.7 to 5.5 |
+| Page drawn, English, every field filled, 110 to 141 KB | 6.0 to 7.3, highest 8.1 | 3.4 to 4.0 |
+| Page drawn, short, 78 KB | 5.3 to 5.5 | 2.5 to 2.8 |
+| Page from the copy kept in the data centre | 2.8 to 3.0 | 1.8 to 1.9 |
+| Page that is known, asked again after a minute, unchanged | 4.8 to 4.9 | 2.7 to 2.8 |
+| Address with no page | 3.6 | 1.0 |
+| Page with a layout of its own, 16 KB of layout, English / Hindi | 8.6 to 9.0 / 9.4 to 10.1 | 3.3 to 4.3 |
+| The same with 27 KB / 70 KB / 105 KB of layout | 11.4 to 11.6, highest 12.7 / 17.3 to 18.4 / 23.7, highest 26.7 | 4.3 / 5.2 / 6.2 |
+| Reply | 4.3 | 1.7 |
+| Address check, free / taken | 3.9 / 4.6 | 1.0 / 1.2 |
+| Publish: first step / second step | 6.2 / 7.2 | 2.4 / 3.0 |
+| Photo of 150 KB: upload / shown for the first time in a data centre | 6.1 / 4.1 | 2.9 / 2.1 |
+| My pages on the website, 100 invitations | 6.9 | 3.4 |
+| `/v1/catalog` read in full, 50 / 100 / 200 templates | 6.9 / 8.3 / 15.1 | 4.3 / 5.9 / 9.9 |
+| Order / Razorpay's webhook / AdMob's callback with its two kinds of key | 5.0 / 6.1 / 4.6 and 7.9, highest 9.9 | 2.0 / 2.5 / 1.5 and 3.0 |
+| Delete an account: a small one / 25 pages and 12 photos / each step of a very large one | 5.5 / 6.4 / 7.2, then 1.6 to 3.3 | 2.4 / 3.1 |
+| One run of the cron: 400 documents deleted / nothing to delete | 4.9 to 5.8 / 4.2 to 4.5 | 1.1 to 1.8 / 1.0 to 1.1 |
+| The same run when it also sweeps one / two / five deleted accounts (it sweeps two at most) | 8.2 / 9.8 to 11.0 / 11.3 to 14.5 | |
+| A page of the website | 1.3 | 0.6 |
+| Starting, sample pages included (limit 1,000) | 81, and 104 as `wrangler check startup` counts it | |
 
-How this was measured: the Worker as it is deployed, bundled with the engine built on 1 January 2027, 21:02, ran in Cloudflare's own runtime (workerd 1.20261217.1) on a shared computer (Intel Xeon 2.3 GHz, 4 cores, busy with other work at the time). Google and the cache were imitated by a program next to it. The time is that of the runtime's main thread as the operating system counts it, so it includes receiving and sending, which Cloudflare may not count.
+How this was measured, on 2 January 2027: the Worker's sources as they are here, bundled with the engine built that morning at 06:36, ran in Cloudflare's own runtime (workerd 1.20261217.1) on a shared computer (Intel Xeon 2.3 GHz, 4 cores). Google and the cache were imitated by a program next to it. The time is that of the runtime's main thread as the operating system counts it, so it includes receiving the request and sending the answer, which Cloudflare may not count. The very large account had 60 pages, 24 photos, 60 invitations, 2,000 replies and 50 publishing requests, and went in 11 steps of at most 29 outside calls.
+
+An hour earlier the heaviest Hindi pages took 8.7 to 13.3 for the first drawing, with the same Worker, the engine as it was built the evening before and the computer busier. That engine did not yet practise Hindi while starting. So these numbers move with the engine and with the computer, by a few ms.
+
+What this means for the 10 ms:
+
+- Every journey with a built-in template stayed under 10 ms here, the first request after a start included. Drawing a page never took more than 8.6. The slowest single run of all was 9.9, for AdMob's callback when it is signed with the second kind of key.
+- A page with a layout of its own did not: 9.4 to 12.7 for the first drawing at the sizes the Worker lets through (30 KB, `src/limits.js`), because the engine reads the whole layout again after every start. Every later request for it costs 3 to 4. Cloudflare says that a Worker may go over now and then and is ended (error 1102) only when it goes over all the time, so one slow request in a while should pass; we could not try that.
+- `/v1/catalog` stays under 10 ms up to about 100 templates that live only in Firestore.
+- A run of the cron that has deleted accounts to sweep is at the limit here: 9.8 to 11.0 with two of them, which is why it takes no more. Without them it is 4 to 6.
 
 What we do not know:
 
-- **How fast Cloudflare's computers are.** We expect them to be faster than this one, perhaps one and a half to two and a half times, but that is a guess from their published processors. The numbers above are at or under 10 ms only with that guess for the heaviest pages. Cloudflare lets a request go over now and then and ends requests (error 1102) only when it happens all the time. Look at CPU time after the first deploy (step 7).
-- **Whether the work done while starting is ever counted against the first request.** Cloudflare's documentation gives starting its own limit of one second and says nothing else.
-- **The engine is still being worked on.** Its sources were newer than the build we measured. Measure again after a larger change to it: the scripts are not in the repository, but `npx wrangler check startup` and the dashboard's CPU time are.
+- **How fast Cloudflare's computers are.** We expect them to be faster than this one, perhaps one and a half to two and a half times, which is a guess from the processors they publish. Look at CPU time after the first deploy (step 7).
+- **Whether the work done while starting is ever counted against the first request.** Cloudflare's documentation gives starting its own limit of one second and says nothing else. If it were counted, the first request after every start would be over the limit.
+- **What Cloudflare does with a request that goes over once.** The sentence above is all its documentation says.
+
+The scripts for these measurements are not in the repository. After a larger change to the engine, run `npx wrangler check startup` and watch CPU time in the dashboard.
 
 ## Working on it
 

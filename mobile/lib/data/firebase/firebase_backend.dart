@@ -14,6 +14,7 @@ import '../api/api_client.dart';
 import '../photos/device_photo_picker.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/backend.dart';
+import '../repositories/bundled_catalog.dart';
 import '../repositories/phone_store.dart';
 import '../repositories/user_backend.dart';
 import 'firebase_auth_repository.dart';
@@ -34,6 +35,9 @@ class FirebaseBackend implements Backend {
   static Future<FirebaseBackend> start(Env env) async {
     final app = await Firebase.initializeApp(options: env.firebaseOptions());
     await _startAppCheck();
+    // The categories and the fields of the form, before anything reads a
+    // document with them.
+    await _bundled.load();
     final auth = FirebaseAuth.instanceFor(app: app);
     // Always the named database: FirebaseFirestore.instance would be another.
     final db =
@@ -58,6 +62,7 @@ class FirebaseBackend implements Backend {
   final Env _env;
   final FirebaseFirestore _db;
   final ApiClient _api;
+  static final _bundled = BundledCatalog();
 
   @override
   final FirebaseAuthRepository auth;
@@ -67,6 +72,7 @@ class FirebaseBackend implements Backend {
     _db,
     _api,
     phone,
+    _bundled,
   );
 
   @override

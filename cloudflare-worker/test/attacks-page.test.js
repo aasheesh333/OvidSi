@@ -1,7 +1,7 @@
 // Attacks on a couple's page and on the hosts around it: script through what people type, through the page cache,
 // through pictures, and through addresses that try to reach another host's files.
 import { describe, expect, it, vi } from 'vitest';
-import { api, db, details, env, invitation, publish, put, send, unique, visit } from './helpers.js';
+import { api, db, details, env, http, HttpResponse, idToken, invitation, network, publish, put, send, unique, visit, WEBSITE } from './helpers.js';
 import { recall } from '../src/page-cache.js';
 
 const nonceOf = (response) => /script-src 'nonce-([^']+)'/.exec(response.headers.get('content-security-policy'))[1];
@@ -83,6 +83,36 @@ describe('what the hosts type', () => {
       expect([200, 422], JSON.stringify(over)).toContain(done.status);
       if (done.status === 200) expect((await visit(inv.slug)).status, JSON.stringify(over)).toBe(200);
     }
+  });
+});
+
+describe('the largest invitation the security rules let an app save', () => {
+  const long = (size) => 'शुभ विवाह के पावन अवसर पर आप सपरिवार सादर आमंत्रित हैं '.repeat(20).slice(0, size).trim().padEnd(size, 'क');
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+  it('goes live as it is and opens, with nothing cut off on the way', async () => {
+    const uid = unique('user');
+    const photos = [];
+    for (let i = 0; i < 6; i += 1) photos.push((await api('POST', '/v1/photos', { user: uid, body: png })).body.id);
+    const event = { title: long(80), date: '2027-12-17', time: '11:00', venue: long(120), dress: long(60), query: long(200) };
+    const full = details({
+      occasion: 'savethedate', name1: long(60), name2: long(60), hostSide: 'second', age: 120, headline: long(80), family1: long(120), family2: long(120),
+      blessing: long(220), welcome: long(500), story: long(800), venueName: long(140), venueQuery: long(250), dressCode: long(300), nearby: long(300),
+      film: `https://example.com/${'a'.repeat(280)}`, hashtag: `#${'क'.repeat(39)}`, contactName: long(60), contactPhone: '+91 98765 43210', photos, cover: photos[0],
+      language: 'hi', reveal: 'jharokha', events: Array.from({ length: 12 }, () => event),
+    });
+    const inv = await invitation(full, { uid });
+    const done = await publish(inv);
+    expect([done.status, done.body.error?.fields]).toEqual([200, undefined]);
+
+    const stored = (await db.get(db.site(inv.slug))).data.details;
+    for (const key of ['name1', 'name2', 'headline', 'family1', 'family2', 'blessing', 'welcome', 'story', 'venueName', 'venueQuery', 'dressCode', 'nearby', 'film', 'hashtag', 'contactName', 'age', 'photos', 'cover']) expect(stored[key], key).toEqual(full[key]);
+    expect(stored.events).toHaveLength(12);
+    expect(stored.events[11]).toMatchObject(event);
+
+    const response = await visit(inv.slug);
+    expect(response.status).toBe(200);
+    await expectNoForeignMarkup(response);
   });
 });
 
@@ -184,5 +214,95 @@ describe('pictures', () => {
     const id = unique('asset');
     await put(db.templateAsset(id), { mime: 'image/png', bytes: new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'), createdAt: new Date() });
     expect((await send(`https://ovidsi.com/v1/assets/${id}`)).status).toBe(404);
+  });
+});
+
+describe('what the admin panel may save', () => {
+  const palette = { ink: '#111111', accent: '#222222', surface: '#FFFFFF', wash: '#333333', deep: '#000000', onDeep: '#FFFFFF' };
+
+  it('opens for guests also when a design has no picture at all', async () => {
+    const id = unique('bare').replace('-', '_');
+    // The rules allow a layout of its own without layers, and so does the engine.
+    await put(db.template(id), { name: 'Bare', subtitle: 'Nothing but words', tier: 'free', kind: 'custom', status: 'live', occasions: ['wedding'], palette, layout: { html: '<p>{{names}}</p>', css: 'p{}' }, art: { layers: [] } });
+    const inv = await invitation({ templateId: id });
+    expect((await publish(inv)).status).toBe(200);
+    const response = await visit(inv.slug);
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('Asha');
+    // A link preview never points at a picture that does not exist.
+    expect(html).not.toMatch(/og:image[^>]*posters\/\.webp/);
+    expect(html).not.toContain('undefined');
+  });
+
+  it('publishes a celebration that was added there, and one that nobody knows any more', async () => {
+    const id = unique('kitty').replace('-', '_');
+    await put(db.category(id), {
+      id, group: 'party', label: { en: 'Kitty party', hi: 'किटी पार्टी' }, icon: 'party-popper', hosts: ['single'], order: 500, status: 'live', createdBy: 'admin-uid',
+      form: { required: ['name1', 'date'], optional: ['venueName', 'welcome'] }, copy: { en: {}, hi: {} }, sections: [], eventSuggestions: [], sample: {},
+    });
+    const party = { occasion: id, hosts: 'single', name1: 'Asha', name2: '' };
+    const added = await invitation(party);
+    expect((await publish(added)).status).toBe(200);
+    expect((await visit(added.slug)).status).toBe(200);
+    expect((await db.get(db.site(added.slug))).data.details.occasion).toBe(id);
+    // Whatever is kept with the page says nothing about who made the category.
+    expect(JSON.stringify((await db.get(db.site(added.slug))).data)).not.toContain('admin-uid');
+
+    // Deleted in the panel since: the invitation keeps its id and goes live as a general one.
+    const gone = await invitation({ ...party, occasion: unique('deleted').replace('-', '_') });
+    expect((await publish(gone)).status).toBe(200);
+    expect((await visit(gone.slug)).status).toBe(200);
+
+    // What the rules would never let in never reaches a page as it was sent.
+    for (const occasion of ['kitty party', '<xss-p>', 7]) {
+      const odd = await invitation({ ...party, occasion });
+      const answer = await publish(odd);
+      if (answer.status === 200) expect((await db.get(db.site(odd.slug))).data.details.occasion, String(occasion)).toMatch(/^[A-Za-z][A-Za-z0-9_]{0,39}$/);
+      else expect(answer.status, String(occasion)).toBe(422);
+    }
+  });
+});
+
+describe('requests nobody should send', () => {
+  // 429 is one of ours too: the visitor or the account was slowed down.
+  const CALM = [200, 204, 308, 400, 401, 403, 404, 405, 410, 413, 415, 422, 429];
+  const bodies = ['null', '[]', '"x"', '{', '{"intentId":{}}', '{"intentId":"__x__"}', '{"intentId":"a/b"}', '{"slug":"__slug__"}', '{"live":"yes"}', '{"orderId":"x","paymentId":"y","signature":5}',
+    '{"guestName":{},"attending":"yes","guestCount":1e99,"replyId":5}', `{"guestName":"${'x'.repeat(5000)}"}`, '\uFFFE', ''];
+
+  it('get a calm answer from the API, signed in or not', async () => {
+    const uid = unique('user');
+    network.use(http.get('https://www.gstatic.com/admob/reward/verifier-keys.json', () => HttpResponse.json({ keys: [] })));
+    const paths = ['/v1/slug/%E0%A4%A', `/v1/slug/${'a'.repeat(3000)}`, '/v1/slug/__name__', '/v1/slug/..%2f..', '/v1/slug/a%00b', '/v1/slug/abc?invitationId=__x__', '/v1/me/pages/%2e%2e/rsvps', '/v1/me/pages/a%2Fb/rsvps?after=%2F',
+      '/v1/me/pages/__x__/live', '/v1/photos/__name__', '/v1/photos/', '/v1/photos/a/b', '/v1/assets/%2e', '/v1/ads/ssv', '/v1/ads/ssv?signature=&key_id=', '/v1/ads/ssv?a=%&signature=abc&key_id=1', `/v1/ads/ssv?a=b&signature=abc&key_id=${'9'.repeat(20)}`,
+      '/v1/razorpay/webhook', '/v1/deploy', '/v1/deploy/intent', '/v1/undeploy', '/v1/orders', '/v1/payments/verify', '/v1/me/account', '/v1/', '/v1', '/v1/%ff', '/v1//health', '/v1/health/'];
+    for (const path of paths) {
+      for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
+        const sendsBody = !['GET', 'HEAD'].includes(method);
+        for (const body of sendsBody ? [bodies[0], bodies[5], bodies[10]] : [undefined]) {
+          for (const user of [undefined, uid]) {
+            const headers = { ...WEBSITE.headers, ...(user && { authorization: `Bearer ${await idToken(user)}` }) };
+            const answer = await send(`https://ovidsi.com${path}`, { method, body, headers });
+            expect(CALM, `${method} ${path} ${body}`).toContain(answer.status);
+          }
+        }
+      }
+    }
+  });
+
+  it('get a calm answer on a couple\'s address and on names that are nobody\'s', async () => {
+    const inv = await invitation();
+    await publish(inv);
+    for (const path of ['/rsvp', '/rsvp/', '/%', '/..', '//', '/%2e%2e/%2e%2e/', '/v1/photos/', '/v1/photos/a/b', '/v1/photos/%00', '/robots.txt/x', `/${'a'.repeat(4000)}`]) {
+      for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE']) {
+        for (const body of ['GET', 'HEAD'].includes(method) ? [undefined] : bodies) {
+          const answer = await visit(inv.slug, path, { method, body });
+          expect(CALM, `${method} ${path} ${body}`).toContain(answer.status);
+        }
+      }
+    }
+    for (const host of ['a.b.ovidsi.com', 'ovidsi.com.', 'WWW.OVIDSI.COM', 'xn--80ak6aa92e.ovidsi.com', '__name__.ovidsi.com', `${'a'.repeat(60)}.ovidsi.com`, 'ovidsi.com.evil.example', 'evilovidsi.com', '-a-.ovidsi.com']) {
+      for (const path of ['/', '/rsvp', '/v1/health', '/admin/']) expect(CALM, host + path).toContain((await send(`https://${host}${path}`)).status);
+    }
   });
 });

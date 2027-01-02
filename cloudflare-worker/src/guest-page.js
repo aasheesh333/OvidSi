@@ -28,12 +28,16 @@ const VIEWS_AT_ONCE = 10;
 const photoUrl = (id) => `/v1/photos/${encodeURIComponent(id)}`;
 const assetUrl = (id) => `/v1/assets/${encodeURIComponent(id)}`;
 
-/** The picture of a shared link: the cover photo, else the template's poster, else the poster whose art it borrows. */
+/**
+ * The picture of a shared link: the cover photo, else the template's poster, else the poster whose art it borrows.
+ * '' for a design from the admin panel that has no picture at all.
+ */
 function previewImage({ cover }, spec) {
   if (cover) return photoUrl(cover);
-  const [{ src }] = spec.art.layers;
+  const src = spec.art.layers[0]?.src ?? '';
   if (src.startsWith('db:')) return assetUrl(src.slice(3));
-  return `${ASSETS}/posters/${resolveTemplate(spec.id)?.id === spec.id ? spec.id : src.split('/')[0]}.webp`;
+  const poster = resolveTemplate(spec.id)?.id === spec.id ? spec.id : src.split('/')[0];
+  return poster && `${ASSETS}/posters/${poster}.webp`;
 }
 
 /** Pages published by the old app have no details map: there the document itself holds the details. */
@@ -44,12 +48,15 @@ function render(slug, site, env, slot) {
   const spec = templateOf(site);
   const details = detailsOf(site);
   const address = liveUrl(slug, env);
+  const image = previewImage(details, spec);
   return renderPage({
     template: spec, details, slug, mode: 'live', nonce: slot, assetBase: ASSETS, photoUrl, assetUrl,
     watermark: site.details ? site.watermark !== false : site.watermarkEnabled !== false,
     rsvpUrl: hasOwner(site) ? 'rsvp' : '',
     canonicalUrl: `${address}/`,
-    ogImage: address + previewImage(details, spec),
+    ogImage: image && address + image,
+    // A category from the database, as it was when the page went live. Without one the engine knows the built-in ones.
+    categories: site.category && [site.category],
   });
 }
 

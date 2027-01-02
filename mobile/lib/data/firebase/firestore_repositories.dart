@@ -13,6 +13,7 @@ import '../models/details.dart';
 import '../models/details_legacy.dart';
 import '../models/invitation.dart';
 import '../models/published_site.dart';
+import '../models/registry.dart';
 import '../models/rsvp.dart';
 import '../models/template.dart';
 import '../models/text.dart';
@@ -150,8 +151,10 @@ class FirestoreProfileRepository implements ProfileRepository {
       .docs(_profiles, confirmed: confirmed)
       .map(
         (docs) => {
+          // Also of a category this app has not heard of yet.
           for (final doc in docs)
-            ?termOf(Occasion.values, doc.id): Details.fromFirestore(doc.data()),
+            if (Registry.isCategoryId(doc.id))
+              Occasion(doc.id): Details.fromFirestore(doc.data()),
         },
       )
       .distinct(mapEquals);
@@ -437,7 +440,7 @@ class FirestoreTemplateRepository implements TemplateRepository {
   Stream<Catalog> watch() async* {
     final bundled = await _bundled.load();
     final kept = await _kept();
-    yield kept == null ? bundled : bundled.merge(_added(kept.answer));
+    yield kept == null ? bundled : _with(bundled, kept.answer);
     final age = kept == null ? null : DateTime.now().difference(kept.at);
     if (age != null && !age.isNegative && age < _fresh) return;
 
@@ -449,16 +452,23 @@ class FirestoreTemplateRepository implements TemplateRepository {
       return; // What the phone has is enough to go on with.
     }
     if (kept == null || answer['version'] != kept.answer['version']) {
-      yield bundled.merge(_added(answer));
+      yield _with(bundled, answer);
     }
     await _keep(answer);
   }
 
-  List<TemplateSpec> _added(Map<String, Object?> answer) => [
-    for (final spec in answer['templates']! as List)
-      if (spec is Map && spec['id'] is String)
-        TemplateSpec.fromMap(spec.cast<String, Object?>()),
-  ];
+  /// [bundled] with the designs and the categories of an answer over it.
+  Catalog _with(Catalog bundled, Map<String, Object?> answer) {
+    final categories = answer['categories'];
+    return bundled.merge([
+      for (final spec in answer['templates']! as List)
+        if (spec is Map && spec['id'] is String)
+          TemplateSpec.fromMap(
+            spec.cast<String, Object?>(),
+            registry: bundled.registry,
+          ),
+    ], categories: categories is List ? categories : const []);
+  }
 
   Future<({DateTime at, Map<String, Object?> answer})?> _kept() async {
     try {

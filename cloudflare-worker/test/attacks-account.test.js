@@ -19,22 +19,21 @@ const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulu
 const SERVICE_KEY = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey)).toBase64();
 
 describe('one invitation', () => {
-  /** Holds back the first write of a page until release() is called. reached: resolves when that write is waiting. */
+  const HELD = 2500;
+  /**
+   * Holds back the first write of a page for a while. The wait runs inside the request that writes, because a request
+   * that is woken by another one can hang in workerd. waiting(): resolves when that write is being held.
+   */
   function holdFirstPage() {
-    let release;
-    let tell;
     let held = false;
-    const gate = new Promise((done) => { release = done; });
-    const reached = new Promise((done) => { tell = done; });
     network.use(http.post(`${env.FIRESTORE_EMULATOR}/*`, async ({ request }) => {
       if (!held && request.url.endsWith(':commit') && (await request.clone().text()).includes('/published_sites/')) {
         held = true;
-        tell();
-        await gate;
+        await new Promise((done) => { setTimeout(done, HELD); });
       }
       return passthrough();
     }));
-    return { release, reached };
+    return { waiting: () => vi.waitFor(() => expect(held).toBe(true), { timeout: 5000 }) };
   }
 
   it('has one page, also when it is published to two addresses at the same moment', async () => {
@@ -42,22 +41,24 @@ describe('one invitation', () => {
     const intents = [await startPublish(inv), await startPublish(inv)];
     const go = (intent) => api('POST', '/v1/deploy', { user: inv.uid, body: { intentId: intent.body.intentId } });
 
-    const { release, reached } = holdFirstPage();
+    const { waiting } = holdFirstPage();
+    const began = Date.now();
     const first = go(intents[0]);
-    await reached;
+    await waiting();
     // The second request reads the invitation after it was given another address and other names.
     const elsewhere = unique('second-address');
     await edit(inv, { slug: elsewhere, name1: 'Zoya' });
     const second = await go(intents[1]);
-    release();
+    // Otherwise the two did not overlap and nothing was tried.
+    expect(Date.now() - began).toBeLessThan(HELD);
     const answers = [await first, second];
 
     expect(answers.map(({ status }) => status)).toEqual([200, 200]);
     const live = (await pagesOf(inv.uid)).filter(isLive);
-    expect(live.map(({ id }) => id)).toEqual([answers.at(-1).body.slug].filter((slug) => live.some(({ id }) => id === slug)));
-    expect(live).toHaveLength(1);
-    // Whoever was told that a page is live can open it.
-    for (const { body } of answers) if (live[0].id === body.slug) expect((await visit(body.slug)).status).toBe(200);
+    expect(live.map(({ id }) => id)).toEqual([elsewhere]);
+    // Whoever was told that a page is live can open it, and it shows what the invitation says now.
+    for (const { body } of answers) expect(body.slug).toBe(elsewhere);
+    expect(await (await visit(elsewhere)).text()).toContain('Zoya');
   });
 });
 
@@ -109,6 +110,28 @@ describe('a refund', () => {
     expect((await setLive(inv, true)).body.status).toBe('live');
   });
 
+  it('reaches the page also when its invitation was deleted first', async () => {
+    const [grand, plain] = [await paidPage(PRO_TEMPLATE), await paidPage('blush_peony')];
+    for (const inv of [grand, plain]) {
+      // The rules let an owner delete an invitation, paid or not.
+      await db.commit([{ delete: db.invitation(inv.uid, inv.id) }]);
+      expect((await webhook(refunded(inv.orderId))).body).toBe('refunded');
+    }
+    expect(await read(db.site(grand.slug))).toMatchObject({ status: 'down', watermark: true });
+    expect(await read(db.site(plain.slug))).toMatchObject({ status: 'live', watermark: true });
+    expect((await setLive(grand, true)).body.error.code).toBe('pro_required');
+  });
+
+  it('is also what a payment becomes when the bank takes it back in full', async () => {
+    const inv = await paidPage(PRO_TEMPLATE);
+    const lost = (amount) => ({ event: 'payment.dispute.lost', payload: { payment: { entity: { id: 'pay_1', order_id: inv.orderId, amount: 14900 } }, dispute: { entity: { id: 'disp_1', payment_id: 'pay_1', amount, status: 'lost' } } } });
+    expect((await webhook(lost(5000))).body).toBe('ignored');
+    expect((await read(db.invitation(inv.uid, inv.id))).paid).toBe(true);
+    expect((await webhook(lost(14900))).body).toBe('refunded');
+    expect((await read(db.invitation(inv.uid, inv.id))).paid).toBe(false);
+    expect(await read(db.site(inv.slug))).toMatchObject({ status: 'down', watermark: true });
+  });
+
   it('changes nothing for a page that has Pro in another way', async () => {
     const whole = await paidPage(PRO_TEMPLATE, { proActive: true });
     const one = await paidPage(PRO_TEMPLATE, { unlockedTemplateIds: [PRO_TEMPLATE] });
@@ -119,6 +142,20 @@ describe('a refund', () => {
       expect((await setLive(inv, false)).body.status).toBe('down');
       expect((await setLive(inv, true)).body.status).toBe('live');
     }
+  });
+});
+
+describe('email from us', () => {
+  it('cannot be switched on for an address that was never confirmed', async () => {
+    const uid = unique('user');
+    const choose = (emailUpdates, claims) => api('POST', '/v1/me/account', { user: uid, claims, ...WEBSITE, body: { emailUpdates } });
+    // Anybody can make an account with somebody else's address. Only the link in our message proves whose it is.
+    const refused = await choose(true, { email: 'someone-else@example.com', email_verified: false });
+    expect([refused.status, refused.body.error.code]).toEqual([403, 'email_not_confirmed']);
+    expect(await read(db.user(uid))).toBeNull();
+    expect((await choose(true, { email: 'asha@example.com', email_verified: true })).body.emailUpdates).toBe(true);
+    // Saying no never needs anything.
+    expect((await choose(false, { email: 'asha@example.com', email_verified: false })).body.emailUpdates).toBe(false);
   });
 });
 

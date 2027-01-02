@@ -21,6 +21,8 @@ it('deletes what has expired every day, and nothing else', async () => {
   await intents(`${mark}-open`, 2, ago(-30));
   await put(db.counter(`rsvp_${mark}_2026-01-01`), { userId: 'someone', count: 300, expiresAt: ago(60) });
   await put(db.counter(`rsvp_${mark}_${today()}`), { userId: 'someone', count: 7, expiresAt: ago(-60 * 24) });
+  await put(db.reward(`${mark}-seen`), { intentId: 'x', adUnit: '1', createdAt: ago(3 * 60 * 24), expiresAt: ago(60 * 24) });
+  await put(db.reward(`${mark}-new`), { intentId: 'x', adUnit: '1', createdAt: ago(1), expiresAt: ago(-2 * 60 * 24) });
 
   const context = createExecutionContext();
   await worker.scheduled(createScheduledController({ cron: '*/5 8 * * *' }), env, context);
@@ -28,6 +30,7 @@ it('deletes what has expired every day, and nothing else', async () => {
 
   expect((await names('deploy_intents')).filter((id) => id.startsWith(mark)).sort()).toEqual([`${mark}-open-0`, `${mark}-open-1`]);
   expect((await names('counters')).filter((id) => id.includes(mark))).toEqual([`rsvp_${mark}_${today()}`]);
+  expect((await names('ad_rewards')).filter((id) => id.startsWith(mark))).toEqual([`${mark}-new`]);
   expect(await db.getAll(others)).not.toContain(null);
 });
 
@@ -37,13 +40,21 @@ it('takes one small step at a time and leaves the rest for the next run', async 
   const calls = watchFirestore();
   expect((await cleanUp(db)).deploy_intents).toBe(200);
   // A query for each kind, and a commit for the one that had something.
-  expect(calls.map(({ verb }) => verb)).toEqual(['runQuery', 'commit', 'runQuery']);
+  expect(calls.map(({ verb }) => verb)).toEqual(['runQuery', 'commit', 'runQuery', 'runQuery']);
   // Only names are fetched.
   expect(calls[0].body.structuredQuery).toMatchObject({ limit: 200, select: { fields: [{ fieldPath: '__name__' }] } });
 
-  expect(await cleanUp(db)).toEqual({ deploy_intents: 200, counters: 0 });
-  expect(await cleanUp(db)).toEqual({ deploy_intents: 50, counters: 0 });
-  expect(await cleanUp(db)).toEqual({ deploy_intents: 0, counters: 0 });
+  expect(await cleanUp(db)).toEqual({ deploy_intents: 200, counters: 0, ad_rewards: 0 });
+  expect(await cleanUp(db)).toEqual({ deploy_intents: 50, counters: 0, ad_rewards: 0 });
+  expect(await cleanUp(db)).toEqual({ deploy_intents: 0, counters: 0, ad_rewards: 0 });
+});
+
+it('deletes 400 documents in one run at most, whatever kinds they are', async () => {
+  const mark = unique('much');
+  await intents(mark, 200, ago(1));
+  for (const kind of ['counter', 'reward']) await db.commit(Array.from({ length: 200 }, (_, i) => create(db[kind](`${mark}-${i}`), { userId: 'someone', expiresAt: ago(1) })));
+  expect(await cleanUp(db)).toEqual({ deploy_intents: 200, counters: 200, ad_rewards: 0 });
+  expect(await cleanUp(db)).toEqual({ deploy_intents: 0, counters: 0, ad_rewards: 200 });
 });
 
 it('puts a fault into the log of the run', async () => {

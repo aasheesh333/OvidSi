@@ -25,6 +25,7 @@ import 'models/details.dart';
 import 'models/entitlement.dart';
 import 'models/invitation.dart';
 import 'models/published_site.dart';
+import 'models/registry.dart';
 import 'models/rsvp.dart';
 import 'models/slug.dart';
 import 'models/template.dart';
@@ -99,9 +100,25 @@ final configProvider = StreamProvider<AppConfig>((ref) {
 /// Every design: the ones that come with the app at once, with those added
 /// since a moment later. Asks the server once for each start of the app; to
 /// look again, `ref.invalidate(catalogProvider)`.
+///
+/// With the designs come the categories and the fields of the form. From each
+/// answer on, forms, labels and limits everywhere in the app follow them.
 final catalogProvider = StreamProvider<Catalog>(
-  (ref) => ref.watch(backendProvider).templates.watch(),
+  (ref) => ref.watch(backendProvider).templates.watch().map((catalog) {
+    Registry.current = catalog.registry;
+    return catalog;
+  }),
   retry: noRetry,
+);
+
+/// The categories, their groups and the fields of the form, as the app knows
+/// them now. Watch it where a screen shows their words or their order, so the
+/// screen follows when the server adds a category. Empty until the catalogue
+/// is there.
+final registryProvider = Provider<Registry>(
+  (ref) =>
+      ref.watch(catalogProvider.select((catalog) => catalog.value?.registry)) ??
+      Registry.none,
 );
 
 @immutable

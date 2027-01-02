@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 
 import '../failure.dart';
 import '../models/deploy_intent.dart';
@@ -71,7 +72,8 @@ class DeployFailed extends DeployState {
   final AppFailure failure;
 }
 
-/// By invitation id. Stays alive only while a screen watches it.
+/// By invitation id. Stays alive only while a screen watches it, and from an
+/// ad that was watched until its page is live.
 final deployProvider = NotifierProvider.autoDispose
     .family<DeployController, DeployState, String>(DeployController.new);
 
@@ -95,6 +97,10 @@ class DeployController extends Notifier<DeployState> {
   bool _watched = false;
   bool _noAd = false;
 
+  /// The person watched an ad and the page is not live yet. Leaving the screen
+  /// must not cost them a second ad.
+  KeepAliveLink? _owed;
+
   /// Counts up whenever the flow starts again or is cancelled, so an answer
   /// that comes too late is dropped.
   int _run = 0;
@@ -104,7 +110,9 @@ class DeployController extends Notifier<DeployState> {
     ref
       ..onDispose(() => _run++)
       // Known before the page is replaced, for the photos it leaves behind.
-      ..listen(liveSiteProvider(invitationId), (_, _) {});
+      ..listen(liveSiteProvider(invitationId), (_, _) {})
+      // Signed out, or somebody else: nothing of this publish is theirs.
+      ..listen(userBackendProvider, (_, _) => cancel());
     return const DeployIdle();
   }
 
@@ -115,6 +123,7 @@ class DeployController extends Notifier<DeployState> {
     _intent = null;
     _watched = false;
     _noAd = false;
+    _settle();
     state = const DeployChecking();
     await _step(run, () async {
       final user = ref.signedIn;
@@ -150,6 +159,7 @@ class DeployController extends Notifier<DeployState> {
           return;
         case AdOutcome.earned:
           _watched = true;
+          _owed ??= ref.keepAlive();
         case AdOutcome.unavailable:
           _noAd = true;
       }
@@ -176,7 +186,13 @@ class DeployController extends Notifier<DeployState> {
   void cancel() {
     _run++;
     _intent = null;
+    _settle();
     state = const DeployIdle();
+  }
+
+  void _settle() {
+    _owed?.close();
+    _owed = null;
   }
 
   bool get _isBusy => switch (state) {
@@ -227,6 +243,7 @@ class DeployController extends Notifier<DeployState> {
       if (page != null) {
         state = DeployLive(page);
         unawaited(_releaseOldPhotos(user, before));
+        _settle();
         return;
       }
       if (tries == confirmWaits.length) throw AppFailure.adUnconfirmed;

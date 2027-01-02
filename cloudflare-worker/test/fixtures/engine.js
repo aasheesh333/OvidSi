@@ -42,3 +42,33 @@ export function renderPage({ template: spec, details, watermark, nonce, photoUrl
     + `<body data-template="${spec.id}" data-art="${assetBase}/art/"><h1>${esc(d.name1)}</h1><p>${esc(d.welcome)}</p>${photos}${d.modules.rsvp && rsvpUrl ? '<form id="ov-form"></form>' : ''}`
     + `${watermark ? '<p class="ov-sign">OvidSi</p>' : ''}<script nonce="${nonce}">var OV={"rsvpUrl":"${rsvpUrl}"}</script></body></html>`;
 }
+
+// The registry, in the smallest form the Worker reads. Tests of what the registry says need the real engine (realEngine in helpers.js).
+const field = (id, max, type = 'text') => ({ id, type, max });
+const SWITCHES = ['countdown', 'scratch', 'rsvp', 'gallery', 'story', 'nearby'];
+export const FIELDS = [
+  ...Object.entries(DETAIL_LIMITS).filter(([id]) => !['photos', 'events', 'film', 'contactPhone'].includes(id)).map(([id, max]) => field(id, max)),
+  field('film', 300, 'url'), field('contactPhone', 20, 'phone'), field('age', 120, 'number'), field('photos', 6, 'photos'),
+  { ...field('events', 12, 'events'), item: [field('title', 80), field('venue', 120), field('dress', 60), field('query', 200)] },
+  { id: 'hostSide', type: 'choice', options: list('both', 'first', 'second') }, { id: 'language', type: 'choice', options: list('en', 'hi') },
+  { id: 'reveal', type: 'choice', optionsFrom: 'reveals' },
+  ...SWITCHES.map((key) => ({ id: key, type: 'toggle', path: `modules.${key}` })),
+];
+
+const builtIn = (id) => OCCASIONS.some((occasion) => occasion.id === id);
+export function createRegistry(stored = []) {
+  const added = new Map(stored.map((category) => [category.id, category]));
+  const category = (id) => added.get(id) ?? { id: builtIn(id) ? id : 'invitation', form: { required: ['name1', 'name2', 'date'] } };
+  const asked = (id, spec) => [...category(id).form.required, ...(spec?.needs ?? [])];
+  return {
+    has: (id) => builtIn(id) || added.has(id),
+    category,
+    requiredMissing: (details, id, spec) => asked(id, spec).filter((key) => !details[key] && (key !== 'name2' || details.hosts === 'couple')).map((key) => ({ field: key, message: `Fill in "${key}".` })),
+  };
+}
+export const REGISTRY = createRegistry();
+export const normalizeCategory = ({ id, group, label, form = { required: ['name1', 'date'] }, copy }) => ({ id, group, label, form, copy });
+export const validateCategory = (raw) => (raw?.label?.en ? [] : ['The name needs a text in English.']);
+export const validateTemplate = (spec) => (spec.name === 'Untitled' ? ['The name must have 2 to 64 characters.'] : []);
+export const normalizeExtraValues = (raw) => Object.fromEntries(Object.entries(Object(raw)).filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value)).slice(0, 20));
+export const validateExtraValues = (values, fields = []) => fields.filter(({ key, required }) => required && !Object(values)[key]).map(({ key }) => ({ field: `extra.${key}`, message: `Fill in "${key}".` }));

@@ -55,7 +55,8 @@ Map<String, Object?> fromLegacyDetails(Map<String, Object?> raw) {
   final millis = raw['weddingDateMillis'];
   final date = label.isNotEmpty
       ? label
-      : millis is num && millis > 0
+      // Past this number there is no calendar day.
+      : millis is num && millis > 0 && millis < 8e15
       ? indianDay(millis.toInt())
       : '';
   final events = [

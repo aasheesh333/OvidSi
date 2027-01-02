@@ -24,7 +24,8 @@ Uint8List? _prepare(Uint8List bytes) {
   final img.Image source;
   try {
     final decoded = img.decodeImage(bytes);
-    if (decoded == null) return null;
+    // A damaged header can be read as a picture of no size.
+    if (decoded == null || decoded.isEmpty) return null;
     source = img.bakeOrientation(decoded);
   } on Exception {
     return null;

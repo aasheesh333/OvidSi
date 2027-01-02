@@ -16,7 +16,7 @@ String cleanText(Object? value, int max, {bool lines = false}) {
   final String given;
   if (value is String) {
     given = value;
-  } else if (value is num) {
+  } else if (value is num && value.isFinite) {
     given = value is double && value == value.truncateToDouble()
         ? value.toInt().toString()
         : value.toString();

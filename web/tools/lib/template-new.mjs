@@ -12,13 +12,13 @@ const MARK = `"${STARTER}/`;
 const titled = (id) => id.split('_').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
 const plan = (events) => events.slice(0, 3).map(({ title, time, dayOffset }) => ({ title: title.en, dayOffset: dayOffset ?? 0, time: time ?? '', venue: '', dress: '' }));
 
-/** newTemplate({ id, category, kind, name, style, into }) -> the folder */
-export function newTemplate({ id, category: wanted = 'invitation', kind = 'scene', name, style, into }) {
+/** newTemplate({ id, category, kind, name, style, into, registry }) -> the folder. registry: with categories that are not built in. */
+export function newTemplate({ id, category: wanted = 'invitation', kind = 'scene', name, style, into, registry = REGISTRY }) {
   if (!isTemplateId(id)) throw new Trouble('Give the template an id of lowercase words joined by _, such as: paper_kites. It never changes later.');
   if (!['scene', 'custom'].includes(kind)) throw new Trouble('--kind is scene (the engine draws the page from your pictures) or custom (you write the page too).');
-  if (!REGISTRY.has(wanted)) throw new Trouble(`There is no category "${wanted}". Use one of: ${REGISTRY.categories.map((one) => one.id).join(', ')}.`);
+  if (!registry.has(wanted)) throw new Trouble(`There is no category "${wanted}". Use one of: ${registry.categories.map((one) => one.id).join(', ')}.`);
   if (style !== undefined && !STYLES.some((one) => one.id === style)) throw new Trouble(`There is no style "${style}". Use one of: ${STYLES.map((one) => one.id).join(', ')}.`);
-  const category = REGISTRY.category(wanted);
+  const category = registry.category(wanted);
   const folder = emptyFolder(into ?? id, 'Choose another id, or another place with --out.');
 
   const from = join(WEB, 'starters', kind);

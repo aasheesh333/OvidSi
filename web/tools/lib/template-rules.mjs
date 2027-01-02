@@ -1,16 +1,15 @@
 // The rules for a template that can be checked by reading its files. Every problem says what is wrong and what to do.
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// A plain browser module with nothing of Node in it: the admin panel shows the same list as the command line tool.
+// How large the pictures are is judged where they are made small: fitPictures() of template-pictures.mjs.
 import { compileLayout, normalizeExtraFields, templateProblems } from '../../engine/index.js';
+import { templateSchema } from '../../engine/schema/schemas.js';
 import { isObject, list } from '../../engine/schema/shape.js';
 import { isLayerSrc } from '../../engine/template.js';
 import { textOf } from '../../engine/text.js';
-import { ASSETS } from './bake.mjs';
+import { PACKAGE_LIMITS, shapeProblem, usedSources } from './template-package.mjs';
 
 const KB = 1024;
-const SIZES = { layer: 300, scene: 176, custom: 400, layout: 40 };
-const HERO = { width: 780, height: 1120 };
-const schema = JSON.parse(readFileSync(new URL('../../engine/schema/template.schema.json', import.meta.url), 'utf8'));
+const schema = templateSchema();
 
 /** problem(what, fix) is an error; advice has level 'advice' and does not stop anything. */
 const problem = (message, fix = '') => ({ level: 'error', message, fix });
@@ -45,31 +44,29 @@ function sortOut(given) {
   return { found, template };
 }
 
-function aboutPictures({ template, pictures, extraFiles }) {
+function aboutPictures({ template, pictures }) {
   const out = [];
   const id = textOf(template.id);
-  const custom = template.kind === 'custom';
-  const used = [...new Set(list(template.art?.layers).map((layer) => layer?.src).filter((src) => typeof src === 'string'))];
+  const kind = template.kind === 'custom' ? 'custom' : 'scene';
+  const used = usedSources(template);
   const bySrc = new Map(pictures.map((picture) => [picture.src, picture]));
+  const fileOf = (src) => src.split('/').pop();
+  const stem = (src) => src.replace(/\.[a-z]+$/, '');
   for (const src of used) {
     if (bySrc.has(src) || !isLayerSrc(src)) continue;
-    if (src.startsWith('db:')) out.push(advice(`${src} is a picture of the admin panel.`, 'It is not in the packed file, and the preview cannot show it.'));
-    else if (src.startsWith(`${id}/`) && src.split('/').length > 2) out.push(problem(`The picture ${src} stands in a folder of its own.`, `Put it straight into art/ and write "${id}/${src.split('/').pop()}".`));
-    else if (src.startsWith(`${id}/`)) out.push(problem(`The picture ${src} is missing.`, `Put it into the folder as art/${src.slice(id.length + 1)}.`));
-    else if (!existsSync(join(ASSETS, 'art', src))) out.push(problem(`The picture ${src} does not exist.`, `For a picture of your own write "${id}/${src.split('/').pop()}" and put the file into art/.`));
-    else out.push(problem(`The picture ${src} belongs to another template.`, `Copy it into art/ and write "${id}/${src.split('/').pop()}", so that the packed file is complete.`));
+    const twin = pictures.find((picture) => stem(picture.src) === stem(src));
+    if (src.startsWith('db:')) out.push(advice(`${src} is a picture of the admin panel.`, 'It is not in the zip, and the preview cannot show it.'));
+    else if (twin) out.push(problem(`art.layers names ${src}, but the file is art/${twin.name}.`, `Write "${twin.src}".`));
+    else if (src.startsWith(`${id}/`) && src.split('/').length > 2) out.push(problem(`The picture ${src} stands in a folder of its own.`, `Put it straight into art/ and write "${id}/${fileOf(src)}".`));
+    else if (src.startsWith(`${id}/`)) out.push(problem(`The picture ${src} is missing.`, `Put it into the folder as art/${fileOf(src)}.`));
+    else out.push(problem(`The picture ${src} is not in this template.`, `A template brings all its pictures along. Put the file into art/ and write "${id}/${fileOf(src)}".`));
   }
-  for (const { name, src, bytes, width, height } of pictures) {
-    if (!width) { out.push(problem(`art/${name} is not a WebP picture.`, 'Save it as WebP again. Renaming another format is not enough.')); continue; }
-    if (bytes.length > SIZES.layer * KB) out.push(problem(`art/${name} has ${Math.round(bytes.length / KB)} KB.`, `Save it with a lower quality. One picture may have ${SIZES.layer} KB.`));
-    if (!custom && (width !== HERO.width || height !== HERO.height)) out.push(problem(`art/${name} is ${width} x ${height}.`, `Every layer of a scene fills the whole picture: ${HERO.width} x ${HERO.height}, transparent where it is empty.`));
-    if (custom && Math.max(width, height) > 1600) out.push(problem(`art/${name} is ${width} x ${height}.`, 'Make the longer side 1600 or less. No phone shows more.'));
-    if (!used.includes(src)) out.push(advice(`art/${name} is not used.`, 'Add it to art.layers, or delete it. It will not be packed.'));
+  for (const { name, src, mime, width, height } of pictures) {
+    // What is no picture was said when the files were read.
+    if (!mime) continue;
+    if (!used.includes(src)) out.push(advice(`art/${name} is not used.`, 'Add it to art.layers, or delete it. It does not go into the zip.'));
+    else out.push(...[shapeProblem(kind, name, width, height)].filter(Boolean));
   }
-  const total = pictures.filter(({ src }) => used.includes(src)).reduce((sum, { bytes }) => sum + bytes.length, 0);
-  const limit = custom ? SIZES.custom : SIZES.scene;
-  if (total > limit * KB) out.push(problem(`The pictures together have ${Math.round(total / KB)} KB.`, `Bring them under ${limit} KB: save with a lower quality, or join layers. Many guests open the page on a slow connection.`));
-  for (const name of extraFiles) out.push(problem(`art/${name} cannot be used.`, 'Pictures must be WebP, with names of letters, digits, - and _.'));
   return out;
 }
 
@@ -83,8 +80,11 @@ function aboutLayout(template) {
   const compiled = compileLayout({ html, css, extraFields: template.extraFields });
   const out = [];
   const { components, slots } = compiled.uses;
-  const size = Math.round((html.length + css.length) / KB);
-  if (size > SIZES.layout) out.push(advice(`layout.html and layout.css together have ${size} KB.`, `Bring them under ${SIZES.layout} KB. The server has very little time for a page, and reads the layout before the first guest sees it.`));
+  const size = new TextEncoder().encode(html + css).length;
+  if (size > PACKAGE_LIMITS.layoutBytes) {
+    out.push(problem(`layout.html and layout.css together have ${Math.ceil(size / KB)} KB.`,
+      `Bring them to ${PACKAGE_LIMITS.layoutBytes / KB} KB or less. The server reads and draws a page in a very short time, and above that no page with this template can go live.`));
+  }
   const has = (...names) => names.some((name) => components.includes(name) || slots.includes(name));
   if (!components.includes('ov-rest')) out.push(advice('The layout has no <ov-rest>.', 'The engine puts it at the end by itself. Place it where it looks best.'));
   if (!components.includes('ov-rsvp')) out.push(advice('The layout has no <ov-rsvp>.', 'The reply form will appear in <ov-rest>.'));
@@ -97,11 +97,15 @@ function aboutLayout(template) {
   return out;
 }
 
-/** checkFiles(folder) -> [{ level, message, fix }] */
-export function checkFiles(given) {
-  const { found: out, template } = sortOut(given.template);
+/**
+ * checkFiles(pack, { registry }) -> [{ level: 'error' | 'advice', message, fix }]
+ * pack: from readPackage(), or from the tool's readFolder(). registry: createRegistry(categories) of the engine, when the
+ * template may be for a category that is not built in. An 'advice' stops nothing.
+ */
+export function checkFiles(given, { registry } = {}) {
+  const { found, template } = sortOut(given.template);
   const { layout, ...spec } = template;
-  out.push(...unknownKeys(spec, schema), ...templateProblems(template).map(({ message, fix }) => problem(message, fix)), ...aboutPictures({ ...given, template }));
+  const out = [...list(given.problems), ...found, ...unknownKeys(spec, schema), ...templateProblems(template, registry).map(({ message, fix }) => problem(message, fix)), ...aboutPictures({ ...given, template })];
   if (template.kind === 'custom') out.push(...aboutLayout(template));
   return out;
 }

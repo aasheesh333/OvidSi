@@ -32,7 +32,7 @@ void main() {
         .createFrom(template);
     edit(container, id);
     final state = await container.read(invitationEditorProvider(id).future);
-    expect(state.details.occasion, Occasion.sangeet);
+    expect(state.details.occasion, const Occasion('sangeet'));
     expect(state.details.displayNames, 'Ananya & Rohan');
     expect(state.invitation.slug, 'ananya-rohan');
     expect(backend.invitations.value, hasLength(2), reason: 'not stored yet');
@@ -367,14 +367,14 @@ void main() {
 
   test('a profile saves itself', () async {
     final (backend, container) = await open();
-    const provider = Occasion.housewarming;
+    const provider = Occasion('housewarming');
     container.listen(profileEditorProvider(provider), (_, _) {});
     await container.read(profileEditorProvider(provider).future);
     final editor = container.read(profileEditorProvider(provider).notifier)
       ..change((d) => d.copyWith(name1: 'The Mehra family'));
     await editor.flush();
     expect(
-      backend.profiles.value[Occasion.housewarming]!.name1,
+      backend.profiles.value[provider]!.name1,
       'The Mehra family',
     );
   });

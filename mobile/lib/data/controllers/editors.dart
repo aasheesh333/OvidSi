@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../failure.dart';
 import '../models/detail_field.dart';
 import '../models/details.dart';
+import '../models/extra.dart';
 import '../models/field_plan.dart';
 import '../models/invitation.dart';
+import '../models/registry.dart';
 import '../models/slug.dart';
 import '../models/starting_details.dart';
 import '../models/template.dart';
@@ -46,6 +48,8 @@ class ProfileEditor extends AsyncNotifier<ProfileEdit> {
   Future<ProfileEdit> build() async {
     final user = ref.watch(userBackendProvider);
     if (user == null) throw AppFailure.signedOut;
+    // The form is drawn from the categories, so they come first.
+    await ref.watch(catalogProvider.future);
     final drafts = ref.read(draftsProvider);
     await drafts.ready;
     final draft = drafts.profiles[occasion];
@@ -106,10 +110,13 @@ class InvitationEdit {
 
   Details get details => invitation.details;
 
+  /// The form of this invitation in [template], the chosen design: with what
+  /// the design needs and with the questions only it asks.
   FieldPlan planFor(TemplateSpec? template) =>
-      FieldPlan.forDetails(details, style: template?.style);
+      FieldPlan.forDetails(details, template: template);
 
-  /// Everything wrong with the details and the link, in the order of the form.
+  /// Everything wrong with the details and the link, in the order of the form,
+  /// also what [template] needs or asks and is still missing.
   List<DetailProblem> problems({TemplateSpec? template}) => [
     if (slugProblem(invitation.slug) case final message?)
       DetailProblem(DetailField.slug, message),
@@ -157,6 +164,8 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
     final user = ref.watch(userBackendProvider);
     if (user == null) throw AppFailure.signedOut;
     _user = user;
+    // The form is drawn from the categories, so they come first.
+    await ref.watch(catalogProvider.future);
     _drafts = ref.read(draftsProvider);
     ref
       ..listen(invitationProvider(id), (_, now) => _takeFromServer(now))
@@ -215,13 +224,25 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
     final edit = state.value;
     if (edit == null) return;
     final before = edit.details;
-    final after = update(before);
+    final after = _fitting(update(before), edit.invitation.templateId);
     if (after == before) return;
     _put(edit.invitation.copyWith(details: after, slug: _slugAfter(after)));
   }
 
   void setSlug(String typed) =>
       _change((invitation) => invitation.copyWith(slug: typed));
+
+  /// No more answers to the questions of designs than can be stored. Those of
+  /// the chosen design stay.
+  Details _fitting(Details details, String templateId) =>
+      details.extra.length <= ExtraLimits.answers
+      ? details
+      : details.keepingExtra([
+          for (final question
+              in ref.read(templateProvider(templateId))?.extraFields ??
+                  const <ExtraField>[])
+            question.key,
+        ]);
 
   void setTemplate(TemplateSpec template) =>
       _change((invitation) => invitation.withTemplate(template));
@@ -231,10 +252,11 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
   Future<void> addPhoto() async {
     final edit = state.value;
     if (edit == null || edit.uploading) return;
-    if (edit.details.photos.length >= DetailLimits.photos) {
-      throw const AppFailure(
+    final most = Registry.current.limit('photos');
+    if (edit.details.photos.length >= most) {
+      throw AppFailure(
         FailureKind.tooManyPhotos,
-        'An invitation holds up to 6 photos. Remove one first.',
+        'An invitation holds up to $most photos. Remove one first.',
       );
     }
     final jpeg = await ref.read(photoPickerProvider).pick();
@@ -332,8 +354,10 @@ class InvitationEditor extends AsyncNotifier<InvitationEdit> {
         invitation.copyWith(isStored: stored, isLegacy: legacy),
       );
     } on Object {
-      _stored = stored;
-      _legacy = legacy;
+      // Another save may be on its way, so a refusal takes back only what
+      // this one claimed: a document that was not created is not there.
+      if (!stored) _stored = false;
+      if (legacy) _legacy = true;
       rethrow;
     }
   }

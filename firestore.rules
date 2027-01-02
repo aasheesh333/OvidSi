@@ -300,10 +300,11 @@ service cloud.firestore {
             && u.updatedAt == request.time;
       }
 
-      // Agreeing to email is recorded with the server's clock.
+      // Agreeing to email is recorded with the server's clock, and only for an address that was confirmed:
+      // anybody can make an account with somebody else's address.
       function isEmailChoice(u) {
         return u.get('emailUpdates', false) == false && u.get('emailUpdatesAt', null) == null
-            || u.emailUpdatesAt == request.time;
+            || u.emailUpdatesAt == request.time && (u.emailUpdates == false || request.auth.token.email_verified == true);
       }
 
       allow get: if isOwner(userId);

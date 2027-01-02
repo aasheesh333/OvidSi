@@ -134,8 +134,10 @@ class FirebaseAuthRepository implements AuthRepository {
     try {
       await _prepareGoogle();
       await GoogleSignIn.instance.signOut();
-    } on GoogleSignInException catch (error) {
-      debugPrint('Google sign-out: ${error.code.name}');
+    } on Object catch (error) {
+      // Whatever Google's part does, for example on a phone without Play
+      // services, the person must get out of the account.
+      debugPrint('Google sign-out: $error');
     }
     _appleCode = null;
     await _auth.signOut();

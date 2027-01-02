@@ -1,8 +1,8 @@
 // The rules for a template that need eyes: is every detail there, can it be read, does it fit.
 import { withPage } from './browser.mjs';
 import { casesOf, categoriesOf, markersFor } from './template-cases.mjs';
-import { makeStage, pageOf } from './template-stage.mjs';
-import { list } from '../../engine/schema/shape.js';
+import { fitIn } from './template-fit.mjs';
+import { makeStage, needId, pageOf } from './template-stage.mjs';
 
 const PHONE = { width: 390, height: 844 };
 const SMALL = 320;
@@ -183,10 +183,10 @@ const onlyRest = ({ layout, ...template }) => ({
 const isPlainMark = ({ find }) => find?.every((word) => /^zq|^photo_/i.test(word));
 const namesOf = (lost) => [...new Set(lost.map(({ field, label }) => `${label} (${field})`))].join(', ');
 
-async function checkMarkers(template, { page, open, stage }) {
+async function checkMarkers(template, { page, open, stage, registry, categories }) {
   const out = [];
   const custom = template.kind === 'custom';
-  const show = (shown, details, lang = 'en') => open(pageOf(shown, details, { base: stage.base, lang }));
+  const show = (shown, details, lang = 'en') => open(pageOf(shown, details, { base: stage.base, lang, categories }));
   const found = async (wanted) => missingMarkers(await read(page), wanted);
   const lostIn = (where, lost) => {
     if (!lost.length) return;
@@ -196,9 +196,9 @@ async function checkMarkers(template, { page, open, stage }) {
   };
   const usualView = async () => { await page.setViewportSize(PHONE); await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' }); };
 
-  for (const [i, category] of categoriesOf(template).entries()) {
+  for (const [i, category] of categoriesOf(template, registry).entries()) {
     const lost = [];
-    const sets = markersFor(template, category);
+    const sets = markersFor(template, category, registry);
     for (const { details, wanted } of sets) {
       await show(template, details);
       lost.push(...await found(wanted));
@@ -223,21 +223,6 @@ async function checkMarkers(template, { page, open, stage }) {
   return out;
 }
 
-/** A file can begin like a WebP picture and still be broken. */
-async function checkPictures({ template, pictures }, { page }) {
-  const used = new Set(list(template.art?.layers).map((layer) => layer?.src));
-  const out = [];
-  for (const { name, src, bytes, width, height } of pictures.filter((picture) => used.has(picture.src))) {
-    const size = await page.evaluate(async (data) => {
-      const picture = new Image();
-      picture.src = `data:image/webp;base64,${data}`;
-      return picture.decode().then(() => [picture.naturalWidth, picture.naturalHeight], () => null);
-    }, bytes.toString('base64'));
-    if (!size || size[0] !== width || size[1] !== height) out.push(problem(`art/${name} cannot be shown.`, 'The file is damaged. Save it as WebP again.'));
-  }
-  return out;
-}
-
 /** The same message for many texts becomes one, with a few examples. */
 function grouped(found, say, fix) {
   if (!found.length) return [];
@@ -246,13 +231,13 @@ function grouped(found, say, fix) {
 }
 const several = (items, more, describe) => `${items.map(describe).join('; ')}${more > items.length ? `; and ${more - items.length} more` : ''}`;
 
-async function checkCase({ title, details, lang }, template, { page, open, stage }) {
+async function checkCase({ title, details, lang }, template, { page, open, stage, categories }) {
   const out = [];
   const errors = [];
   const listen = (error) => errors.push(error.message);
   page.on('pageerror', listen);
   await page.setViewportSize(PHONE);
-  await open(pageOf(template, details, { base: stage.base, lang }));
+  await open(pageOf(template, details, { base: stage.base, lang, categories }));
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.setViewportSize({ ...PHONE, height: Math.min(height, TALLEST) });
   const seen = await read(page);
@@ -289,17 +274,17 @@ async function checkCase({ title, details, lang }, template, { page, open, stage
   return out;
 }
 
-async function checkSmallPhone({ title, details, lang }, template, { page, open, stage }) {
+async function checkSmallPhone({ title, details, lang }, template, { page, open, stage, categories }) {
   await page.setViewportSize({ ...PHONE, width: SMALL });
-  await open(pageOf(template, details, { base: stage.base, lang }));
+  await open(pageOf(template, details, { base: stage.base, lang, categories }));
   const { texts } = await read(page);
   return grouped(texts.filter((text) => !text.skip && (text.outside || text.cut || text.broken)), (few, all) => `${title}, on a phone ${SMALL} px wide: text does not fit: ${several(few, all, (t) => `${quoted(t.broken ?? t.text)} in ${t.where}`)}.`, 'Use widths in percent and clamp() for large type.');
 }
 
 /** The app writes the names onto the poster at nameBox, so the layout must have them in the same place. */
-async function checkNames({ details, lang }, template, { page, open, stage }) {
+async function checkNames({ details, lang }, template, { page, open, stage, categories }) {
   await page.setViewportSize(PHONE);
-  await open(pageOf(template, details, { base: stage.base, lang }));
+  await open(pageOf(template, details, { base: stage.base, lang, categories }));
   const { names } = await read(page);
   if (!names) return [];
   const [x, y] = [(names.x / 390) * 100, (names.y / 560) * 100];
@@ -308,23 +293,30 @@ async function checkNames({ details, lang }, template, { page, open, stage }) {
   return [problem('The names stand in another place than nameBox says.', `The app writes the names onto the picture there. Set nameBox to "x": ${Math.round(x)}, "y": ${Math.round(y)}, or move <ov-names>.`)];
 }
 
-/** checkLook(folder) -> [{ level, message, fix }]. Opens the page about fifteen times. */
-export async function checkLook(folder) {
-  const { template } = folder;
-  const stage = makeStage(folder);
-  try {
-    return await withPage({ ...PHONE, reducedMotion: 'reduce' }, async (page, open) => {
-      const tools = { page, open, stage };
-      const cases = casesOf(template);
-      const out = await checkPictures(folder, tools);
-      if (out.length) return out;
-      out.push(...await checkMarkers(template, tools));
-      for (const key of ['usual', 'long', 'hindi', 'full']) out.push(...await checkCase(cases[key], template, tools));
-      out.push(...await checkSmallPhone(cases.long, template, tools));
-      if (template.kind === 'custom') out.push(...await checkNames(cases.usual, template, tools));
-      return out;
-    });
-  } finally {
-    stage.remove();
-  }
+/**
+ * checkLook(pack, { registry, categories }) -> { found, pack }
+ *
+ * First the pictures are made WebP and small enough. `pack` is the template as it will be packed, and what the rest looks
+ * at. found is [{ level, message, fix }]. registry and categories: for a category that is not built in. Opens the page
+ * about fifteen times.
+ */
+export async function checkLook(given, world = {}) {
+  needId(given.template);
+  return withPage({ ...PHONE, reducedMotion: 'reduce' }, async (page, open) => {
+    const { pack, found } = await fitIn(page, given);
+    if (found.some(({ level }) => level === 'error')) return { found, pack };
+    const { template } = pack;
+    const stage = makeStage(pack);
+    try {
+      const tools = { page, open, stage, ...world };
+      const cases = casesOf(template, world);
+      found.push(...await checkMarkers(template, tools));
+      for (const key of ['usual', 'long', 'hindi', 'full']) found.push(...await checkCase(cases[key], template, tools));
+      found.push(...await checkSmallPhone(cases.long, template, tools));
+      if (template.kind === 'custom') found.push(...await checkNames(cases.usual, template, tools));
+      return { found, pack };
+    } finally {
+      stage.remove();
+    }
+  });
 }
