@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../glass/deform.dart';
 import '../glass/paint.dart';
 import '../glass/scopes.dart';
 import '../glass/shape.dart';
@@ -53,22 +54,23 @@ class _WaterDropState extends State<WaterDrop> with SingleTickerProviderStateMix
     final hasPicture = GlassStillScope.of(context)?.image != null;
     return ExcludeSemantics(
       child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _drift,
-          builder: (context, child) {
-            final t = (_drift.value + widget.phase) * math.pi * 2;
-            return Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..translateByDouble(math.sin(t) * 3, math.cos(t) * widget.size * .09, 0, 1)
-                ..scaleByDouble(1 + .022 * math.sin(t * 2), 1 - .022 * math.sin(t * 2), 1, 1),
-              child: child,
-            );
-          },
-          child: RepaintBoundary(
-            child: SizedBox.square(
-              dimension: widget.size,
-              child: _DropFace(picture: hasPicture),
+        // Two layers: the drop is drawn once, and its drifting repaints nothing around it.
+        child: RepaintBoundary(
+          child: Deform(
+            animation: _drift,
+            matrix: (size) {
+              final t = (_drift.value + widget.phase) * math.pi * 2;
+              final c = size.center(Offset.zero);
+              return Matrix4.identity()
+                ..translateByDouble(c.dx + math.sin(t) * 3, c.dy + math.cos(t) * widget.size * .09, 0, 1)
+                ..scaleByDouble(1 + .022 * math.sin(t * 2), 1 - .022 * math.sin(t * 2), 1, 1)
+                ..translateByDouble(-c.dx, -c.dy, 0, 1);
+            },
+            child: RepaintBoundary(
+              child: SizedBox.square(
+                dimension: widget.size,
+                child: _DropFace(picture: hasPicture),
+              ),
             ),
           ),
         ),

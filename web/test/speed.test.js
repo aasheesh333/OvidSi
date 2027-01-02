@@ -1,6 +1,8 @@
 // A page may use 10 ms on the server (contract section 7). What is slow is done once; nothing here looks at a clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { CATALOG, renderPage, sampleDetails, validateTemplate, warmUp } from '../engine/index.js';
 import { WARM_LAYOUT } from '../engine/warm-up.js';
 import { instantOf, isTimeZone, longDate, monthName, shortMonth, wallClock, weekday } from '../engine/dates.js';
@@ -56,6 +58,20 @@ test('a long address for the map is cut between letters, a short one is whole', 
   assert.equal(query('Lake & Hall, उदयपुर \u{1F338}'), 'Lake & Hall, उदयपुर \u{1F338}');
   const long = 'उदयपुर '.repeat(60);
   assert.ok(long.startsWith(query(long)) && mapUrl(long).length <= 2048 && query(long).length > 200);
+  // As many whole letters as fit, whatever they are made of, and without asking for each of them.
+  const letterByLetter = (text) => { let out = ''; for (const letter of text) { if ((out + encodeURIComponent(letter)).length > 1900) break; out += encodeURIComponent(letter); } return out; };
+  const real = globalThis.encodeURIComponent;
+  for (const piece of ['उदयपुर ', 'a', '%', 'é', '\u{1F338}', 'a\u{1F338}क्ष%', ' &=+']) {
+    for (let lead = 0; lead < 9; lead += 1) {
+      const text = 'x'.repeat(lead) + piece.repeat(2000);
+      let asked = 0;
+      globalThis.encodeURIComponent = (part) => { asked += 1; return real(part); };
+      const url = mapUrl(text);
+      globalThis.encodeURIComponent = real;
+      assert.equal(url.split('query=')[1], letterByLetter(text), `${lead} ${piece}`);
+      assert.equal(asked, 1);
+    }
+  }
 });
 
 test('warming up draws one page of each entrance and a layout, and changes nothing', () => {
@@ -64,6 +80,24 @@ test('warming up draws one page of each entrance and a layout, and changes nothi
   assert.equal(warmUp(), undefined);
   assert.deepEqual(pages(), before);
   assert.deepEqual(validateTemplate(WARM_LAYOUT), [], 'its layout is one the admin panel would accept');
+});
+
+// In a process of its own: what was made once stays made, so only a new one can tell.
+test('after warming up, a first page in Hindi finds everything ready', () => {
+  const job = `
+    import { CATALOG, renderPage, sampleDetails, warmUp } from './engine/index.js';
+    const made = { Segmenter: 0, DateTimeFormat: 0 };
+    warmUp();
+    for (const name of Object.keys(made)) Intl[name] = new Proxy(Intl[name], { construct: (target, args) => { made[name] += 1; return new target(...args); } });
+    const [spec] = CATALOG;
+    const details = {
+      ...sampleDetails('wedding', spec, ${NOW}), language: 'hi', name1: 'अनन्या', name2: 'रोहन', family1: 'श्री राजेश शर्मा', blessing: 'बड़ों के आशीर्वाद से', welcome: 'आप सादर आमंत्रित हैं।',
+      venueName: 'सूर्या गार्डन, जयपुर', dressCode: 'केसरिया और सुनहरा', nearby: 'हवा महल, आमेर', hashtag: 'अनन्यारोहन', events: [{ title: 'शुभ विवाह', venue: 'मुख्य लॉन' }],
+    };
+    renderPage({ template: spec, details, slug: 'a-b', assetBase: '/_a', nonce: 'nonce_for_this_page', rsvpUrl: 'rsvp', now: ${NOW} });
+    console.log(JSON.stringify(made));`;
+  const out = execFileSync(process.execPath, ['--input-type=module', '-e', job], { cwd: fileURLToPath(new URL('..', import.meta.url)), encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(out), { Segmenter: 0, DateTimeFormat: 0 });
 });
 
 test('a layout is read once for all its guests, and again as soon as a letter of it changes', () => {

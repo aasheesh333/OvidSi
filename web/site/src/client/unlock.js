@@ -1,6 +1,6 @@
 // /unlock: sign in, choose a page, see what changes, pay, and know how it ended.
 
-import { el, show, button, busy, glyph } from './lib/dom.js';
+import { address, el, show, button, busy, glyph } from './lib/dom.js';
 import { money, day, bare } from './lib/format.js';
 import { loadCheckout, pay } from './lib/checkout.js';
 import { openSession } from './lib/session.js';
@@ -18,7 +18,7 @@ let account = null;
 const heading = (title, text) => [el('h1', {}, title), text && el('p', { class: 'under' }, text)];
 /** A page in one line: its design, then its address, which never breaks in the middle if it fits. */
 const describe = (page, otherwise = '') => {
-  const end = page.url ? bare(page.url) : otherwise;
+  const end = page.url ? address(bare(page.url)) : otherwise;
   return [page.templateName && page.templateName + (end && ', '), end && el('span', { class: 'whole' }, end)];
 };
 const orb = (name, cls = '') => el('div', { class: `orb amber ${cls}`, 'aria-hidden': 'true' }, name ? glyph(name, 40, 2.2) : el('i', { class: 'spin' }));

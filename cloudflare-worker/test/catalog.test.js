@@ -100,3 +100,14 @@ it('knows every part of a template except its layout', () => {
   const parts = Object.keys(schema.properties).filter((key) => !['$schema', 'layout'].includes(key));
   expect([...TEMPLATE_FIELDS].sort()).toEqual(parts.sort());
 });
+
+it('says in the log when there are more added templates than one answer has room for', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await ask();
+  expect(log).not.toHaveBeenCalled();
+  await forgetPage('_catalog', env);
+  await db.commit(Array.from({ length: 101 }, (_, i) => create(db.template(unique(`many-${i}`)), template('many'))));
+  expect((await ask()).templates.length).toBeGreaterThan(100);
+  expect(log.mock.calls.flat().join(' ')).toMatch(/too many templates .* 10[1-9]/);
+  log.mockRestore();
+});

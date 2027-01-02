@@ -72,9 +72,9 @@ export function renderPage(options) {
   const spec = normalizeTemplate(options.template);
   const custom = spec.kind === 'custom';
   const registry = Array.isArray(options.categories) && options.categories.length ? createRegistry(options.categories) : REGISTRY;
-  const given = normalizeDetails(options.details, registry);
   // With more answers than can be kept, those this template asks for come first.
-  const d = withoutHidden({ ...given, extra: normalizeExtraValues(options.details?.extra, spec.extraFields) }, spec);
+  const given = { ...normalizeDetails(options.details, registry), extra: normalizeExtraValues(options.details?.extra, spec.extraFields) };
+  const d = withoutHidden(given, spec);
   const lang = options.lang === 'hi' || options.lang === 'en' ? options.lang : d.language;
   const assetBase = String(options.assetBase || '.').replace(/\/+$/, '');
   const assetUrl = options.assetUrl ?? ((id) => `${assetBase}/db/${encodeURIComponent(id)}`);
@@ -92,13 +92,14 @@ export function renderPage(options) {
   const canonicalUrl = absolute(options.canonicalUrl);
   const backdrop = poster || custom ? null : backdropOf(spec, assetBase, assetUrl);
 
-  const start = instantOf(d.date, d.time, d.tz) || 0;
-  const lastDay = [d.date, ...d.events.map((event) => event.date)].sort().pop();
+  // The hours of the page are those of the host, also where a template leaves the time or the plan out.
+  const start = instantOf(given.date, given.time, given.tz) || 0;
+  const lastDay = [given.date, ...given.events.map((event) => event.date)].sort().pop();
   // Once the last function is over the page thanks its guests and stops asking them anything.
-  const over = mode === 'live' && lastDay && now >= instantOf(addDays(lastDay, 1), '05:00', d.tz);
+  const over = mode === 'live' && lastDay && now >= instantOf(addDays(lastDay, 1), '05:00', given.tz);
 
   const c = {
-    d, s, copy, spec, lang, mode, hosts, names, plainNames, headline, fit, endNames, poster, assetBase, assetUrl, canonicalUrl, rsvpUrl, watermark, now, over, registry,
+    d, s, copy, spec, lang, mode, hosts, names, plainNames, headline, fit, endNames, poster, assetBase, assetUrl, canonicalUrl, rsvpUrl, watermark, now, start, over, registry,
     photo: (id) => (id && photoUrl ? String(photoUrl(id) ?? '') : ''),
   };
 

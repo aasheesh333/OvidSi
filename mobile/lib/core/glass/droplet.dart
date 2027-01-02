@@ -274,50 +274,57 @@ class _DropletRailState extends State<DropletRail> with TickerProviderStateMixin
         onHorizontalDragUpdate: widget.draggable ? _dragUpdate : null,
         onHorizontalDragEnd: widget.draggable ? _dragEnd : null,
         onHorizontalDragCancel: widget.draggable ? _dragEnd : null,
-        child: AnimatedBuilder(
-          animation: _motion,
-          builder: (context, _) {
-            final drop = _motion.rectIn(size, widget.inset);
-            final items = [
-              for (var i = 0; i < count; i++)
-                Positioned(
-                  left: _leftOf(i),
-                  top: 0,
-                  bottom: 0,
-                  width: widget.widths[i],
-                  child: widget.itemBuilder(context, i, _nearness(i, drop)),
-                ),
-            ];
-            final look = _Drop(
-              look: widget.look,
-              solid: tier == GlassTier.solid,
-              lift: _motion.lift,
-              focused: _focused,
-            );
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fromRect(
-                  rect: drop,
-                  child: CustomPaint(painter: look, size: Size.infinite),
-                ),
-                ...items,
-                // The lens lies over the items and bends them, strongly only while it is lifted or on its way.
-                if (tier == GlassTier.lens && GlassShader.program != null)
-                  Positioned.fromRect(
-                    rect: drop,
-                    child: CustomPaint(
-                      foregroundPainter: const _Rim(),
-                      child: LensBox(
-                        program: GlassShader.program!,
-                        radius: double.infinity,
-                        optics: _water(math.max(_motion.lift, _motion.rush)),
-                      ),
+        // The drop runs in a layer of its own, so the page around the rail is not painted again on its way. The
+        // LayoutBuilder is there for its build scope: the items are built again with every frame of the run, and
+        // without it each of those would lay out every LayoutBuilder above the rail, and with it the page.
+        child: RepaintBoundary(
+          child: LayoutBuilder(
+            builder: (context, _) => AnimatedBuilder(
+              animation: _motion,
+              builder: (context, _) {
+                final drop = _motion.rectIn(size, widget.inset);
+                final items = [
+                  for (var i = 0; i < count; i++)
+                    Positioned(
+                      left: _leftOf(i),
+                      top: 0,
+                      bottom: 0,
+                      width: widget.widths[i],
+                      child: widget.itemBuilder(context, i, _nearness(i, drop)),
                     ),
-                  ),
-              ],
-            );
-          },
+                ];
+                final look = _Drop(
+                  look: widget.look,
+                  solid: tier == GlassTier.solid,
+                  lift: _motion.lift,
+                  focused: _focused,
+                );
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fromRect(
+                      rect: drop,
+                      child: CustomPaint(painter: look, size: Size.infinite),
+                    ),
+                    ...items,
+                    // The lens lies over the items and bends them, strongly only while it is lifted or on its way.
+                    if (tier == GlassTier.lens && GlassShader.program != null)
+                      Positioned.fromRect(
+                        rect: drop,
+                        child: CustomPaint(
+                          foregroundPainter: const _Rim(),
+                          child: LensBox(
+                            program: GlassShader.program!,
+                            radius: double.infinity,
+                            optics: _water(math.max(_motion.lift, _motion.rush)),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

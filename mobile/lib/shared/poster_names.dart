@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../core/core.dart' show TemplateFonts;
 import '../data/data.dart' hide TemplateFonts;
@@ -80,12 +81,13 @@ class PosterLettering {
 
     final cap =
         _baseSize *
-        (faces.every((f) => f.devanagari) ? _devanagariSize : template.fonts.scale) *
-        (texts.length > 1 ? 1 : _alone);
+        template.fonts.scale *
+        (texts.length > 1 ? 1 : _alone) *
+        (faces.every((f) => f.devanagari) ? _devanagariSize : 1);
 
     // The largest size that fits wins; of nearly equal ones the one with fewer lines.
-    ({double size, List<List<String>> names})? best;
-    void consider(List<List<List<String>>> options) {
+    ({double size, List<List<String>> names}) largest(List<List<List<String>>> options) {
+      ({double size, List<List<String>> names})? best;
       for (final first in options.first) {
         for (final second in options.length > 1 ? options[1] : const [<String>[]]) {
           var widest = .1;
@@ -97,15 +99,25 @@ class PosterLettering {
           }
           final lines = first.length + second.length;
           final size = math.min(cap, math.min(width / widest, height / (lines * lineHeight + joiner)));
-          if (best == null || size > best!.size * 1.06) {
+          if (best == null || size > best.size * 1.06) {
             best = (size: size, names: [first, if (second.isNotEmpty) second]);
           }
         }
       }
+      return best!;
     }
 
-    consider([for (final (i, text) in texts.indexed) _lineBreaks(text, (t) => faces[i].measure(t, tracking))]);
-    final (:size, names: lines) = best!;
+    final breaks = [for (final (i, text) in texts.indexed) _lineBreaks(text, (t) => faces[i].measure(t, tracking))];
+    var best = largest(breaks);
+    // One very long word is cut in half when its letters would otherwise be small.
+    if (best.size / template.fonts.scale < _smallestBeforeSplit) {
+      final wider = largest([
+        for (final (i, text) in texts.indexed)
+          [...breaks[i], if (!text.contains(' ') && text.runes.length > 12) _halves(text)],
+      ]);
+      if (wider.size > best.size * 1.3) best = wider;
+    }
+    final (:size, names: lines) = best;
 
     final ground = box.lightText ? template.palette.deep : template.palette.surface;
     final ink = box.lightText
@@ -115,8 +127,7 @@ class PosterLettering {
       box.lightText ? Color.lerp(template.palette.accent, const Color(0xFFFFF1CF), .3)! : template.palette.accent,
       ground,
     );
-    TextStyle style(_Face face) =>
-        face.style.copyWith(fontSize: size, height: lineHeight, letterSpacing: size * tracking, color: ink);
+    TextStyle style(_Face face) => face.sized(size, lineHeight).copyWith(letterSpacing: size * tracking, color: ink);
     final painter = TextPainter(
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
@@ -127,27 +138,22 @@ class PosterLettering {
           if (lines.length > 1) ...[
             TextSpan(
               text: '\n${names.joiner}\n',
-              style: _Face.of(template.fonts.display, names.joiner).style.copyWith(
-                fontSize: size * _joinerSize,
-                height: _joinerHeight,
-                color: accent,
-              ),
+              style: _Face.of(
+                template.fonts.display,
+                names.joiner,
+              ).sized(size * _joinerSize, _joinerHeight).copyWith(color: accent),
             ),
             TextSpan(text: lines.last.join('\n'), style: style(faces.last)),
           ],
         ],
       ),
     )..layout(minWidth: width, maxWidth: width * 1.2);
-    return PosterLettering._(
-      painter,
-      Offset(box.x / 100 * hero.width, box.y / 100 * hero.height),
-      size,
-      lines.length > 1 ? lines.first.length : null,
-      accent,
-    );
+    return PosterLettering._(painter, Offset(box.x / 100 * hero.width, box.y / 100 * hero.height), size, [
+      for (final name in lines) name.length,
+    ], accent);
   }
 
-  PosterLettering._(this._painter, this._centre, this.size, this._joinerLine, this._accent);
+  PosterLettering._(this._painter, this._centre, this.size, this.linesPerName, this._accent);
 
   static const hero = Size(390, 560);
 
@@ -157,16 +163,43 @@ class PosterLettering {
   static const _joinerSize = .6;
   static const _joinerHeight = 1.35;
 
-  /// Devanagari names are set in a partner font, whose letters are small beside capitals.
-  static const _devanagariSize = 1.34;
+  static const _smallestBeforeSplit = 15.0;
+
+  /// Devanagari names are short, and their letters are small beside capitals.
+  static const _devanagariSize = 1.2;
   static const _scripts = {'great_vibes', 'pinyon', 'amita'};
+
+  /// `baseScale` and the weights of every font in `web/engine/fonts.js`, by the name of its family in the app. A test
+  /// holds this against the catalogue that comes with the app.
+  @visibleForTesting
+  static const fontsByFamily = <String, ({double scale, List<int> weights})>{
+    'OV Classic': (scale: 1.1, weights: [500, 600]),
+    'OV Roman': (scale: 1, weights: [500, 600]),
+    'OV Vow': (scale: 1.45, weights: [400]),
+    'OV Garden': (scale: 1.22, weights: [500, 600]),
+    'OV Temple': (scale: 1.06, weights: [400]),
+    'OV Atelier': (scale: 1.18, weights: [400]),
+    'OV Letter': (scale: 1.42, weights: [400]),
+    'OV Bloom': (scale: 1.04, weights: [400]),
+    'OV Vogue': (scale: 1.08, weights: [500, 600]),
+    'OV Deco': (scale: .98, weights: [400]),
+    'OV Play': (scale: 1.12, weights: [500, 600]),
+    'OV Gola': (scale: 1.2, weights: [500, 600]),
+    'OV Mahal': (scale: 1.08, weights: [400]),
+    'OV Patra': (scale: 1.12, weights: [400]),
+    'OV Kalam': (scale: 1.12, weights: [400, 700]),
+    'OV Sans': (scale: 1, weights: [400, 500, 600, 700]),
+    'OV Hindi Sans': (scale: 1.08, weights: [400, 600]),
+  };
 
   final TextPainter _painter;
   final Offset _centre;
 
   /// Of the letters, in hero units.
   final double size;
-  final int? _joinerLine;
+
+  /// How many lines each name takes.
+  final List<int> linesPerName;
   final Color _accent;
 
   /// Of the widest line and of all lines, in hero units.
@@ -182,7 +215,7 @@ class PosterLettering {
     canvas.scale(scale);
     final at = _centre - _painter.size.center(Offset.zero);
     _painter.paint(canvas, at);
-    if (_joinerLine case final index?) _paintHairlines(canvas, at, _painter.computeLineMetrics()[index]);
+    if (linesPerName.length > 1) _paintHairlines(canvas, at, _painter.computeLineMetrics()[linesPerName.first]);
     canvas.restore();
   }
 
@@ -205,6 +238,12 @@ class PosterLettering {
   }
 
   void dispose() => _painter.dispose();
+
+  static List<String> _halves(String word) {
+    final letters = word.characters;
+    final half = (letters.length / 2).ceil();
+    return ['${letters.take(half)}-', '${letters.skip(half)}'];
+  }
 
   /// The ways to break a name into one, two or three lines, each with its widest line as narrow as can be.
   static List<List<String>> _lineBreaks(String name, double Function(String line) measure) {
@@ -241,42 +280,73 @@ class PosterLettering {
 
 /// The font one name is set in.
 class _Face {
-  _Face._(this.style, this._swash, {required this.devanagari});
+  _Face._(this.style, this._swash, this._adjust, {required this.devanagari});
 
   factory _Face.of(String key, String text) {
     final devanagari = _isDevanagari.hasMatch(text);
+    final own = TemplateFonts.family(key);
     final fallback = TemplateFonts.fallback(key);
+    final family = devanagari ? fallback.first : own;
+    // The page asks every name for weight 600, and each font answers with what it has.
+    final ownWeights = PosterLettering.fontsByFamily[own]?.weights ?? const [400];
+    final asked = ownWeights.firstWhere((weight) => weight >= 600, orElse: () => ownWeights.last);
+    final weight = (PosterLettering.fontsByFamily[family]?.weights ?? const [400]).reduce(
+      (best, weight) => (weight - asked).abs() < (best - asked).abs() ? weight : best,
+    );
+    // It also sets the Devanagari partner of a font as large as the font itself would look.
+    final adjust =
+        (PosterLettering.fontsByFamily[family]?.scale ?? 1) / (PosterLettering.fontsByFamily[own]?.scale ?? 1);
     return _Face._(
-      TextStyle(
-        fontFamily: devanagari ? fallback.first : TemplateFonts.family(key),
-        fontFamilyFallback: fallback,
-        fontWeight: !devanagari && _semiBold.contains(key) ? FontWeight.w600 : FontWeight.w400,
-      ),
+      TextStyle(fontFamily: family, fontFamilyFallback: fallback, fontWeight: FontWeight.values[weight ~/ 100 - 1]),
       PosterLettering._scripts.contains(key) ? 1.1 : 1.03,
+      (adjust - 1).abs() < .01 ? 1 : (adjust * 100).roundToDouble() / 100,
       devanagari: devanagari,
     );
   }
 
   static final _isDevanagari = RegExp('[\u0900-\u097F]');
 
-  /// Fonts that have this weight. Asking the others for it would make Flutter thicken them by machine.
-  static const _semiBold = {'playfair', 'cinzel', 'cormorant', 'bodoni', 'fredoka', 'baloo', 'jakarta', 'mukta'};
-
   final TextStyle style;
 
   /// Room for the strokes that reach past the letters.
   final double _swash;
+
+  /// How much larger or smaller than the size of the names this font is drawn.
+  final double _adjust;
   final bool devanagari;
+
+  /// The style for names of [size] on lines of [lineHeight] times that size.
+  TextStyle sized(double size, double lineHeight) =>
+      style.copyWith(fontSize: size * _adjust, height: lineHeight / _adjust);
 
   /// Width in em.
   double measure(String line, double tracking) {
+    if (!devanagari) return (_width(line) * _adjust + tracking * line.length) * _swash;
+    // As the page counts Devanagari: letter by letter, and a sign by what it adds to a letter. Letters that join are
+    // narrower than that, so such names get a little more air, on the poster as on the page.
+    var width = 0.0;
+    for (final rune in line.runes) {
+      final advance = _advances.putIfAbsent((style.fontFamily!, style.fontWeight!, rune), () {
+        final sign = String.fromCharCode(rune);
+        return _isSign.hasMatch(sign) ? math.max(0, _width('क$sign') - _width('क')) : _width(sign);
+      });
+      width += advance * _adjust + tracking;
+    }
+    return width * _swash;
+  }
+
+  /// In em of the font itself, so that every design that uses the font can share them.
+  static final _advances = <(String, FontWeight, int), double>{};
+  static final _isSign = RegExp('[\u0900-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962\u0963]');
+
+  double _width(String text) {
     final painter = TextPainter(
-      text: TextSpan(text: line, style: style.copyWith(fontSize: 100)),
+      text: TextSpan(text: text, style: style.copyWith(fontSize: 100)),
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
-    final width = painter.width / 100 + tracking * line.length;
+    final width = painter.width / 100;
     painter.dispose();
-    return width * _swash;
+    return width;
   }
 }

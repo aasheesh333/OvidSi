@@ -2,6 +2,7 @@
 // The built-in ones are a static file, /_a/catalog.json, and cost nothing.
 
 import { text } from './http.js';
+import { ADDED_TEMPLATES } from './limits.js';
 import { cached } from './page-cache.js';
 
 // A change in the admin panel arrives within half an hour: every look at Firestore costs each data centre four reads.
@@ -31,6 +32,7 @@ async function lookUp({ db }, copy) {
   if (copy?.version === version && Date.now() - copy.readAt < IN_FULL) return copy;
   const where = { status: 'live' };
   const [templates, categories] = await Promise.all([db.query({ from: 'templates', where, fields: TEMPLATE_FIELDS }), db.query({ from: 'categories', where })]);
+  if (templates.length > ADDED_TEMPLATES) console.error('too many templates in the database for one answer: build some of them in.', templates.length);
   const plain = ({ id, data: { status, createdBy, createdAt, updatedAt, ...spec } }) => ({ ...spec, id });
   return { version, readAt: Date.now(), body: JSON.stringify({ version, templates: templates.map(plain), categories: categories.map(plain) }) };
 }

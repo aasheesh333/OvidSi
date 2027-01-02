@@ -33,6 +33,7 @@ What one action costs, counted with Google's emulator. Outside calls are those o
 | Action | Reads | Writes | Outside calls |
 | --- | --- | --- | --- |
 | Guest opens a page, warm / cold | 0 / 1 | 0.1 on average | 1 / 4, and 1 for a counted view |
+| First guest after a minute on a page that is known there: unchanged / changed | 1 small one / 2 | 0.1 on average | 4 / 5 |
 | Guest replies | 3 | 2 | 4 |
 | Photo seen for the first time in a data centre that week | 1 | 0 | 4 |
 | Address check, free / taken | 2 / 8 to 14 | 0 | 3 / 4 to 5 |
@@ -41,7 +42,7 @@ What one action costs, counted with Google's emulator. Outside calls are those o
 | Waiting for the ad, each time the app asks | 1 | 0 | 3 |
 | Photo upload | 3 to 7 | 1 | 6 |
 | Catalogue of added templates | 4 each half hour in each data centre that is asked; all of them after a change | 0 | 9 |
-| Delete an account, one step | what it finds | what it finds | at most 29 |
+| Delete an account, one step | what it finds | what it finds | at most 31 |
 
 ## 1. Repository
 
@@ -191,7 +192,7 @@ FIELDS, FORM_GROUPS, EXTRA_LIMITS; validateCategory, normalizeCategory; validate
 compileLayout, drawLayout, sceneRest; SLOTS, LISTS, CONDITIONS, WORDS, COMPONENTS, VARIABLES   custom layouts (section 11.3)
 ```
 
-**Time.** A Worker has 10 ms of CPU for a request, and the first page after a start costs several times as much as the next one. `warmUp()` draws a few sample pages while the server starts, where it does not count. So the Worker calls it once, outside of any request. Inside the engine, what is slow is done once: one clock per time zone, the paths of the entrances, and the last six layouts.
+**Time.** A Worker has 10 ms of CPU for a request, and the first page after a start costs several times as much as the next one. `warmUp()` draws a few sample pages while the server starts, where it does not count. So the Worker calls it once, outside of any request. The samples are filled once in Hindi and once in English, because each script takes its own way through the engine. Inside the engine, what is slow is done once: one clock per time zone, the paths of the entrances, and the last six layouts. A layout is read anew after every start of the server, which takes longer the larger it is (section 11.3).
 
 The preview page posts JSON strings to `window.OvidSiHost.postMessage(...)` (Flutter JavaScriptChannel) or, in an iframe, to `parent.postMessage`: `{type:'ready'}`, `{type:'opened'}`, `{type:'scrolled', y}`. The host can call `window.OvidSi.replay()` and `window.OvidSi.setSafeArea(top, bottom)`.
 
@@ -210,7 +211,7 @@ Auth: `Authorization: Bearer <Firebase ID token>`. Errors: `{ "error": { "code":
 | Method and path | Who | Does |
 | --- | --- | --- |
 | `GET /v1/slug/:slug` | user | `{ slug, available, mine, reason?, suggestions[] }` |
-| `POST /v1/deploy/intent` `{invitationId}` | user | checks slug, template tier and ownership. `{ intentId, needsAd, watermark, slug }`, or `pro_required`, `slug_taken` |
+| `POST /v1/deploy/intent` `{invitationId}` | user | checks slug, template tier and ownership. `{ intentId, needsAd, watermark, slug }`, or `pro_required`, `slug_taken`, `template_too_large` |
 | `POST /v1/deploy` `{intentId, adWatched?}` | user | publishes. `200 {slug, url, watermark}` or `202 {status:'waiting_for_reward'}` |
 | `POST /v1/undeploy` `{slug}` | user | takes the page down |
 | `GET /v1/ads/ssv` | AdMob | verifies the signature, marks the intent rewarded |
@@ -237,7 +238,8 @@ Free page rule: free template, signature on, one rewarded ad, always opt-in with
 More rules for the Worker:
 
 - Publishing is one atomic Firestore `commit` with preconditions. A new slug is created with `exists: false`. HTTP 409 means either `ALREADY_EXISTS` (final) or `ABORTED` (retry): branch on `error.status`.
-- A couple's page is shown for at most 60 seconds without asking Firestore, and for at most 24 hours when Firestore refuses (section 0). The cache key always contains the slug. A cached page holds a nonce placeholder, replaced on every response. An unchanged page is not drawn again for six hours.
+- A couple's page is shown for at most 60 seconds without asking Firestore, and for at most 24 hours when Firestore refuses (section 0). The cache key always contains the slug. A cached page holds a nonce placeholder, replaced on every response. After the 60 seconds only three small fields are read, to see whether the page has changed; an unchanged page is not read in full or drawn again for six hours.
+- A template with a layout of its own goes live only while `layout.html` and `layout.css` together are at most 30 KB (`template_too_large`; the number is in `cloudflare-worker/src/limits.js`). Above that the first drawing does not fit into 10 ms; the Worker's README has the measurements.
 - Pictures never change under their id. A data centre keeps a photo for 7 days and a template's picture for 30. A deleted photo is gone at once where its owner is, and after 7 days at the latest elsewhere, for somebody who still knows its id.
 - Every morning from 08:00 to 08:55 UTC a cron deletes expired `deploy_intents` and `counters`.
 - Static assets never answer on a slug host except under `/_a/`.
@@ -313,7 +315,7 @@ Added to the spec of section 6, all optional:
 
 - `needs: [fieldId]` must be filled before this template can go live, beyond what the category requires.
 - `extraFields: [{ key, type, label:{en,hi}, hint, max, required, options }]`, at most 8, for something only this design asks ("Return gift note", "Kitty theme"). Types `text longtext number date time url choice toggle`. The app and the website draw these inputs by themselves. Values are stored in `details.extra[key]` (strings, numbers, booleans; at most 20 keys) and kept when the user changes template, so the next template with the same key is already filled.
-- `hides: [{ field, why }]` the only way to leave out something the user filled in.
+- `hides: [{ field, why }]` the only way to leave out something the user filled in. The hours of the page stay those of the host: a template that hides the time or the plan moves neither the countdown nor the day the page stops taking replies.
 
 `needs` and `hides` cannot name a switch, and `hides` cannot name `name1`, `name2` or `date`. With more than 20 answers in `details.extra`, those the template asks for stay. A baby shower template must not say or hint at boy or girl; a naming ceremony may.
 
@@ -324,7 +326,7 @@ Added to the spec of section 6, all optional:
 
 Slots, always escaped: `{{name1}}`, `{{names}}`, `{{date.long}}`, `{{venueName}}`, `{{extra.returnGift}}`; `{{#if story}}…{{else}}…{{/if}}`; `{{#each events}}{{title}} {{time}}{{/each}}`; `{{t.rsvp}}` for interface words in the page language. Components: `<ov-names>` `<ov-countdown>` `<ov-scratch-date>` `<ov-calendar-button>` `<ov-map-button>` `<ov-events>` `<ov-gallery>` `<ov-photo>` `<ov-film>` `<ov-rsvp>` `<ov-contact>` `<ov-art>` `<ov-rest>`. `<ov-rest>` draws every filled field the layout did not use; if a layout has neither a slot nor a component for a field and no `<ov-rest>`, the engine adds it at the end. A user's detail is never lost.
 
-A custom layout has no script, no event attributes, no `style` attribute, no iframe, object, form or link element, no outside address, and its CSS applies only inside its own root. The engine cleans it on import and again when it renders. The OvidSi signature on free pages is drawn outside that root and cannot be hidden. So that no layout can stop a phone or the server: at most 40,000 px high, 4,000 elements, 4,000 shapes drawn by `<use>`, 4 blurs in one value. Best below 40 KB for both files together, because the server reads them before the first guest sees the page.
+A custom layout has no script, no event attributes, no `style` attribute, no iframe, object, form or link element, no outside address, and its CSS applies only inside its own root. The engine cleans it on import and again when it renders. The OvidSi signature on free pages is drawn outside that root and cannot be hidden. So that no layout can stop a phone or the server: at most 40,000 px high, 4,000 elements, 4,000 shapes drawn by `<use>`, 4 blurs in one value. The engine accepts 60 KB for each file, but the Worker puts a page live only while both together are at most 30 KB (section 8), because it reads and draws them inside one request of 10 ms.
 
 ### 11.4 Making one
 
@@ -358,5 +360,6 @@ Nobody reads the `templates` or `categories` collection as a list, except the ad
 
 - `version` is an opaque text that differs when something changed. Ask once when the gallery opens, at most every half hour, and keep the last answer on the device for the times there is none.
 - A change in the panel arrives within 35 minutes. The panel reads Firestore itself and shows it at once.
+- The answer is made in one request of 10 ms, and about 100 templates fit. Beyond that the Worker's log says so, and some of them belong in `web/templates/`.
 - A template with `kind: "custom"` needs its `layout` for a preview: read the one document `templates/{id}` when somebody opens it, not before. The live page does not need the client for this.
 - Whoever saves a template or a category sets `updatedAt`. Without it the change is noticed only after a day.

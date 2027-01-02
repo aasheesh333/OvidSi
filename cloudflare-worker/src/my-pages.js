@@ -12,11 +12,8 @@ import { LIVE_PAGES } from './publish.js';
 const MOST = 100;
 const FIELDS = ['schema', 'occasion', 'hosts', 'hostSide', 'name1', 'name2', 'date', 'brideName', 'groomName', 'weddingDateLabel', 'weddingDateMillis', 'primaryVenueName', 'templateId', 'slug', 'paid'];
 
-/** 'Rohan and Asha', in the order the page shows them. */
-export function titleOf(data) {
-  const { hostSide, name1, name2 } = normalizeDetails(data);
-  return (hostSide === 'second' ? [name2, name1] : [name1, name2]).filter(Boolean).join(' and ') || 'Untitled';
-}
+/** 'Rohan and Asha', in the order the page shows them. details: as normalizeDetails() gives them, which is the slow part. */
+export const titleOf = ({ hostSide, name1, name2 }) => (hostSide === 'second' ? [name2, name1] : [name1, name2]).filter(Boolean).join(' and ') || 'Untitled';
 
 /** GET /v1/me/pages */
 export async function myPages({ db, env, url, user }) {
@@ -26,15 +23,15 @@ export async function myPages({ db, env, url, user }) {
     db.get(db.user(user.uid), ['proActive', 'unlockedTemplateIds']),
   ]);
   const pages = invitations.map(({ id, data }) => {
-    const { occasion, date } = normalizeDetails(data);
+    const details = normalizeDetails(data);
     const site = sites.find((page) => page.data.invitationId === id);
     const live = Boolean(site) && site.data.status !== 'down';
     const template = resolveTemplate(data.templateId);
     return {
       invitationId: id,
-      title: titleOf(data),
-      occasion,
-      date,
+      title: titleOf(details),
+      occasion: details.occasion,
+      date: details.date,
       templateId: template?.id ?? '',
       templateName: template?.name ?? '',
       unlocked: hasPro({ invitation: data, user: account?.data, templateId: data.templateId }),

@@ -1,4 +1,4 @@
-import { busy, button, el, glyph, toast } from './dom.js';
+import { address, busy, button, el, glyph, toast } from './dom.js';
 import { bare, day, many } from './format.js';
 
 export const posterOf = (id) => `/_a/site/designs/${id}.webp`;
@@ -60,7 +60,7 @@ function card(page, { session, forget, again }) {
       el('span', { class: `state ${page.status}` }, el('i', { 'aria-hidden': 'true' }), STATE[page.status])),
     el('div', { class: 'page-text' },
       el('h2', {}, page.title),
-      el('p', { class: 'page-address' }, page.status === 'draft' ? page.templateName : el('span', {}, page.url ? bare(page.url) : `${page.slug}.ovidsi.com`)),
+      el('p', { class: 'page-address' }, page.status === 'draft' ? page.templateName : el('span', {}, address(page.url ? bare(page.url) : `${page.slug}.ovidsi.com`))),
       el('p', { class: 'small' }, facts.map((fact, i) => [i > 0 && ' ', el('span', { class: 'whole' }, fact + (i < facts.length - 1 ? ',' : ''))])),
       page.unlocked && el('p', { class: 'tag' }, glyph('crown', 15), 'Pro'),
       actions));

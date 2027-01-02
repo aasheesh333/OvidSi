@@ -2,10 +2,10 @@
 
 import { api } from './api.js';
 import { cleanUp } from './clean-up.js';
-import { isOverLimit } from './google/firestore.js';
+import { FirestoreError, isOverLimit } from './google/firestore.js';
 import { guestHost } from './guest-page.js';
 import { belongsElsewhere, route } from './hosts.js';
-import { ApiError, errorResponse, outage, secondsToReset, text } from './http.js';
+import { ApiError, errorResponse, outage, text } from './http.js';
 import { screen } from './screens.js';
 import { serveStatic } from './static.js';
 import { openStore } from './store.js';
@@ -34,9 +34,10 @@ export default {
       return await answer(context);
     } catch (error) {
       if (error instanceof ApiError) return errorResponse(error);
-      console.error(context.url.pathname, error?.stack ?? error);
+      // A refusal by Firestore comes for every request of that hour: one line each is enough for the log.
+      console.error(url.pathname, error instanceof FirestoreError ? error.message : error?.stack ?? error);
       if (request.method !== 'GET' && request.method !== 'HEAD') return errorResponse(outage(error));
-      return isOverLimit(error) ? screen('full', { 'retry-after': String(secondsToReset()) }) : screen('busy');
+      return screen(isOverLimit(error) ? 'full' : 'busy');
     }
   },
 

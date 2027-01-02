@@ -11,8 +11,7 @@ class TierMark extends StatelessWidget {
 
   final bool isPro;
 
-  static const lockedSentence =
-      'Available for OvidSi Pro accounts. Once active on your account, it unlocks here.';
+  static const lockedSentence = 'Available for OvidSi Pro accounts. Once active on your account, it unlocks here.';
 
   /// The same in words, for the label of a card.
   static String wordsFor({required bool isPro}) => isPro ? 'OvidSi Pro' : 'Free';

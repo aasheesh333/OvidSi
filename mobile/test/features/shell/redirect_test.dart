@@ -26,6 +26,13 @@ void main() {
     expect(go(const AuthGate(signedIn: true, newAccount: true), '/sign-in'), AppRoutes.confirmEmail);
   });
 
+  test('the page about confirming an address is only for an address that is ours to confirm', () {
+    expect(go(inside, AppRoutes.confirmEmail), AppRoutes.designs, reason: 'Google has confirmed it');
+    expect(go(const AuthGate(signedIn: true, hasPassword: true), AppRoutes.confirmEmail), isNull);
+    expect(go(const AuthGate(signedIn: true, newAccount: true), AppRoutes.confirmEmail), isNull);
+    expect(go(out, AppRoutes.confirmEmail), AppRoutes.signIn, reason: 'and nothing is remembered');
+  });
+
   test('a prepared link cannot lead out of the app', () {
     for (final from in ['https://example.com/x', '//example.com/x', 'designs', '/sign-in?from=/sign-in', '']) {
       expect(go(inside, Uri(path: '/sign-in', queryParameters: {'from': from}).toString()), AppRoutes.designs);

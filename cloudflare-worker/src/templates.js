@@ -18,5 +18,9 @@ export function chooseTemplate({ id, doc, live }) {
   return kept ? { spec: normalizeTemplate(kept), snapshot: kept } : null;
 }
 
+const encoder = new TextEncoder();
+/** How much there is to read of a template's own layout, in bytes; 0 for a template the engine draws by itself. */
+export const layoutBytes = ({ layout } = {}) => encoder.encode(`${layout?.html ?? ''}${layout?.css ?? ''}`).length;
+
 /** The template of a published page, old or new. A page of the old app also carried its own colours. */
 export const templateOf = (site) => (site.template ? normalizeTemplate(site.template) : resolveTemplate(site.templateId) ?? normalizeTemplate({ ...site, id: site.templateId }));

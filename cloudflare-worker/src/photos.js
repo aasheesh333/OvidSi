@@ -1,6 +1,6 @@
 // A person's own photos. Kept in Firestore, so one fits in a document (1 MiB) with room to spare.
 
-import { ApiError, randomId, readBytes } from './http.js';
+import { ApiError, isId, randomId, readBytes } from './http.js';
 import { create, remove } from './google/firestore.js';
 import { forgetImage, imageType } from './images.js';
 import { PHOTOS } from './limits.js';
@@ -30,9 +30,9 @@ export async function addPhoto({ request, db, user }) {
 
 /** DELETE /v1/photos/:id */
 export async function removePhoto({ db, env, user, params }) {
-  const name = db.photo(params.id);
-  const photo = await db.get(name, ['userId']);
-  if (photo?.data.userId !== user.uid) throw new ApiError(404, 'photo_not_found', 'This photo was not found.');
+  const name = isId(params.id) ? db.photo(params.id) : '';
+  const photo = name && (await db.get(name, ['userId']));
+  if (!photo || photo.data.userId !== user.uid) throw new ApiError(404, 'photo_not_found', 'This photo was not found.');
   await db.commit([remove(name)]);
   await forgetImage('photos', params.id, env);
   return { id: params.id };

@@ -77,8 +77,7 @@ class _MarkPainter extends CustomPainter {
     canvas.clipPath(_drop);
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(0, .5), width: 1.6, height: 1.24),
-      Paint()
-        ..shader = ui.Gradient.radial(const Offset(0, .5), .8, const [Color(0x8CFFB45E), Color(0x00FFB45E)]),
+      Paint()..shader = ui.Gradient.radial(const Offset(0, .5), .8, const [Color(0x8CFFB45E), Color(0x00FFB45E)]),
     );
     final gold = linear(
       const Offset(0, -.44),

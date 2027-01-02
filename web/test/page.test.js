@@ -104,6 +104,60 @@ test('open, scratch, photos, reply and replay work under the strict policy', ski
   await close();
 });
 
+const ownPage = (html, css = '') => ({ ...template, id: 'own_page', kind: 'custom', art: { layers: [] }, layout: { html, css } });
+
+test('a template that brings its own page opens, takes a reply and starts again under the same policy', skip, async () => {
+  const own = ownPage('<section class="top"><ov-names></ov-names><p class="hello">{{welcome}}</p><ov-photo></ov-photo></section><ov-countdown></ov-countdown><ov-scratch-date></ov-scratch-date><ov-gallery></ov-gallery><ov-rsvp></ov-rsvp><ov-rest></ov-rest>', '.top { padding: 48px 24px; min-height: 1700px; } .hello { color: var(--color-accent); }');
+  const { page, errors, close } = await visit({}, { template: own, details: { ...details, cover: 'cover' } });
+  assert.equal(await page.evaluate(() => document.getElementById('ov-page').inert), true);
+  await page.locator('.ov-reveal-btn').click();
+  await page.waitForFunction(() => document.getElementById('ov-reveal').classList.contains('is-done'));
+  assert.deepEqual(await page.evaluate(() => [document.getElementById('ov-page').inert, document.activeElement.id, document.querySelectorAll('.ov-hero').length]), [false, 'ov-title', 0]);
+  assert.ok(await page.locator('#ov-layout .l-hello').isVisible() && await page.locator('#ov-count').isVisible());
+  assert.ok(await page.evaluate(() => document.querySelector('ov-photo img').naturalWidth > 0));
+
+  await page.locator('.ov-foil-btn').focus();
+  await page.keyboard.press('Enter');
+  assert.ok(await has(page, '#ov-scratch', 'is-clear'));
+  await page.locator('.ov-shot').nth(1).click();
+  await page.waitForFunction(() => document.querySelector('.ov-viewer[open] .ov-track')?.scrollLeft === innerWidth);
+  await page.keyboard.press('Escape');
+
+  // Where no hero is, the button to the reply form comes after the first screen.
+  await page.evaluate(() => scrollTo(0, 800));
+  await page.waitForFunction(() => document.getElementById('ov-float').classList.contains('is-on'));
+  await page.locator('#ov-float').click();
+  await page.waitForFunction(() => !document.getElementById('ov-float').classList.contains('is-on'));
+  await page.locator('[name=guestName]').fill('Kabir');
+  await page.locator('#ov-form [type=submit]').click();
+  await page.waitForFunction(() => localStorage.getItem('ov-reply-a-b'));
+  assert.deepEqual([replies.at(-1).guestName, replies.at(-1).attending], ['Kabir', true]);
+  assert.ok(await page.locator('#ov-thanks').isVisible());
+  await page.locator('#ov-replay').click();
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  assert.ok(await page.locator('#ov-reveal').isVisible() && await page.locator('.ov-sign').count() === 1);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a page of its own works without the ready names, and drops a photo that does not arrive', skip, async () => {
+  const bare = ownPage('<p class="who">{{names}}</p><div class="frame"><ov-photo></ov-photo></div><ov-rest></ov-rest>');
+  const photoUrl = (id) => (id === 'cover' ? '/assets/posters/none.webp' : `/assets/posters/${template.id}.webp?${id}`);
+  for (const options of [{}, { reducedMotion: 'reduce' }]) {
+    const { page, errors, close } = await visit(options, { template: bare, details: { ...details, cover: 'cover' }, photoUrl });
+    await page.locator('.ov-reveal-btn').click();
+    await page.waitForFunction(() => document.getElementById('ov-reveal').classList.contains('is-done'));
+    await page.waitForFunction(() => !document.querySelector('ov-photo'));
+    assert.deepEqual(await page.evaluate(() => [document.getElementById('ov-title'), document.getElementById('ov-page').inert, document.querySelectorAll('#ov-shots .ov-shot').length]), [null, false, 3]);
+    await page.mouse.wheel(0, 900);
+    await page.waitForFunction(() => scrollY > 300);
+    await page.locator('#ov-replay').click();
+    assert.ok(await page.locator('#ov-reveal').isVisible());
+    assert.deepEqual(errors.filter((error) => !error.includes('404')), []);
+    await close();
+  }
+});
+
 test('the keyboard alone is enough', skip, async () => {
   const { page, close } = await visit();
   await page.keyboard.press('Tab');

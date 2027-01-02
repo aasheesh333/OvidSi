@@ -26,7 +26,10 @@ In the Cloudflare dashboard, open `ovidsi.com`, then DNS, then Records. Two reco
 | A | `@` | `192.0.2.1` |
 | A | `*` | `192.0.2.1` |
 
-`192.0.2.1` is a placeholder; the Worker answers before it is ever used. A record that is not proxied (grey cloud) never reaches the Worker, so change the one for `@` if it is grey.
+`192.0.2.1` is a placeholder; the Worker answers before it is ever used. A record that is not proxied (grey cloud) never reaches the Worker.
+
+**The record for `@` is the owner's decision.** We were told that `ovidsi.com` points at the old server today, with a grey cloud; we did not look it up. As long as that is so, the website and everything under `https://ovidsi.com/v1/` (the app, AdMob and Razorpay call it) stay with the old server. Changing the record changes what visitors of `ovidsi.com` see at once, so do it when the new website is ready. Until then everything can be tried on the `workers.dev` address, and couples' pages already work through the `*` record.
+
 The `*` record covers `www`, `admin` and every couple's page. A name that has its own record, for example `api`, or a TXT or MX record on `mail`, is not covered by `*`.
 
 Then open Workers Routes in the same zone. `api`, `beta` and `cdn` belong to other services, and our route `*.ovidsi.com/*` would catch them: each of their requests would count against our 100,000 a day. Do this **before the first deploy**:
@@ -37,10 +40,10 @@ Then open Workers Routes in the same zone. `api`, `beta` and `cdn` belong to oth
 
 If a route is missing, the other service still works, because the Worker passes names in `PASS_THROUGH` on. It only costs us requests.
 
-Leave **Request limit failure mode** of our two routes at **Fail closed**, which is how Cloudflare makes them. Fail open would send visitors to `192.0.2.1`, where there is no server, so they would wait a long time for a fault instead of seeing one at once.
+Set **Request limit failure mode** of our two routes to **Fail closed**, and look after the first deploy that it is. We believe a new route starts that way, but could not see a real account. It decides what happens when the day's 100,000 requests are used up: fail closed shows Cloudflare's own error page at once. Fail open would pass visitors on to `192.0.2.1`, where there is no server, so they would wait a long time for a fault instead of seeing one at once.
 
 In the same dashboard, under Security, leave **Bot Fight Mode off**. It can block the app, AdMob and Razorpay, and it cannot be told to skip them.
-The free plan has one rate limiting rule. Use it for the path `/rsvp`, for example 10 requests in 10 seconds: what it refuses does not count as a Worker request.
+The free plan has one rate limiting rule (Security, WAF, Rate limiting rules). It can only look at the path, counts for each visitor's address over 10 seconds, and then blocks that visitor for 10 seconds. Use it for the path `/rsvp`, for example 10 requests in 10 seconds: what it refuses never reaches the Worker, so it costs none of our requests and nothing in Firestore. It stops a hasty flood, not a patient one; see "What the free plans cannot stop" below.
 
 ### 2. Secrets
 
@@ -93,7 +96,7 @@ These are in `wrangler.toml` under `[vars]`. Change them there and deploy.
 
 ### 5. Database rules and indexes
 
-From the top folder of the repository. Without it the daily clean-up cannot find what has expired.
+From the top folder of the repository. The index file switches off the indexes nobody searches by, which saves room in the free 1 GiB, and keeps the one on `expiresAt` that the daily clean-up searches by. It asks for nothing that needs a paid plan: Firestore's own automatic deletion (TTL) does, and a file that asks for it makes this whole command fail, rules included.
 
 ```bash
 npx firebase-tools@15.40.0 deploy --only firestore
@@ -107,7 +110,7 @@ Build the web part first, then:
 npm run deploy
 ```
 
-It gathers the website, the admin panel and the art into `public/`, and stops if the website or the panel has not been built, so a deploy can never take them offline by accident.
+It gathers the website, the admin panel and the art into `public/`. It stops if the website or the panel has not been built, so a deploy can never take them offline by accident, and if the template engine was changed after it was built (`npm run build` in `web/`), so that pages are never drawn by an old engine. `npm run check` and `npm run dev` only warn about both.
 
 GitHub does the same by itself on every change to `main`, or by hand from the Actions tab, after running the tests. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (made from Cloudflare's "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
 
@@ -115,37 +118,79 @@ GitHub does the same by itself on every change to `main`, or by hand from the Ac
 
 1. Open `https://ovidsi.com/v1/health`. It must say `{"ok":true,"missing":[]}`. If something is not set, its name is listed, never its value.
 2. Open two different invitation pages, twice each, and see that each shows its own names.
-3. Send more than five replies within a minute from one phone. The page should ask to wait. Cloudflare counts these per location and only roughly.
+3. Send more than five replies within a minute from one phone. The page should ask to wait. Cloudflare counts these per location and only roughly. If it never asks, the free plan does not enforce these limits (we found one report each way and could not try it): nothing breaks, and the limit of 300 replies a day for each page, which is counted in Firestore, holds either way.
 4. When everything works on `ovidsi.com`, set `workers_dev = false` in `wrangler.toml`, so that the trial address is closed.
 
-5. The next day, open the Worker in the Cloudflare dashboard. Under Settings, Triggers, the cron must show twelve good runs a day, and the log of each says what it deleted. Under Metrics, look at **CPU time**: the 99th percentile should be below 10 ms, see below.
+5. The next day, open the Worker in the Cloudflare dashboard. Under Settings, Triggers, the cron must show twelve good runs a day, and the log of each says what it deleted. Under Metrics, look at **CPU time**: the 99th percentile should be below 10 ms, and **Errors by outcome** should show no "Exceeded CPU limit". Then open a page nobody has opened for a day and read the CPU time of that one request in the log. "Processor time" below says what we measured here and could not measure there.
 
 ## Staying on the free plans
 
-No paid plan is needed, as long as the following stays true. The limits and the cost of each action are in `docs/ARCHITECTURE.md`, section 0.
+No paid plan is needed, as long as the following stays true. The limits and the cost of each action are in `docs/ARCHITECTURE.md`, section 0. The limits were read in Cloudflare's and Firebase's documentation on 2 January 2027; everything measured was measured on one computer here, with Google's Firestore emulator, never on Cloudflare or Firebase themselves.
 
 | Limit | How we stay inside |
 | --- | --- |
-| 100,000 Worker requests a day | Everything that can be a file is one, under `/_a/`. A page is one request, and each of its photos one more, once per phone. So a day has room for 100,000 visits to pages without photos, or 14,000 to pages with six |
-| 50,000 Firestore reads | An open page is asked for once a minute at most, in each data centre. Nobody reads lists that everybody shares: those are `/_a/catalog.json` and `/v1/catalog` |
-| 20,000 Firestore writes | Ten visits are one write (`src/guest-page.js`) |
+| 100,000 Worker requests a day, for the whole account | Everything that can be a file is one, under `/_a/`. A page is one request, and each of its photos one more, once per phone. So a day has room for 100,000 visits to pages without photos, or 14,000 to pages with six. `beta` and `cdn` are Workers too; if they are in the same account, they share this number |
+| 10 ms of processor time for each request, and for each run of the cron | See "Processor time" below |
+| 50 outside calls for each request, `fetch` and the cache together | A page is 1 to 5, publishing 9. Deleting an account takes at most 31 a step. Publishing can reach 43 when the address is taken from under somebody three times and Firestore stumbles at every read. Should a request ever need more than 50, it ends with "please try again", and trying again is safe |
+| 1 second to start | Drawing the sample pages takes about 0.1 second here. `npx wrangler check startup` measures it |
+| 5 cron triggers for the account | We use one |
+| 50,000 Firestore reads a day | An open page is asked about once a minute at most, in each data centre, and then only whether it has changed. Nobody reads lists that everybody shares: those are `/_a/catalog.json` and `/v1/catalog` |
+| 20,000 Firestore writes | One visit in ten is written down and counts for ten (`src/guest-page.js`). A reply is two writes, publishing three |
 | 20,000 Firestore deletes | Old publishing requests and counters go in small steps every morning, at most 4,800 a day (`src/clean-up.js`) |
 | 1 GiB in Firestore | 4,500 photos of 150 KB at most, which is 660 MB (`src/limits.js`, the only place for these numbers). When that is full, uploads are refused kindly and the log says "no room for more photos" |
-| 10 GiB sent out of Firestore a month | A data centre keeps a photo for a week and a template's picture for a month |
-| 50 outside calls for each request | The most is 43: publishing, when the address is taken from under somebody three times and Firestore stumbles at every step. Deleting an account takes at most 29 a step |
-| 10 ms of processor time for each request | See below |
-| 500 MB of logs a day, kept for a week | Our estimate is 2 to 4 KB for each request, which is 400 MB at most, so none are left out. Beyond the limit Cloudflare stops writing for the day; nothing fails |
+| 10 GiB sent out of Firestore a month | A data centre keeps a photo for a week and a template's picture for a month, and a phone keeps both for a year. A page that is known in a data centre is asked for three small fields, not for all of it |
+| 500 MB of logs a day for the account, kept for a week | Nothing is left out. One request is about 5 KB in Cloudflare's log, as far as we could find out, so the log fills up on about the same day the 100,000 requests do. Then Cloudflare stops writing until 00:00 UTC; nothing fails. `wrangler.toml` says how to keep less |
 
-What people see when a daily limit is reached: a page that was open before still opens, for up to 24 hours. Other pages, replies, uploads and publishing say that OvidSi is full for today and when to come back (`daily_limit`), and store nothing.
+Two limits of our own follow from these, both in `src/limits.js`:
+
+- A template with a layout of its own goes live only while `layout.html` and `layout.css` together are at most 30 KB. Larger ones do not fit the 10 ms when they are drawn for the first time (table below). The engine accepts 60 KB each; the number can rise when the engine keeps layouts ready-read.
+- `/v1/catalog` reads and rewrites every template that lives only in Firestore in one request. About 100 fit; beyond that the log says "too many templates in the database", and it is time to build some of them in (`web/templates/`), where they cost nothing.
+
+What people see when a daily limit of Firestore is reached: a page that was open before still opens, for up to 24 hours after Firestore last confirmed it. Other pages, replies, uploads and publishing say that OvidSi is full for today and when to come back, today or tomorrow after 2 pm in India (`daily_limit`), and store nothing.
+When the Worker's own 100,000 requests are used up, nothing of ours runs until 00:00 UTC, which is 5:30 am in India, and Cloudflare shows its own error page. Only files under `/_a/` still arrive.
 Firestore's day starts at 12:30 or 1:30 pm in India, the Worker's at 5:30 am.
+
+### What the free plans cannot stop
+
+- Somebody who keeps asking for addresses that do not exist, one or two a second from one place. Each is a Worker request and one Firestore read, and no free rule is slow enough to catch it without also catching guests. A day of that uses up the requests. If the dashboard shows it, block the sender under Security, WAF, Custom rules (five are free), or turn on "Under Attack Mode" for a while.
+- The three limits in `wrangler.toml` (`[[ratelimits]]`) may not be enforced on the free plan. They are a bonus. What must hold is counted in Firestore: 300 replies a day for a page, 3 pages a day without an ad, 12 photos for an account.
+- Cloudflare may drop a kept page or picture at any time. It is then read from Firestore again, which costs a read and nothing else.
 
 ### Processor time
 
-Drawing a page is the heaviest thing the Worker does. It happens when a page was changed, when it has not been opened in that data centre for a day, and every six hours otherwise. To keep it short, the Worker draws a few sample pages while it starts (`src/warm-up.js`), when there is a whole second to spend.
+Drawing a page is the heaviest thing the Worker does. It happens when a page was changed, when it has not been opened in that data centre for a day, and every six hours otherwise. The first drawing after the Worker has started is the expensive one, because its code has never run. So the Worker has the engine draw a few sample pages while it starts (`src/warm-up.js`), when there is a whole second to spend.
 
-MEASUREMENTS
+What one request costs, in ms of processor time: the first request after a start, then the next one. Medians of 5 runs each, and where a journey was measured more than once the lowest and the highest median.
 
-The computer used for this is a shared one. We expect Cloudflare's to be faster, but could not measure there: look at CPU time after the first deploy. Cloudflare lets a single request go over now and then, and ends requests (error 1102) only when it happens all the time.
+| Request | First after a start | Next |
+| --- | --- | --- |
+| Page drawn, the heaviest built-in templates, Hindi, every field filled, 163 to 194 KB | 8.7 to 13.3 | 4.1 to 6.9 |
+| The same without the sample pages at the start | 18.9 to 20.3 | 4.7 to 5.4 |
+| Page drawn, English, every field filled, 110 to 141 KB | 6.4 to 7.7 | 3.3 to 4.1 |
+| Page drawn, short, 78 KB | 5.3 to 6.0 | 2.4 to 2.9 |
+| Page from the copy kept in the data centre | 2.9 to 3.7 | 1.7 to 2.2 |
+| Page that is known, asked again after a minute, unchanged | 6.2 | 3.2 |
+| Address with no page | 4.1 to 4.2 | 1.0 to 1.2 |
+| Page with a layout of its own, 16 KB / 27 KB / 70 KB / 105 KB of layout | 8.8 to 9.9 / 10.3 to 11.0 / 15.5 to 16.4 / 20.1 to 21.0 | 3.3 to 6.1 |
+| Reply | 4.6 | 2.2 |
+| Address check, free / taken | 4.5 / 4.9 | 1.2 / 1.6 |
+| Publish: first step / second step | 7.7 / 8.4 | 3.1 / 3.7 |
+| Photo of 150 KB: upload / shown for the first time in a data centre | 7.5 / 5.4 | 3.3 / 2.4 |
+| My pages on the website, 100 invitations | 7.2 | 4.0 |
+| `/v1/catalog` read in full, 50 / 100 / 200 templates | 10.0 / 9.1 / 16.0 | 6.6 / 5.9 / 14.3 |
+| Order / Razorpay's webhook / AdMob's callback | 6.6 / 6.7 / 6.1 to 8.7 | 2.5 / 2.8 / 1.9 to 3.2 |
+| Delete an account: a small one / one step of a very large one | 7.4 / 8.3 | 3.0 / 2.1 to 4.1 |
+| One run of the cron, 400 documents deleted / nothing to delete | 5.9 / 4.4 to 4.9 | 1.8 to 2.3 / 1.2 to 1.4 |
+| A page of the website | 1.9 | 1.0 |
+| Starting, sample pages included (limit 1,000) | 80 to 103 | |
+
+How this was measured: the Worker as it is deployed, bundled with the engine built on 1 January 2027, 21:02, ran in Cloudflare's own runtime (workerd 1.20261217.1) on a shared computer (Intel Xeon 2.3 GHz, 4 cores, busy with other work at the time). Google and the cache were imitated by a program next to it. The time is that of the runtime's main thread as the operating system counts it, so it includes receiving and sending, which Cloudflare may not count.
+
+What we do not know:
+
+- **How fast Cloudflare's computers are.** We expect them to be faster than this one, perhaps one and a half to two and a half times, but that is a guess from their published processors. The numbers above are at or under 10 ms only with that guess for the heaviest pages. Cloudflare lets a request go over now and then and ends requests (error 1102) only when it happens all the time. Look at CPU time after the first deploy (step 7).
+- **Whether the work done while starting is ever counted against the first request.** Cloudflare's documentation gives starting its own limit of one second and says nothing else.
+- **The engine is still being worked on.** Its sources were newer than the build we measured. Measure again after a larger change to it: the scripts are not in the repository, but `npx wrangler check startup` and the dashboard's CPU time are.
 
 ## Working on it
 
@@ -153,6 +198,7 @@ The computer used for this is a shared one. We expect Cloudflare's to be faster,
 npm test            # all tests, in Cloudflare's own runtime, with Google's Firestore emulator (needs Java 21; downloads it once, 137 MB)
 npm test -- ads     # only test/ads.test.js
 npm run check       # builds everything and shows the size, without sending anything
+npx wrangler check startup   # how long the Worker takes to start on this computer; Cloudflare allows one second
 npm run dev         # runs on http://localhost:8787
 ```
 
@@ -169,7 +215,8 @@ For `npm run dev`, secrets go into a file called `.dev.vars` in this folder, one
 | `src/slugs.js`, `src/reserved.js` | which addresses are allowed and free |
 | `src/details.js`, `src/templates.js`, `src/entitlement.js` | the checks before a page goes live |
 | `src/guest-page.js`, `src/page-cache.js`, `src/screens.js` | what guests see, and the last good copy |
-| `src/rsvp.js`, `src/photos.js`, `src/images.js`, `src/limits.js` | replies, pictures and how many of them |
+| `src/rsvp.js`, `src/photos.js`, `src/images.js` | replies and pictures |
+| `src/limits.js` | the numbers that keep us inside the free plans: photos, layouts, added templates |
 | `src/catalog.js` | the templates and categories added in the admin panel, in one answer |
 | `src/clean-up.js` | what has expired, and the daily job that deletes it |
 | `src/warm-up.js` | draws sample pages while the Worker starts |

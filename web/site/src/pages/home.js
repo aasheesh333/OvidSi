@@ -1,6 +1,6 @@
 import { icon } from '../icons.js';
 import { brand, fullFooter } from '../layout.js';
-import { count, groups, nameFonts, occasionLabel, specOf, stage } from '../designs.js';
+import { count, groups, nameFonts, nameRules, occasionLabel, specOf, stage } from '../designs.js';
 import { esc } from '../html.js';
 
 /** The samples a visitor can open. key: its address under /samples/. */
@@ -46,8 +46,17 @@ function tile(group, files) {
   const names = group.occasions.map((occasion) => occasion.label.toLowerCase()).filter((name) => name !== group.id);
   const text = group.id === 'other' ? 'A general invitation with your own words' : names.length ? names.join(', ').replace(/^./, (letter) => letter.toUpperCase()) : 'First birthdays, milestones and every one between';
   const size = group.id === 'wedding' ? ' big' : group.id === 'other' ? ' wide' : '';
-  return `<li class="tile in${size}"><img src="${files[`${id}@card.webp`]}" alt="" loading="lazy" decoding="async" style="--at:${at}"><div class="glass"><h3>${esc(title)}</h3><p>${esc(text)}</p></div></li>`;
+  return `<li class="tile in${size}" data-group="${esc(group.id)}"><img src="${files[`${id}@card.webp`]}" alt="" loading="lazy" decoding="async"><div class="glass"><h3>${esc(title)}</h3><p>${esc(text)}</p></div></li>`;
 }
+
+const shown = () => [...SAMPLES.map((sample) => sample.id), ...WALL].map(specOf);
+
+/** What depends on the designs the page shows: their fonts, where their names stand, and which part of a tile's picture counts. */
+export const homeStyles = () => [
+  nameFonts(shown(), ['OV Classic', 'OV Sans']),
+  nameRules(shown()),
+  ...groups().map((group) => `.tile[data-group="${group.id}"] img{object-position:${tileOf(group).at}}`),
+].join('\n');
 
 export function home(files) {
   const samples = SAMPLES.map((sample) => ({ ...sample, spec: specOf(sample.id) }));
@@ -56,8 +65,8 @@ export function home(files) {
   return {
     path: '/', title: 'OvidSi, invitation pages for every celebration',
     description: 'Fill in your details once, choose a design and share one link. Invitation pages for weddings, birthdays, parties, baby functions and housewarmings.',
-    style: 'home.css', script: 'home.js', css: nameFonts([...samples.map((sample) => sample.spec), ...wall]),
-    head: `<link rel="preload" as="image" href="/_a/art/${first.spec.art.layers[0].src}" fetchpriority="high">\n`,
+    style: 'home.css', script: 'home.js',
+    head: `<link rel="preload" as="image" href="/_a/art/${first.spec.art.layers[0].src}" fetchpriority="high">\n<link rel="stylesheet" href="${files['home-designs.css']}">\n`,
     body: `<div class="light" aria-hidden="true">${samples.map(({ id }, i) => `<img src="/_a/blur/${id}.webp" alt=""${i ? '' : ' class="is-on"'}>`).join('')}</div>
 <header class="top">${brand(files, { href: '/' })}<nav aria-label="Main"><a href="#how">How it works</a><a href="#occasions">Occasions</a><a href="/help">Help</a><a class="glass" href="/account">Your account</a></nav></header>
 <main id="main">

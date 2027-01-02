@@ -21,6 +21,9 @@ export function glyph(name, size, width) {
   return holder.content.firstChild;
 }
 
+/** A web address that, when it has to break, breaks after a dot and not in the middle of a word. */
+export const address = (text) => text.split(/(?<=\.)/).flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part]));
+
 /** Puts a view in place and tells a screen reader, which would otherwise stay where the old view was. */
 export function show(place, ...view) {
   const first = !place.hasChildNodes();

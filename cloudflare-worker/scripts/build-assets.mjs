@@ -3,13 +3,14 @@
 //                   every address. Cloudflare answers these without the Worker: they are free and have no daily limit
 //   public/_site/   the website, only on ovidsi.com
 //   public/_admin/  the admin panel, only on admin.ovidsi.com
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 const WORKER = join(import.meta.dirname, '..');
 const WEB = join(WORKER, '../web');
 const PUBLIC = join(WORKER, 'public');
 const CATALOG = join(WORKER, '../mobile/assets/catalog.json');
+const ENGINE = join(WEB, 'dist/engine.js');
 const allowMissing = process.argv.includes('--allow-missing');
 
 const SOURCES = [
@@ -37,6 +38,20 @@ if (missing.length) {
     process.exit(1);
   }
   console.warn(`Left out, not built yet: ${list}`);
+}
+
+// The Worker draws every page with web/dist/engine.js. Files the build writes itself (*.schema.json) do not count.
+const changedAt = (path) => statSync(path).mtimeMs;
+const engineSources = ['engine', 'templates'].flatMap((folder) => readdirSync(join(WEB, folder), { recursive: true, withFileTypes: true }))
+  .filter((entry) => entry.isFile() && !entry.name.endsWith('.schema.json')).map((entry) => join(entry.parentPath, entry.name));
+const newer = existsSync(ENGINE) ? engineSources.filter((path) => changedAt(path) > changedAt(ENGINE)) : engineSources;
+if (newer.length) {
+  const what = `web/dist/engine.js is ${existsSync(ENGINE) ? 'older than' : 'missing, and needs'} ${relative(join(WORKER, '..'), newer[0])}${newer.length > 1 ? ` and ${newer.length - 1} more` : ''}`;
+  if (!allowMissing) {
+    console.error(`The template engine was changed after it was built: ${what}. Run "npm run build" in web/ first; deploying now would draw pages the old way.`);
+    process.exit(1);
+  }
+  console.warn(`The built template engine is not up to date: ${what}`);
 }
 
 rmSync(PUBLIC, { recursive: true, force: true });

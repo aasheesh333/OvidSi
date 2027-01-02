@@ -19,7 +19,7 @@ if (!existsSync(ENGINE)) {
   process.exit(1);
 }
 const { document } = await import('./src/layout.js');
-const { home, SAMPLES, TILES, WALL, tileOf } = await import('./src/pages/home.js');
+const { home, homeStyles, SAMPLES, TILES, WALL, tileOf } = await import('./src/pages/home.js');
 const { catalogue, groups, invitation, specOf } = await import('./src/designs.js');
 const { readOwner } = await import('./src/owner.js');
 const { privacy } = await import('./src/pages/privacy.js');
@@ -87,6 +87,7 @@ function sample({ key, id, occasion }) {
 }
 
 await Promise.all([code(), pictures()]);
+keep('home-designs.css', homeStyles());
 const owner = readOwner(join(ROOT, 'owner.json'));
 for (const page of [home(files), unlock(files), account(files), deleteAccount(files, owner), privacy(files, owner), terms(files, owner), refunds(files, owner), contact(files, owner), help(files, owner)]) write(page.path, document(files, page));
 SAMPLES.forEach(sample);

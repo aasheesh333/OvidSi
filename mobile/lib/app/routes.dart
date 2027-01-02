@@ -78,8 +78,13 @@ extension OvNavigation on BuildContext {
   void showPages() => go(AppRoutes.pages);
   void showAccount() => go(AppRoutes.account);
 
-  /// One step back. A screen that was opened by a link has nothing below it, and then leads to the designs.
-  void goBack<T>([T? result]) => canPop() ? pop(result) : showDesigns();
+  /// One step back. A screen that took the place of the one below it has nothing to go back to, and then leads to
+  /// the tab it belongs to.
+  void goBack<T>([T? result]) {
+    if (canPop()) return pop(result);
+    final tab = '/${GoRouter.of(this).state.uri.pathSegments.firstOrNull}';
+    go(const {AppRoutes.pages, AppRoutes.account}.contains(tab) ? tab : AppRoutes.designs);
+  }
 
   Future<T?> _open<T>(String address, bool replace) {
     if (!replace) return push<T>(address);

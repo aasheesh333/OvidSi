@@ -142,6 +142,21 @@ test('a scene shows what its sections have no place for, and leaves out what the
   assert.ok(hiding.includes('18 December 2027') && page({ template: { ...scene, hides: [{ field: 'name1', why }] } }).includes('Nisha'), 'names and the date cannot be hidden');
 });
 
+test('what a template hides is not drawn, but the page keeps its hours', () => {
+  const given = { ...details, time: '19:30', events: [{ title: 'After party', date: '2027-12-20', time: '21:00' }] };
+  const why = 'This design has no room for it';
+  const clock = (html) => JSON.parse(html.match(/var OV=(\{.*?\});OV\.ambient/s)[1]);
+  const hiding = { ...scene, hides: ['time', 'events'].map((field) => ({ field, why })) };
+  const [plain, hidden] = [page({ details: given }), page({ template: hiding, details: given })];
+  assert.ok(plain.includes('7:30 pm') && plain.includes('After party') && !hidden.includes('7:30 pm') && !hidden.includes('After party'));
+  assert.deepEqual([clock(hidden).start, clock(hidden).dayEnd], [clock(plain).start, clock(plain).dayEnd], 'the countdown still ends at the hour of the host');
+  assert.equal(clock(plain).start, Date.UTC(2027, 11, 18, 14));
+  // The morning after the main day the after party is still to come.
+  const between = Date.UTC(2027, 11, 19, 6);
+  assert.ok(page({ template: hiding, details: given, now: between }).includes('id="ov-form"'), 'replies stay open until the last function is over');
+  assert.ok(!page({ template: hiding, details: given, now: Date.UTC(2027, 11, 21, 6) }).includes('id="ov-form"'));
+});
+
 test('the answers of the template in use stay when there are too many', () => {
   const old = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`aOld${i}`, 'x']));
   assert.ok(page({ template: { ...scene, extraFields: [GIFT] }, details: { ...details, extra: { ...old, returnGift: 'A plant' } } }).includes('A plant'));
@@ -158,6 +173,13 @@ test('the app gives mount() its own categories', (t) => {
   assert.ok(shown.includes('is pouring the tea'));
   mount({ template: scene, details, categories: 'junk' });
   assert.ok(shown.includes('Nisha'));
+});
+
+test('the words of an occasion can still be asked for the old way', async () => {
+  const old = await import('../engine/occasions.js');
+  assert.equal(old.defaultHeadline('birthday', 'en', 5), REGISTRY.headline('birthday', 'en', 5));
+  assert.deepEqual(old.occasionCopy('haldi', 'hi'), REGISTRY.copy('haldi', 'hi'));
+  assert.deepEqual(old.sectionOrder('party'), REGISTRY.sections('party'));
 });
 
 test('everything other parts need is exported', () => {

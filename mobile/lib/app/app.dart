@@ -39,9 +39,11 @@ class _TheAppState extends ConsumerState<TheApp> {
     // The screens open at the moment of signing out belong to the one who left. A link that arrives later does not.
     final left = _leftHere;
     _leftHere = false;
+    final person = ref.read(authUserProvider).value;
     return AuthGate(
-      signedIn: ref.read(authUserProvider).value != null,
+      signedIn: person != null,
       newAccount: ref.read(newAccountProvider),
+      hasPassword: person?.hasPassword ?? false,
       keepPlace: !left,
     );
   }

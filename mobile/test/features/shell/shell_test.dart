@@ -1,5 +1,5 @@
+import 'dart:async';
 import 'dart:ui' show SemanticsRole;
-
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,6 +142,46 @@ void main() {
     expect(inside(t, GalleryScreen), same(gallery));
   });
 
+  testWidgets('turning back halfway, the new tab leaves the way it came and nothing jumps', (t) async {
+    await openApp(t);
+    Finder tab(String label) => find.descendant(of: find.byType(DropletTabBar), matching: find.text(label)).first;
+    // The outermost one around the screen that still belongs to the stage.
+    double shown(Type screen) => t
+        .widget<Opacity>(
+          find
+              .descendant(
+                of: find.byType(TabStage),
+                matching: find.ancestor(of: find.byType(screen, skipOffstage: false), matching: find.byType(Opacity)),
+                skipOffstage: false,
+              )
+              .first,
+        )
+        .opacity;
+    await t.tap(tab('Account'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 70));
+    final halfway = shown(AccountScreen);
+    expect(halfway, inExclusiveRange(.3, .9));
+    await t.tap(tab('Designs'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(shown(AccountScreen), closeTo(halfway, .15), reason: 'it goes on from where it was');
+    expect(shown(GalleryScreen), 1, reason: 'the tab below never left');
+    await settle(t, 900);
+    expect(t.widget<TabStage>(find.byType(TabStage)).index, 0);
+    expect(find.byType(AccountScreen), findsNothing);
+    expect(find.byType(GalleryScreen), findsOneWidget);
+
+    // And three tabs in a row end on the last one.
+    await t.tap(tab('My pages'));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(tab('Account'));
+    await settle(t, 900);
+    expect(find.byType(AccountScreen), findsOneWidget);
+    expect(find.byType(PagesScreen), findsNothing);
+    expect(find.byType(GalleryScreen), findsNothing);
+  });
+
   testWidgets('a screen opened from any tab covers the tab bar, and back returns to that tab', (t) async {
     await openApp(t);
     await press(t, 'Account');
@@ -161,6 +201,7 @@ void main() {
     inside(t, StudioScreen).goBack();
     await settle(t, 900);
     expect(find.byType(DropletTabBar), findsOneWidget);
+    expect(t.widget<TabStage>(find.byType(TabStage)).index, 1, reason: 'the studio belongs to My pages');
   });
 
   testWidgets('Android closes the app in the background: the same screens are there again', (t) async {
@@ -227,9 +268,7 @@ void main() {
 
     await openApp(
       t,
-      overrides: [
-        configProvider.overrideWith((ref) => Stream.value(const AppConfig(glassAndroid: AndroidGlass.full))),
-      ],
+      overrides: [configProvider.overrideWith((ref) => Stream.value(const AppConfig(glassAndroid: AndroidGlass.full)))],
     );
     expect(level(), GlassLevel.full);
     final choice = ProviderScope.containerOf(inside(t, GalleryScreen)).read(glassLevelProvider.notifier);
@@ -249,9 +288,11 @@ void main() {
   testWidgets('the tab bar costs one reading of the screen, and none with high contrast', (t) async {
     for (final glass in [GlassLevel.balanced, GlassLevel.full]) {
       await openApp(t, glass: glass);
+      // Where the lens can run, the drop bends the bar below it, which is a reading of its own.
+      final lens = GlassSettings.tierOf(inside(t, GalleryScreen), floating: true) == GlassTier.lens;
       for (final tab in ['Designs', 'My pages', 'Account']) {
         await press(t, tab);
-        expect(screenReadings(t), 1, reason: '$tab, $glass');
+        expect(screenReadings(t), lens ? 2 : 1, reason: '$tab, $glass');
       }
       await t.pumpWidget(const SizedBox());
     }
@@ -301,6 +342,52 @@ void main() {
     expect(find.byType(GuestsScreen), findsOneWidget);
     expect(await pressBack(t), isTrue);
     expect(find.byType(StudioScreen), findsOneWidget, reason: 'with the screens that lead to it below');
+  });
+
+  testWidgets('a tab that is not open stops listening to the server, and listens again when it comes back', (t) async {
+    setWindow(t, Window.phone);
+    var paused = false;
+    final server = StreamController<int>(onPause: () => paused = true, onResume: () => paused = false);
+    addTearDown(server.close);
+    final pages = StreamProvider<int>((ref) => server.stream, retry: noRetry);
+    final router = GoRouter(
+      initialLocation: '/0',
+      routes: [
+        StatefulShellRoute(
+          builder: (_, _, shell) => AppShell(shell: shell),
+          navigatorContainerBuilder: (_, shell, tabs) => TabStage(index: shell.currentIndex, children: tabs),
+          branches: [
+            for (var i = 0; i < 3; i++)
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/$i',
+                    builder: (_, _) => i == 0
+                        ? Consumer(builder: (_, ref, _) => Text('pages ${ref.watch(pages).value}'))
+                        : Text('tab $i'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await t.pumpWidget(
+      ProviderScope(
+        retry: noRetry,
+        child: MaterialApp.router(theme: buildOvTheme(), routerConfig: router),
+      ),
+    );
+    server.add(3);
+    await settle(t, 200);
+    expect(find.text('pages 3'), findsOneWidget);
+    expect(paused, isFalse);
+    await press(t, 'Account');
+    expect(paused, isTrue, reason: 'kept alive, but it costs nothing');
+    await press(t, 'Designs');
+    expect(paused, isFalse);
+    expect(find.text('pages 3'), findsOneWidget, reason: 'and what it had is still there');
   });
 
   testWidgets('pressing the open tab again glides its list back to the start', (t) async {

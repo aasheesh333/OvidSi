@@ -21,12 +21,15 @@ import 'routes.dart';
 /// What the router has to know about the person.
 @immutable
 class AuthGate {
-  const AuthGate({required this.signedIn, this.newAccount = false, this.keepPlace = true});
+  const AuthGate({required this.signedIn, this.newAccount = false, this.hasPassword = false, this.keepPlace = true});
 
   final bool signedIn;
 
   /// The account was made a moment ago with an email address, which is still to be confirmed.
   final bool newAccount;
+
+  /// The person can sign in with an email address and a password. Only such an address is ours to confirm.
+  final bool hasPassword;
 
   /// Signing in leads back to where the person wanted to go. Off once somebody has signed out here: the next person
   /// must not land in the last one's work.
@@ -45,7 +48,9 @@ String? redirectFor(AuthGate gate, Uri at) {
     final wanted = _ownAddress(at.queryParameters['from']) ?? AppRoutes.designs;
     return gate.newAccount ? AppRoutes.confirmEmail : wanted;
   }
-  return at.path == '/' || at.path.isEmpty ? AppRoutes.designs : null;
+  // The page about confirming an address is for those who have one to confirm.
+  final nothingToConfirm = at.path == AppRoutes.confirmEmail && !gate.newAccount && !gate.hasPassword;
+  return at.path == '/' || at.path.isEmpty || nothingToConfirm ? AppRoutes.designs : null;
 }
 
 /// Only an address inside the app.

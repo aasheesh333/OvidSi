@@ -21,9 +21,9 @@ abstract final class TemplateFonts {
     'mukta': 'OV Hindi Sans',
   };
 
-  /// The partner that draws Devanagari for a font that has none.
+  /// The font that draws Devanagari for each font, as in `web/engine/fonts.js`: a partner, or the font itself.
   static const _devanagari = {
-    'playfair': 'rozha',
+    'playfair': 'tiro',
     'cinzel': 'rozha',
     'great_vibes': 'amita',
     'cormorant': 'tiro',
@@ -35,6 +35,11 @@ abstract final class TemplateFonts {
     'limelight': 'rozha',
     'fredoka': 'baloo',
     'jakarta': 'mukta',
+    'baloo': 'baloo',
+    'rozha': 'rozha',
+    'tiro': 'tiro',
+    'amita': 'amita',
+    'mukta': 'mukta',
   };
 
   /// Font family for a key. Unknown keys get the heading serif.

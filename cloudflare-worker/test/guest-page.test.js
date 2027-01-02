@@ -161,6 +161,37 @@ describe('what a page costs', () => {
     expect(changed).toContain('Kavya');
     expect(changed).not.toContain('class="ov-sign"');
   });
+
+  it('only asks whether a known page has changed, and reads all of it when it has or was never seen', async () => {
+    const inv = await invitation();
+    const calls = watchFirestore();
+    // What each look at the page asked for: 'all', or the list of fields.
+    const asked = () => calls.splice(0).filter(({ verb }) => verb === 'batchGet').map(({ body }) => body.mask?.fieldPaths ?? 'all');
+    const glance = ['status', 'deployedAt', 'watermark'];
+    await publish(inv);
+    asked();
+    await visit(inv.slug);
+    await copyOf(inv.slug);
+    expect(asked()).toEqual(['all']);
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * MINUTE });
+    await visit(inv.slug);
+    expect(asked()).toEqual([glance]);
+
+    await db.commit([patch(db.site(inv.slug), { watermark: false })]);
+    wait(2 * MINUTE);
+    await visit(inv.slug);
+    expect(asked()).toEqual([glance, 'all']);
+
+    // A page that was taken down is known as well, and stays one small question.
+    await db.commit([patch(db.site(inv.slug), { status: 'down' })]);
+    for (let round = 0; round < 2; round += 1) {
+      wait(2 * MINUTE);
+      expect((await visit(inv.slug)).status).toBe(410);
+      expect(asked()).toEqual([glance]);
+      await copyOf(inv.slug, 'down');
+    }
+  });
 });
 
 describe('when Firestore refuses', () => {

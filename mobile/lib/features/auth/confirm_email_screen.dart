@@ -29,12 +29,14 @@ class _ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> with Wi
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // After Android has closed and restored the app, the message went out long ago.
     if (ref.read(newAccountProvider)) {
       _mail = _Mail.sending;
       unawaited(_send());
     } else {
+      // Android closed and restored the app, or a link led here: the message went out long ago, if it ever did, and
+      // the address may be confirmed by now.
       _mayResend = true;
+      unawaited(_look());
     }
   }
 
@@ -96,14 +98,21 @@ class _ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> with Wi
         children: [
           const Center(child: OvIcon(OvIcons.mail, size: 34, weight: 1.5, color: OvColors.gold)),
           const SizedBox(height: 12),
-          OvHeading('Your account is ready', align: TextAlign.center, style: OvType.title.copyWith(fontSize: 26)),
+          OvHeading(
+            _mail == null ? 'Confirm your email' : 'Your account is ready',
+            align: TextAlign.center,
+            style: OvType.title.copyWith(fontSize: 26),
+          ),
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,
             child: Text(
-              _mail == _Mail.failed
-                  ? 'The message to $email could not be sent just now. You can go on and try again later.'
-                  : 'We sent a link to $email. Open it when you can, so that you never lose your way back in.',
+              switch (_mail) {
+                _Mail.failed => 'The message to $email could not be sent just now. You can go on and try again later.',
+                // Nothing is called sent that this screen did not send.
+                null => 'Confirm $email with the link in our message, so that you never lose your way back in.',
+                _ => 'We sent a link to $email. Open it when you can, so that you never lose your way back in.',
+              },
               textAlign: TextAlign.center,
               style: OvType.body,
             ),

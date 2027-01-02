@@ -43,6 +43,35 @@ void main() {
     });
   }
 
+  // The same four designs and names as `node web/tools/shot.mjs <id> --state open --size 390x560`, to lay side by side.
+  testWidgets('posters at the size of the page, to compare with the finished page', (t) async {
+    const ids = ['sacred_mandir_classic', 'chandni_mahal', 'emerald_noor_nikah', 'kailash_divine_union'];
+    final people = {
+      'sample': null,
+      'long': Details(name1: 'Venkatasubramanian', name2: 'Maria Antonietta Fernandes'),
+      'hindi': Details(name1: 'अनन्या', name2: 'विश्वनाथन', language: InviteLanguage.hindi),
+    };
+    for (final MapEntry(key: name, value: details) in people.entries) {
+      await openWidget(
+        t,
+        window: const Size(390.0 * 4, 560),
+        Row(
+          children: [
+            for (final id in ids)
+              Expanded(
+                child: TemplatePoster(
+                  template: appCatalog.templates.firstWhere((template) => template.id == id),
+                  radius: 0,
+                  details: details,
+                ),
+              ),
+          ],
+        ),
+      );
+      await shoot(t, 'shared/compare_$name');
+    }
+  });
+
   for (final scale in [1.0, 2.0]) {
     testWidgets('cards, text at $scale', (t) async {
       final all = appCatalog.templates;
@@ -64,7 +93,10 @@ void main() {
                   for (final template in [all[0], all[20]])
                     Padding(
                       padding: const EdgeInsets.only(right: 14),
-                      child: SizedBox(width: 266, child: TemplateCard.hero(template: template, onPressed: () {})),
+                      child: SizedBox(
+                        width: 266,
+                        child: TemplateCard.hero(template: template, onPressed: () {}),
+                      ),
                     ),
                 ],
               ),

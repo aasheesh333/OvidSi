@@ -28,7 +28,9 @@ export function secondsToReset(now = Date.now()) {
   const day = 86_400;
   return day - Math.floor(now / 1000 - RESET_MINUTES * 60) % day;
 }
-const dailyLimit = () => new ApiError(503, 'daily_limit', 'Sorry, OvidSi is full for today and this did not go through. Please try again after 2 pm, India time.', { headers: { 'retry-after': String(secondsToReset()) } });
+/** When to come back, in words. From 2 pm to midnight in India the next 2 pm is more than 14 hours away: tomorrow. */
+export const whenBack = () => `${secondsToReset() > 14 * 3600 ? 'tomorrow ' : ''}after 2 pm, India time`;
+const dailyLimit = () => new ApiError(503, 'daily_limit', `Sorry, OvidSi is full for today and this did not go through. Please try again ${whenBack()}.`, { headers: { 'retry-after': String(secondsToReset()) } });
 
 /** What to tell people when something failed on our side. */
 export const outage = (error) => (isOverLimit(error) ? dailyLimit() : unavailable());

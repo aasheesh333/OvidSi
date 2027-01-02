@@ -77,14 +77,15 @@ async function answer(context, path) {
   return Array.isArray(result) ? json(...result) : json(result);
 }
 
+/** Every answer says that it depends on the origin, so a cache never hands one origin's answer to another. */
 function corsHeaders(request, env) {
   const origin = request.headers.get('origin');
-  return allowedOrigins(env).includes(origin) ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {};
+  return { vary: 'Origin', ...(allowedOrigins(env).includes(origin) && { 'access-control-allow-origin': origin }) };
 }
 
 function preflight(request, env) {
   const headers = corsHeaders(request, env);
-  if (!headers.vary) return new Response(null, { status: 403 });
+  if (!headers['access-control-allow-origin']) return new Response(null, { status: 403, headers });
   return new Response(null, { status: 204, headers: {
     ...headers,
     'access-control-allow-methods': 'GET, POST, DELETE',
@@ -104,9 +105,7 @@ export async function api(context, path) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return preflight(request, env);
   const response = await answer(context, path).catch((error) => toResponse(error, path));
-  const cors = Object.entries(corsHeaders(request, env));
-  if (!cors.length) return response;
   const copy = new Response(response.body, response);
-  for (const [name, value] of cors) copy.headers.set(name, value);
+  for (const [name, value] of Object.entries(corsHeaders(request, env))) copy.headers.set(name, value);
   return copy;
 }

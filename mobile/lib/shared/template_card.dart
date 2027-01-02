@@ -59,7 +59,9 @@ class TemplateCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(radius)),
-          shadows: const [BoxShadow(color: Color(0xB30A0206), offset: Offset(0, 18), blurRadius: 30, spreadRadius: -16)],
+          shadows: const [
+            BoxShadow(color: Color(0xB30A0206), offset: Offset(0, 18), blurRadius: 30, spreadRadius: -16),
+          ],
         ),
         child: DecoratedBox(
           position: DecorationPosition.foreground,
@@ -77,10 +79,7 @@ class TemplateCard extends StatelessWidget {
             radius: radius,
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: EdgeInsets.all(inset),
-                child: _hero ? _heroPlate(context) : _plate(context),
-              ),
+              child: Padding(padding: EdgeInsets.all(inset), child: _hero ? _heroPlate(context) : _plate(context)),
             ),
           ),
         ),
@@ -89,8 +88,7 @@ class TemplateCard extends StatelessWidget {
   }
 
   // Beyond this the name would cover the picture. It is read in full, at any size, once the card is opened.
-  TextScaler _scaler(BuildContext context, double most) =>
-      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most);
+  TextScaler _scaler(BuildContext context, double most) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most);
 
   Widget _plate(BuildContext context) {
     final mark = selected == true ? OvIcons.check : (template.isPro ? OvIcons.crown : null);

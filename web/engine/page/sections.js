@@ -59,9 +59,9 @@ function families({ d, hosts, copy, spec }) {
   return card('ov-families', heading(copy.families) + rows.join(ornament(spec.style)));
 }
 
-function countdown({ d, s, copy, now }) {
+function countdown({ d, s, copy, now, start = instantOf(d.date, d.time, d.tz) }) {
   if (!d.modules.countdown || !d.date) return '';
-  const left = Math.max(0, instantOf(d.date, d.time, d.tz) - now) / 1000;
+  const left = Math.max(0, start - now) / 1000;
   const units = [[left / 86400, s.days], [(left / 3600) % 24, s.hours], [(left / 60) % 60, s.minutes], [left % 60, s.seconds]];
   const discs = units.map(([value, label]) =>
     `<div class="ov-disc"><b>${String(Math.floor(value)).padStart(2, '0')}</b><span>${esc(label)}</span></div>`).join('');

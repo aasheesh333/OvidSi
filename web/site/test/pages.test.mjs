@@ -19,6 +19,10 @@ test('no script inside a page, no inline handler, nothing from another address',
   }
 });
 
+test('our own pages carry no style of their own either; only a sample page, which the engine writes, does', () => {
+  for (const [file, html] of built().filter(([name]) => !name.startsWith('samples'))) assert.doesNotMatch(html, /<style|\sstyle\s*=/i, file);
+});
+
 test('words: no exclamation marks, no long dashes', () => {
   for (const [file, html] of built().filter(([name]) => !name.startsWith('samples'))) {
     const words = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
@@ -98,6 +102,18 @@ test('on a wide screen the phone opens the invitation, and no request is wasted 
   const small = await open('/');
   await small.page.waitForTimeout(900);
   assert.equal(await small.page.locator('#screen iframe').count(), 0);
+});
+
+test('on laptop screens the phone fits in the first screen and the headline keeps to two lines', async () => {
+  for (const [width, height] of [[1024, 768], [1366, 700], [1920, 1080]]) {
+    const { page } = await open('/', { viewport: { width, height } });
+    const { bottom, lines } = await page.evaluate(() => {
+      const title = document.querySelector('h1');
+      return { bottom: document.querySelector('.phone').getBoundingClientRect().bottom, lines: Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)) };
+    });
+    assert.ok(bottom <= height, `${width} x ${height}: the phone ends at ${bottom}`);
+    assert.equal(lines, 2, `${width} x ${height}`);
+  }
 });
 
 test('less motion when the visitor asks for it', async () => {

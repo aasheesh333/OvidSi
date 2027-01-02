@@ -163,13 +163,15 @@ class _ToggleFaceState extends State<_ToggleFace> with SingleTickerProviderState
   }
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: const Size(68, 36),
-    painter: _TogglePainter(
-      at: _at,
-      enabled: widget.enabled,
-      focused: widget.focused,
-      solid: GlassSettings.tierOf(context) == GlassTier.solid,
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      size: const Size(68, 36),
+      painter: _TogglePainter(
+        at: _at,
+        enabled: widget.enabled,
+        focused: widget.focused,
+        solid: GlassSettings.tierOf(context) == GlassTier.solid,
+      ),
     ),
   );
 }

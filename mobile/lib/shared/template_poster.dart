@@ -13,7 +13,13 @@ import 'poster_names.dart';
 ///
 /// The posters in the app carry no names, and every design says where they go, how wide they may be and in which
 /// font. So the names are drawn here, live: the picture is the same for everybody and costs nothing to keep, and it
-/// shows the person's own names the moment they are typed.
+/// shows the person's own names the moment they are typed. They are fitted as `web/engine/page/names.js` fits them,
+/// so a card promises what the page keeps: the same font, size and lines, within a few percent.
+///
+/// Whose names: those of [details] when given; otherwise the fill-once names of an occasion the design is for, when
+/// they are complete and as many as the design is made for; otherwise the fictional names that come with the design.
+/// A design that brings its own page (`kind: custom`) places the names itself, where the app cannot know, and its
+/// poster stays without names.
 class TemplatePoster extends ConsumerWidget {
   const TemplatePoster({
     super.key,
@@ -42,7 +48,7 @@ class TemplatePoster extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pictures = ref.watch(backendProvider).templates;
     final own = details;
-    final shown = !names
+    final shown = !names || template.json['kind'] == 'custom'
         ? null
         : own != null
         ? PosterNames.ofDetails(own)
@@ -95,7 +101,11 @@ class _Picture extends StatelessWidget {
         errorBuilder: (_, _, _) => const SizedBox.shrink(),
         frameBuilder: (context, child, frame, sync) => sync
             ? child
-            : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 220), child: child),
+            : AnimatedOpacity(
+                opacity: frame == null ? 0 : 1,
+                duration: const Duration(milliseconds: 220),
+                child: child,
+              ),
       );
     },
   );
@@ -117,7 +127,8 @@ class _LetteringState extends State<_Lettering> {
   @override
   void didUpdateWidget(_Lettering old) {
     super.didUpdateWidget(old);
-    if (old.names == widget.names && (identical(old.template, widget.template) || old.template == widget.template)) return;
+    final same = identical(old.template, widget.template) || old.template == widget.template;
+    if (same && old.names == widget.names) return;
     _lettering.dispose();
     _lettering = PosterLettering(widget.template, widget.names);
   }

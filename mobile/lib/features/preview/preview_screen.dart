@@ -17,7 +17,8 @@ class PreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) => ArtPage(
     child: Align(
       alignment: Alignment.topCenter,
-      child: PageBar(title: 'Preview', onBack: context.goBack),
+      // Over the web view no glass may read the screen.
+      child: PageBar(title: 'Preview', overWebView: true, onBack: context.goBack),
     ),
   );
 }

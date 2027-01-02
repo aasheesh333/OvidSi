@@ -7,7 +7,7 @@
 
 .top { position: absolute; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: calc(1180px + 2 * var(--edge)); margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) var(--edge) 0; }
 .top nav { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 500; }
-.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--ivory); text-decoration: none; border-radius: 22px; }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--ivory); text-decoration: none; border-radius: 22px; white-space: nowrap; }
 .top nav a:hover { color: var(--gold-soft); }
 .top nav .glass { padding: 0 20px; margin-left: 8px; font-weight: 600; }
 
@@ -62,23 +62,25 @@
   .hero { max-width: none; }
   .picker { justify-content: center; margin-bottom: 16px; }
 }
-@media (max-width: 359px) { .picker { gap: 4px; margin-inline: -6px; } .picker label { width: 44px; height: 60px; border-radius: 16px; } }
+@media (max-width: 359px) { .picker { gap: 4px; margin-inline: -6px; } .picker label { width: 44px; height: 60px; border-radius: 16px; } .top { gap: 8px; } .top nav .glass { padding: 0 16px; margin-left: 0; font-size: 14.5px; } }
 @media (min-width: 560px) and (max-width: 899px) {
   .screen { max-width: 520px; margin: 0 auto; border-radius: 0 0 40px 40px; }
   .hero-words { max-width: 560px; margin-inline: auto; }
 }
 @media (min-width: 900px) {
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(32px, 5vw, 88px); max-width: calc(1180px + 2 * var(--edge)); min-height: min(100vh, 920px); margin: 0 auto; padding: 112px var(--edge) 48px; }
-  .hero h1 { font-size: clamp(52px, 6.1vw, 82px); line-height: 1; letter-spacing: -.025em; }
-  .hero-words { grid-column: 1; grid-row: 1; animation: rise .85s var(--sheet) backwards; }
+  /* The headline is as large as two lines of it fit beside the phone. */
+  .hero h1 { font-size: clamp(44px, 14.1cqw, 82px); line-height: 1; letter-spacing: -.025em; }
+  .hero-words { grid-column: 1; grid-row: 1; container-type: inline-size; animation: rise .85s var(--sheet) backwards; }
   .hero-words.glass { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
   .hero-words.glass::before { display: none; }
   .hero-words > p { max-width: 31em; margin-top: 26px; font-size: 18.5px; }
   .hero-do { flex-direction: row; align-items: center; gap: 26px; margin-top: 36px; }
   .hero-show { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto 150px; align-items: center; gap: 30px; animation: rise .85s var(--sheet) .12s backwards; }
-  .phone { --w: min(330px, 46vh); --body: #2a0a14; position: relative; width: calc(var(--w) + 18px); padding: 9px; border-radius: 54px; background: var(--body); box-shadow: inset 0 0 0 1px rgb(255 226 190 / .42), inset 0 0 0 3px rgb(20 2 8 / .8), 0 50px 80px -30px rgb(8 1 4 / .9), 0 18px 30px -18px rgb(8 1 4 / .8); }
-  .screen { width: var(--w); height: calc(var(--w) * 2.06); background: var(--deep); }
-  /* The corners are painted over the invitation. A rounded clip around a page that blurs what is behind it leaves black corners in some browsers. */
+  .phone { --w: clamp(224px, (100vh - 196px) / 2.06, 330px); --body: #2a0a14; position: relative; width: calc(var(--w) + 18px); padding: 9px; border-radius: 54px; background: var(--body); box-shadow: inset 0 0 0 1px rgb(255 226 190 / .42), inset 0 0 0 3px rgb(20 2 8 / .8), 0 50px 80px -30px rgb(8 1 4 / .9), 0 18px 30px -18px rgb(8 1 4 / .8); }
+  /* A rounded clip around a page that blurs what is behind it leaves black corners in some browsers. So the corners are
+     painted over the invitation, and the tips that would stick out of the phone are cut off straight. */
+  .screen { width: var(--w); height: calc(var(--w) * 2.06); background: var(--deep); clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px), 0 18px); }
   .screen::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 45px; box-shadow: 0 0 0 40px var(--body), inset 0 0 0 1px rgb(255 226 190 / .16); pointer-events: none; }
   .screen .stage { inset: 0; aspect-ratio: auto; height: 100%; }
   .screen .stage .art { position: absolute; inset: 0 0 auto; aspect-ratio: 390 / 560; }
@@ -124,7 +126,7 @@
 
 .tiles { list-style: none; padding: 0; margin-top: clamp(36px, 4.5vw, 56px); display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tile { position: relative; overflow: hidden; height: 290px; border-radius: 34px; background: #3b0f1c; box-shadow: 0 0 0 1px rgb(255 236 210 / .24), 0 26px 40px -26px rgb(10 2 6 / .9); }
-.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--at, 50% 30%); transition: transform 1.1s var(--sheet); }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform 1.1s var(--sheet); }
 .tile:hover img { transform: scale(1.04); }
 .tile > div { position: absolute; inset: auto 8px 8px; padding: 14px 18px 15px; border-radius: 27px; background: linear-gradient(160deg, rgb(74 20 34 / .9), rgb(40 7 18 / .94)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tile h3 { font-size: 21px; line-height: 1.2; }

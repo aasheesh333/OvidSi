@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -9,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ovidsi/core/core.dart' hide TemplateFonts;
+import 'package:ovidsi/core/core.dart' as kit show TemplateFonts;
 import 'package:ovidsi/data/data.dart';
 import 'package:ovidsi/shared/poster_names.dart';
 import 'package:ovidsi/shared/shared.dart';
@@ -44,15 +47,46 @@ void main() {
     });
 
     test('the side chosen as first comes first', () {
-      expect(
-        PosterNames.ofDetails(wedding.copyWith(hostSide: HostSide.second)),
-        const PosterNames('Kabir', 'Meera'),
-      );
+      expect(PosterNames.ofDetails(wedding.copyWith(hostSide: HostSide.second)), const PosterNames('Kabir', 'Meera'));
     });
 
     test('between two names stands what the finished page has there, in its language', () {
       expect(PosterNames.ofDetails(wedding)!.joiner, '&');
       expect(PosterNames.ofDetails(wedding.copyWith(language: InviteLanguage.hindi))!.joiner, 'और');
+    });
+
+    // The fixture is written by fixtures/make_name_sizes.mjs. A design that came later is simply not compared.
+    test('names are as large, and on as many lines, as on the finished page', () {
+      final engine = jsonDecode(File('test/features/shared/fixtures/engine_name_sizes.json').readAsStringSync()) as Map;
+      var compared = 0;
+      for (final template in appCatalog.templates) {
+        final sets = engine[template.id] as Map?;
+        if (sets == null) continue;
+        compared++;
+        for (final MapEntry(key: set, value: Map page) in sets.entries) {
+          final [first, ...others] = (page['names'] as List).cast<String>();
+          final names = PosterNames(first, others.firstOrNull ?? '', set == 'hindi' ? 'और' : '&');
+          final lettering = PosterLettering(template, names);
+          final why = '${template.id}, $set';
+          expect(lettering.size / (page['size'] as num), closeTo(1, .04), reason: why);
+          expect(lettering.linesPerName, page['lines'], reason: why);
+          lettering.dispose();
+        }
+      }
+      expect(compared, greaterThan(40));
+    });
+
+    test('the fonts are those of the catalogue: size, weights and the partner for Hindi', () {
+      final catalogue = jsonDecode(File('assets/catalog.json').readAsStringSync()) as Map;
+      final fonts = (catalogue['fonts'] as Map).cast<String, Map>();
+      for (final MapEntry(:key, value: font) in fonts.entries) {
+        final ours = PosterLettering.fontsByFamily[font['family']];
+        expect(ours, isNotNull, reason: key);
+        expect(ours!.scale, font['baseScale'], reason: key);
+        expect(ours.weights, [for (final Map file in font['files'] as List) file['weight']], reason: key);
+        expect(kit.TemplateFonts.family(key), font['family'], reason: key);
+        expect(kit.TemplateFonts.fallback(key).first, fonts[font['devanagariFallback']]!['family'], reason: key);
+      }
     });
 
     test('any name fits the place the design has for it', () {
@@ -74,18 +108,41 @@ void main() {
             math.max(60, box.h / 100 * PosterLettering.hero.height),
           );
           expect(lettering.inkWidth, lessThanOrEqualTo(room.width + 1), reason: '${template.id}: ${name.all}');
-          expect(lettering.height, lessThanOrEqualTo(room.height + 2), reason: '${template.id}: ${name.all}');
+          // Every line is rounded up to whole units, and there can be seven of them.
+          expect(lettering.height, lessThanOrEqualTo(room.height + 4), reason: '${template.id}: ${name.all}');
           expect(lettering.size, greaterThan(6), reason: '${template.id}: ${name.all}');
           lettering.dispose();
         }
       }
     });
 
+    testWidgets('a design that brings its own page places the names itself: its poster has none', (t) async {
+      final scene = design('sacred_mandir_classic');
+      final own = TemplateSpec.fromMap({...scene.json, 'id': 'own_page', 'kind': 'custom'});
+      Finder lettering(TemplateSpec template) => find.descendant(
+        of: find.byWidgetPredicate((widget) => widget is TemplatePoster && widget.template.id == template.id),
+        matching: find.byType(CustomPaint),
+      );
+      await openWidget(
+        t,
+        Row(
+          children: [
+            Expanded(child: TemplatePoster(template: scene)),
+            Expanded(child: TemplatePoster(template: own)),
+          ],
+        ),
+      );
+      expect(lettering(scene), findsOneWidget);
+      expect(lettering(own), findsNothing);
+    });
+
     testWidgets('new names are on the poster at once', (t) async {
       final template = design('sacred_mandir_classic');
       final demo = await openWidget(t, TemplatePoster(template: template));
       Object painter() => t
-          .widget<CustomPaint>(find.descendant(of: find.byType(TemplatePoster), matching: find.byType(CustomPaint)).last)
+          .widget<CustomPaint>(
+            find.descendant(of: find.byType(TemplatePoster), matching: find.byType(CustomPaint)).last,
+          )
           .painter!;
       final before = painter();
       demo.profiles.value = {Occasion.wedding: wedding};
@@ -101,7 +158,11 @@ void main() {
     await openWidget(
       t,
       Center(
-        child: SizedBox(width: 180, height: 255, child: TemplateCard(template: pro, onPressed: () => opened++)),
+        child: SizedBox(
+          width: 180,
+          height: 255,
+          child: TemplateCard(template: pro, onPressed: () => opened++),
+        ),
       ),
     );
     final card = find.bySemanticsLabel('${pro.name}. OvidSi Pro');
@@ -117,11 +178,7 @@ void main() {
     await openWidget(
       t,
       Center(
-        child: SizedBox(
-          width: 170,
-          height: 241,
-          child: TemplatePoster(template: design('sacred_mandir_classic')),
-        ),
+        child: SizedBox(width: 170, height: 241, child: TemplatePoster(template: design('sacred_mandir_classic'))),
       ),
     );
     final pictures = t.widgetList<Image>(find.byType(Image)).map((image) => image.image).whereType<ResizeImage>();
@@ -136,6 +193,47 @@ void main() {
     expect(tries, 1);
     await openWidget(t, StateView.failure(AppFailure.proRequired, onRetry: () {}));
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('what the phone still has is shown with a line that says so, and a way to try again', (t) async {
+    final server = StreamController<List<String>>();
+    final pages = StreamProvider<List<String>>((ref) => server.stream, retry: noRetry);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    addTearDown(server.close);
+    container.listen(pages, (_, _) {});
+    server.add(['the pages']);
+    await t.pump();
+    expect(StateNote.staleOf(container.read(pages)), isNull);
+    server.addError(AppFailure.offline);
+    await t.pump();
+    expect(container.read(pages).value, ['the pages']);
+    expect(StateNote.staleOf(container.read(pages)), AppFailure.offline);
+    expect(StateNote.staleOf(const AsyncError<List<String>>(AppFailure.offline, StackTrace.empty)), isNull);
+
+    var tries = 0;
+    await openWidget(
+      t,
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              StateNote.failure(AppFailure.offline, onRetry: () => tries++),
+              StateNote.failure(AppFailure.dailyLimit),
+              StateNote.failure(AppFailure.proRequired, onRetry: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('You are offline. This is what your phone has.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget, reason: 'only where it can help and there is something to do');
+    await t.tap(find.text('Try again'));
+    expect(tries, 1);
+    await shoot(t, 'shared/notes');
   });
 
   testWidgets('loading, error and content follow each other; old content outlives an error', (t) async {
@@ -155,6 +253,12 @@ void main() {
     expect(find.text('the pages'), findsOneWidget);
   });
 
+  testWidgets('a part that failed to build says so in words, and needs nothing around it', (t) async {
+    await t.pumpWidget(const BrokenPart());
+    expect(find.textContaining('could not be shown'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('the ring waits a moment before it shows, so that a quick answer does not flash', (t) async {
     final handle = t.ensureSemantics();
     await openWidget(t, const LoadingView(label: 'Opening your page'), wait: false);
@@ -168,7 +272,12 @@ void main() {
   });
 
   testWidgets('a design that is not unlocked says the approved sentence and nothing about money', (t) async {
-    await openWidget(t, const Center(child: Padding(padding: EdgeInsets.all(24), child: LockedNote())));
+    await openWidget(
+      t,
+      const Center(
+        child: Padding(padding: EdgeInsets.all(24), child: LockedNote()),
+      ),
+    );
     expect(
       find.text('Available for OvidSi Pro accounts. Once active on your account, it unlocks here.'),
       findsOneWidget,
@@ -190,6 +299,26 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('the bar of a full screen reads the screen once, and not at all over a web view', (t) async {
+    Widget bar({required bool overWebView}) => Align(
+      alignment: Alignment.topCenter,
+      child: PageBar(
+        title: 'Preview',
+        onBack: () {},
+        overWebView: overWebView,
+        actions: [
+          GlassIconButton(icon: OvIcons.share2, label: 'Share', floating: !overWebView, onPressed: () {}),
+          GlassIconButton(icon: OvIcons.pencil, label: 'Edit', floating: !overWebView, onPressed: () {}),
+        ],
+      ),
+    );
+    await openWidget(t, bar(overWebView: false));
+    expect(screenReadings(t), 1);
+    await openWidget(t, bar(overWebView: true));
+    expect(screenReadings(t), 0);
+    expect(find.bySemanticsLabel('Back'), findsOneWidget);
   });
 
   testWidgets('a failed save is a button, and nothing is called saved that is not', (t) async {

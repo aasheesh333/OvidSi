@@ -104,7 +104,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with RestorationMix
         case FailureKind.wrongPassword || FailureKind.weakPassword when form:
           _passwordError = failure.message;
         default:
-          _problem = failure.message;
+          // The address stays in the field, but nothing is kept on the phone here, least of all a password.
+          _problem = failure.message.replaceFirst(' What you typed is safe on this phone.', '');
       }
     });
     if (_passwordError != null) _passwordFocus.requestFocus();
@@ -331,11 +332,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with RestorationMix
                     child: SizedBox.square(
                       dimension: 48,
                       child: Center(
-                        child: OvIcon(
-                          _showPassword ? OvIcons.eyeOff : OvIcons.eye,
-                          size: 20,
-                          color: OvColors.inkMuted,
-                        ),
+                        child: OvIcon(_showPassword ? OvIcons.eyeOff : OvIcons.eye, size: 20, color: OvColors.inkMuted),
                       ),
                     ),
                   ),

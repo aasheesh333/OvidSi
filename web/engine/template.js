@@ -31,14 +31,18 @@ const finite = (value, min, max, fallback) => {
 const pick = (value, set, fallback) => (set.has(value) ? value : fallback);
 const list = (value) => (Array.isArray(value) ? value : []);
 
+// As long as the form lets a host write them (schema/fields.json).
+const longest = (id) => fieldOf(id).max;
+const EVENT_LIMITS = Object.fromEntries(fieldOf('events').item.map((part) => [part.id, part.max]));
+
 function normalizeEvent(raw) {
   const event = Object(raw);
   return {
-    title: cleanText(event.title, 80),
+    title: cleanText(event.title, EVENT_LIMITS.title),
     dayOffset: Math.trunc(finite(event.dayOffset, -30, 30, 0)),
     time: isTime(event.time) ? event.time : '',
-    venue: cleanText(event.venue, 120),
-    dress: cleanText(event.dress, 60),
+    venue: cleanText(event.venue, EVENT_LIMITS.venue),
+    dress: cleanText(event.dress, EVENT_LIMITS.dress),
   };
 }
 
@@ -115,10 +119,10 @@ export function normalizeTemplate(raw) {
     reveal: pick(source.reveal, IDS.reveal, 'doors'),
     ambient: pick(source.ambient, IDS.ambient, 'none'),
     defaults: {
-      blessing: cleanText(defaults.blessing, 220, { lines: true }),
-      welcome: cleanText(defaults.welcome, 500, { lines: true }),
-      dressCode: cleanText(defaults.dressCode, 300, { lines: true }),
-      nearby: cleanText(defaults.nearby, 300),
+      blessing: cleanText(defaults.blessing, longest('blessing'), { lines: true }),
+      welcome: cleanText(defaults.welcome, longest('welcome'), { lines: true }),
+      dressCode: cleanText(defaults.dressCode, longest('dressCode'), { lines: true }),
+      nearby: cleanText(defaults.nearby, longest('nearby')),
       events: list(defaults.events).slice(0, MAX_EVENTS).map(normalizeEvent).filter((e) => e.title),
     },
   };

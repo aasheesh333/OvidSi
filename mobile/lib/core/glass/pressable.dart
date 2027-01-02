@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../motion/haptics.dart';
 import '../motion/springs.dart';
 import '../theme/colors.dart';
+import 'deform.dart';
 import 'shape.dart';
 
 /// Makes a piece of glass answer to touch: it swells under the finger, lights up where it is touched, leans towards
@@ -115,16 +115,14 @@ class _GlassPressableState extends State<GlassPressable> with TickerProviderStat
   @override
   Widget build(BuildContext context) {
     final still = reducedMotionOf(context);
-    final body = AnimatedBuilder(
-      animation: _moving,
-      builder: (context, child) => CustomPaint(
-        foregroundPainter: _TouchPainter(
-          shape: widget.shape,
-          touch: _touch,
-          press: _press.value.clamp(0, 1).toDouble(),
-          focused: _focused,
-        ),
-        child: child,
+    // Drawn from the springs themselves, so a press builds nothing again.
+    final body = CustomPaint(
+      foregroundPainter: _TouchPainter(
+        shape: widget.shape,
+        touch: () => _touch,
+        press: _press,
+        focused: _focused,
+        repaint: _moving,
       ),
       child: widget.child,
     );
@@ -166,7 +164,11 @@ class _GlassPressableState extends State<GlassPressable> with TickerProviderStat
                 child: Align(
                   widthFactor: 1,
                   heightFactor: 1,
-                  child: still ? body : _Deform(animation: _moving, matrix: _deform, child: body),
+                  // A press moves for half a second. Without a layer of its own, every frame of it would paint the
+                  // whole page again.
+                  child: RepaintBoundary(
+                    child: still ? body : Deform(animation: _moving, matrix: _deform, child: body),
+                  ),
                 ),
               ),
             ),
@@ -177,65 +179,25 @@ class _GlassPressableState extends State<GlassPressable> with TickerProviderStat
   }
 }
 
-/// Paints its child through a matrix that depends on the child's size. Layout and hit area stay as they are.
-class _Deform extends SingleChildRenderObjectWidget {
-  const _Deform({required this.animation, required this.matrix, required super.child});
-  final Listenable animation;
-  final Matrix4 Function(Size size) matrix;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderDeform(animation, matrix);
-
-  @override
-  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderDeform).matrix = matrix;
-}
-
-class _RenderDeform extends RenderProxyBox {
-  _RenderDeform(this.animation, this.matrix);
-  final Listenable animation;
-  Matrix4 Function(Size size) matrix;
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    animation.addListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    animation.removeListener(markNeedsPaint);
-    super.detach();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (size.isEmpty) return;
-    layer = context.pushTransform(
-      needsCompositing,
-      offset,
-      matrix(size),
-      super.paint,
-      oldLayer: layer as TransformLayer?,
-    );
-  }
-
-  @override
-  void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (!size.isEmpty) transform.multiply(matrix(size));
-  }
-}
-
 class _TouchPainter extends CustomPainter {
-  const _TouchPainter({required this.shape, required this.touch, required this.press, required this.focused});
+  const _TouchPainter({
+    required this.shape,
+    required this.touch,
+    required this.press,
+    required this.focused,
+    required Listenable repaint,
+  }) : super(repaint: repaint);
   final GlassShape shape;
-  final Offset touch;
-  final double press;
+
+  /// Where the finger is now.
+  final Offset Function() touch;
+  final SpringValue press;
   final bool focused;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    final press = this.press.value.clamp(0, 1).toDouble();
     if (press > 0) {
       final reach = math.max(size.shortestSide * 1.3, 70.0);
       shape.draw(
@@ -243,7 +205,7 @@ class _TouchPainter extends CustomPainter {
         rect,
         Paint()
           ..shader = ui.Gradient.radial(
-            touch,
+            touch(),
             reach,
             [
               Color.fromRGBO(255, 255, 255, .26 * press),
@@ -268,6 +230,5 @@ class _TouchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TouchPainter old) =>
-      old.press != press || old.touch != touch || old.focused != focused || old.shape != shape;
+  bool shouldRepaint(_TouchPainter old) => old.focused != focused || old.shape != shape;
 }

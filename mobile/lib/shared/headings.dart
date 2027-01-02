@@ -49,15 +49,15 @@ class SectionHeading extends StatelessWidget {
     child: Row(
       children: [
         Expanded(child: OvHeading(count == null ? text : '$text ($count)')),
-        if (action != null)
-          GlassButton.quiet(label: action!, color: OvColors.goldStrong, onPressed: onAction),
+        if (action != null) GlassButton.quiet(label: action!, color: OvColors.goldStrong, onPressed: onAction),
       ],
     ),
   );
 }
 
 /// The row at the top of a full screen: back, what this is, and at most two round buttons. It floats over the page:
-/// put it in a [Stack] above the content. Everything in it shares one reading of the screen.
+/// put it in a [Stack] above the content. Everything in it shares one reading of the screen, which is one of the two
+/// a screen can afford.
 class PageBar extends StatelessWidget {
   const PageBar({
     super.key,
@@ -65,6 +65,7 @@ class PageBar extends StatelessWidget {
     this.title,
     this.subtitle,
     this.closes = false,
+    this.overWebView = false,
     this.actions = const [],
   });
 
@@ -77,7 +78,11 @@ class PageBar extends StatelessWidget {
   /// Shows a cross instead of an arrow, for a screen that ends something rather than being a step.
   final bool closes;
 
-  /// [GlassIconButton]s with `floating: true`.
+  /// For the screen that shows the finished page: glass that reads the screen must never lie over a web view. The
+  /// bar then takes its light from the page behind everything and reads nothing.
+  final bool overWebView;
+
+  /// [GlassIconButton]s with `floating: true`, or without it when [overWebView] is set.
   final List<Widget> actions;
 
   /// Height without the system bar. Content below starts at [OvLayout.topInset] plus this plus some air.
@@ -95,7 +100,7 @@ class PageBar extends StatelessWidget {
             GlassIconButton(
               icon: closes ? OvIcons.x : OvIcons.chevronLeft,
               label: closes ? 'Close' : 'Back',
-              floating: true,
+              floating: !overWebView,
               onPressed: onBack,
             ),
             const SizedBox(width: 10),
@@ -106,8 +111,8 @@ class PageBar extends StatelessWidget {
                       heightFactor: 1,
                       alignment: Alignment.centerLeft,
                       child: GlassSurface(
-                        live: true,
-                        floating: true,
+                        live: !overWebView,
+                        floating: !overWebView,
                         shape: const GlassShape(25),
                         padding: const EdgeInsets.fromLTRB(18, 5, 18, 5),
                         child: ConstrainedBox(

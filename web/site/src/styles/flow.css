@@ -6,8 +6,8 @@
 
 .flow-page body { display: flex; flex-direction: column; }
 .flow-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: calc(1120px + 2 * var(--edge)); min-height: 76px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) var(--edge) 0; }
-.flow-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin-top: auto; padding: 32px var(--edge) calc(24px + env(safe-area-inset-bottom)); font-size: 14.5px; }
-.flow-foot a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--soft); text-decoration: none; }
+.flow-foot { display: flex; flex-wrap: wrap; justify-content: center; margin-top: auto; padding: 32px var(--edge) calc(24px + env(safe-area-inset-bottom)); font-size: 14.5px; }
+.flow-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--soft); text-decoration: none; }
 .flow-foot a:hover { color: var(--gold-soft); text-decoration: underline; }
 
 .card { padding: 32px 28px 28px; border-radius: 42px; }
@@ -50,7 +50,7 @@
 .sign-in-form { display: grid; gap: 14px; }
 .sign-in-form .btn { margin-top: 6px; }
 .sign-in > .link { justify-self: center; }
-.btn.paper-btn { background: #fff; color: #2b1b16; font-weight: 600; box-shadow: 0 12px 26px -14px rgb(12 2 6 / .7); }
+.btn.paper-btn { padding-inline: 16px; background: #fff; color: #2b1b16; font-weight: 600; box-shadow: 0 12px 26px -14px rgb(12 2 6 / .7); }
 .or { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--soft); }
 .or::before, .or::after { content: ''; flex: 1; height: 1px; background: rgb(255 232 206 / .22); }
 .note { padding: 14px 18px; border-radius: 22px; background: rgb(240 207 142 / .14); font-size: 14.5px; line-height: 1.5; color: var(--gold-soft); }
@@ -70,6 +70,7 @@ a.row:active, button.row:active { transform: scale(1.015); }
 .row-text strong { font-size: 16.5px; line-height: 1.3; }
 .row-text .whole { display: inline-block; }
 .row-text > span { font-size: 14px; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
+@media (max-width: 359px) { .row { gap: 12px; padding-right: 12px; } .row img { width: 48px; height: 66px; border-radius: 17px; } }
 
 .compare { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; min-width: 0; margin: 0; padding: 4px; border: 0; border-radius: 26px; }
 .compare label { position: relative; cursor: pointer; }

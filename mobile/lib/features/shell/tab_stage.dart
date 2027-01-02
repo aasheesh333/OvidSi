@@ -3,7 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../../core/core.dart';
 
 /// Holds the three tabs. All stay alive with their scroll position and input; only the chosen one is laid out, drawn
-/// and animated. On a change the new tab comes in over the old one, from the side its button is on.
+/// and animated. On a change the new tab comes in over the old one, from the side its button is on, and leaves the
+/// same way when the person turns back before it has arrived.
 class TabStage extends StatefulWidget {
   const TabStage({super.key, required this.index, required this.children});
 
@@ -16,7 +17,15 @@ class TabStage extends StatefulWidget {
 
 class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin {
   late final _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 420), value: 1);
-  int? _leaving;
+
+  /// The tab that comes in, or goes out again when the person turns back halfway. At rest it is the open tab.
+  late int _moving = widget.index;
+
+  /// The tab it moves over, while it moves.
+  int? _below;
+
+  /// The moving tab is on its way out again.
+  bool _turnedBack = false;
 
   static final _spring = SpringCurve(
     SpringDescription.withDampingRatio(mass: 1, stiffness: 210, ratio: .9),
@@ -27,7 +36,18 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
   void initState() {
     super.initState();
     _enter.addStatusListener((status) {
-      if (status == AnimationStatus.completed && _leaving != null) setState(() => _leaving = null);
+      if (_below == null) return;
+      if (status == AnimationStatus.completed) {
+        setState(() => _below = null);
+      } else if (status == AnimationStatus.dismissed && _turnedBack) {
+        // It went back out, and the tab below is the open one again.
+        setState(() {
+          _moving = _below!;
+          _below = null;
+          _turnedBack = false;
+        });
+        _enter.value = 1;
+      }
     });
   }
 
@@ -36,10 +56,21 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
     super.didUpdateWidget(old);
     if (old.index == widget.index) return;
     if (reducedMotionOf(context)) {
-      _leaving = null;
+      _below = null;
+      _turnedBack = false;
+      _moving = widget.index;
       _enter.value = 1;
+    } else if (widget.index == _below) {
+      // Back before it had arrived: the same tab leaves the way it came, so nothing jumps.
+      _turnedBack = true;
+      _enter.reverse();
+    } else if (widget.index == _moving && _below != null) {
+      _turnedBack = false;
+      _enter.forward();
     } else {
-      _leaving = old.index;
+      _turnedBack = false;
+      _below = old.index;
+      _moving = widget.index;
       _enter.forward(from: 0);
     }
   }
@@ -52,12 +83,13 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final from = _leaving == null ? 0.0 : (widget.index > _leaving! ? 1.0 : -1.0);
-    // The new tab lies on top, whatever its position.
+    final below = _below;
+    final from = below == null ? 0.0 : (_moving > below ? 1.0 : -1.0);
+    // The moving tab lies on top, whatever its position.
     final order = [
       for (var i = 0; i < widget.children.length; i++)
-        if (i != widget.index) i,
-      widget.index,
+        if (i != _moving) i,
+      _moving,
     ];
     return Stack(
       fit: StackFit.expand,
@@ -66,8 +98,8 @@ class _TabStageState extends State<TabStage> with SingleTickerProviderStateMixin
           _Tab(
             key: ValueKey(i),
             active: i == widget.index,
-            shown: i == widget.index || i == _leaving,
-            enter: i == widget.index ? _enter : const AlwaysStoppedAnimation(1),
+            shown: i == _moving || i == below,
+            enter: i == _moving ? _enter : const AlwaysStoppedAnimation(1),
             from: from,
             child: widget.children[i],
           ),

@@ -2,7 +2,7 @@
 
 import { revokeSignIns } from './google/auth-users.js';
 import { create, patch } from './google/firestore.js';
-import { resolveTemplate } from './engine.js';
+import { normalizeDetails, resolveTemplate } from './engine.js';
 import { ApiError, isId, json } from './http.js';
 import { titleOf } from './my-pages.js';
 
@@ -56,7 +56,7 @@ export async function myOrders({ db, user }) {
   });
   const invitations = await db.getAll(orders.map(({ data }) => db.invitation(user.uid, data.invitationId)), TITLE_FIELDS);
   return json(orders.map(({ id, data }, i) => ({
-    orderId: id, invitationId: data.invitationId, pageName: invitations[i] ? titleOf(invitations[i].data) : '',
+    orderId: id, invitationId: data.invitationId, pageName: invitations[i] ? titleOf(normalizeDetails(invitations[i].data)) : '',
     amount: data.amount, currency: data.currency, status: data.status, paymentId: data.paymentId ?? '', createdAt: data.createdAt,
   })).sort((a, b) => b.createdAt - a.createdAt));
 }

@@ -23,32 +23,38 @@ class StateView extends StatelessWidget {
   }) : _problem = false;
 
   /// Says what went wrong and offers [onRetry] when trying again can help.
-  StateView.failure(AppFailure failure, {super.key, VoidCallback? onRetry, this.second, this.onSecond, this.compact = false})
-    : icon = switch (failure.kind) {
-        FailureKind.offline => OvIcons.wifiOff,
-        FailureKind.timeout => OvIcons.loaderCircle,
-        FailureKind.dailyLimit || FailureKind.rateLimited || FailureKind.busy => OvIcons.moon,
-        FailureKind.signedOut || FailureKind.needsRecentSignIn => OvIcons.lock,
-        FailureKind.notFound || FailureKind.designGone => OvIcons.search,
-        _ => OvIcons.circleAlert,
-      },
-      title = switch (failure.kind) {
-        FailureKind.offline => 'You are offline',
-        FailureKind.timeout => 'This takes longer than usual',
-        FailureKind.dailyLimit => 'A very busy day',
-        FailureKind.rateLimited || FailureKind.busy => 'One moment, please',
-        FailureKind.signedOut || FailureKind.needsRecentSignIn => 'Please sign in',
-        FailureKind.notFound || FailureKind.designGone => 'Nothing here any more',
-        _ => 'That did not work',
-      },
-      // The title has said it already.
-      message = failure.kind == FailureKind.offline
-          ? failure.message.replaceFirst('You are offline. ', '')
-          : failure.message,
-      action = failure.canRetry && onRetry != null ? 'Try again' : null,
-      onAction = failure.canRetry ? onRetry : null,
-      actionIcon = OvIcons.refreshCw,
-      _problem = true;
+  StateView.failure(
+    AppFailure failure, {
+    super.key,
+    VoidCallback? onRetry,
+    this.second,
+    this.onSecond,
+    this.compact = false,
+  }) : icon = switch (failure.kind) {
+         FailureKind.offline => OvIcons.wifiOff,
+         FailureKind.timeout => OvIcons.loaderCircle,
+         FailureKind.dailyLimit || FailureKind.rateLimited || FailureKind.busy => OvIcons.moon,
+         FailureKind.signedOut || FailureKind.needsRecentSignIn => OvIcons.lock,
+         FailureKind.notFound || FailureKind.designGone => OvIcons.search,
+         _ => OvIcons.circleAlert,
+       },
+       title = switch (failure.kind) {
+         FailureKind.offline => 'You are offline',
+         FailureKind.timeout => 'This takes longer than usual',
+         FailureKind.dailyLimit => 'A very busy day',
+         FailureKind.rateLimited || FailureKind.busy => 'One moment, please',
+         FailureKind.signedOut || FailureKind.needsRecentSignIn => 'Please sign in',
+         FailureKind.notFound || FailureKind.designGone => 'Nothing here any more',
+         _ => 'That did not work',
+       },
+       // The title has said it already.
+       message = failure.kind == FailureKind.offline
+           ? failure.message.replaceFirst('You are offline. ', '')
+           : failure.message,
+       action = failure.canRetry && onRetry != null ? 'Try again' : null,
+       onAction = failure.canRetry ? onRetry : null,
+       actionIcon = OvIcons.refreshCw,
+       _problem = true;
 
   final OvIconData icon;
   final String title;
@@ -123,7 +129,10 @@ class StateView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final inset = EdgeInsets.fromLTRB(28, padding.top + 24, 28, padding.bottom + 24);
-        final content = Padding(padding: inset, child: Center(child: body));
+        final content = Padding(
+          padding: inset,
+          child: Center(child: body),
+        );
         if (!constraints.hasBoundedHeight) return content;
         // Scrolls when large text needs more room than there is.
         return SingleChildScrollView(
@@ -135,6 +144,87 @@ class StateView extends StatelessWidget {
       },
     );
   }
+}
+
+/// Stands where a part of a screen failed to build, in the builds people use, instead of a grey box. It leans on
+/// nothing above it, because whatever is above may be what failed. main() makes it the `ErrorWidget.builder`.
+class BrokenPart extends StatelessWidget {
+  const BrokenPart({super.key});
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(
+          'This part could not be shown. Please go back and try again.',
+          textAlign: TextAlign.center,
+          style: OvType.body,
+        ),
+      ),
+    ),
+  );
+}
+
+/// One quiet line for a screen that still shows what this phone has, but could not get the latest: offline, the
+/// limit of the day, a server that is busy. Put it above the content; [StateView.failure] is for a screen that has
+/// nothing to show.
+class StateNote extends StatelessWidget {
+  const StateNote({super.key, required this.icon, required this.message, this.action, this.onAction})
+    : assert(action == null || onAction != null, 'An action needs something to do.');
+
+  /// What the phone still shows may be old. Offers [onRetry] when trying again can help.
+  StateNote.failure(AppFailure failure, {super.key, VoidCallback? onRetry})
+    : icon = switch (failure.kind) {
+        FailureKind.offline => OvIcons.wifiOff,
+        FailureKind.dailyLimit || FailureKind.rateLimited || FailureKind.busy => OvIcons.moon,
+        _ => OvIcons.circleAlert,
+      },
+      message = switch (failure.kind) {
+        FailureKind.offline => 'You are offline. This is what your phone has.',
+        FailureKind.dailyLimit => 'A very busy day. This is what your phone has until tomorrow.',
+        _ => 'This could not be refreshed. It is what your phone has.',
+      },
+      action = failure.canRetry && onRetry != null ? 'Try again' : null,
+      onAction = failure.canRetry ? onRetry : null;
+
+  /// The failure of a stream that still has something to show, or null. Use it as
+  /// `if (StateNote.staleOf(pages) case final failure?) StateNote.failure(failure, onRetry: ...)`.
+  static AppFailure? staleOf(AsyncValue<Object?> value) =>
+      value.hasValue && value.hasError ? AppFailure.from(value.error!) : null;
+
+  final OvIconData icon;
+  final String message;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: GlassSurface(
+      tone: GlassTone.well,
+      shape: const GlassShape(22),
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            OvIcon(icon, size: 18, weight: 1.9, color: OvColors.gold),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(message, style: OvType.caption.copyWith(color: OvColors.inkSoft)),
+              ),
+            ),
+            if (action != null) GlassButton.quiet(label: action!, color: OvColors.goldStrong, onPressed: onAction),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// A turning ring in the middle, for the moment before a screen knows what to show and a [Skeleton] of the content

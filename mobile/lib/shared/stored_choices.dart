@@ -13,7 +13,8 @@ abstract final class StoredChoices {
 
   static Future<void> open() async {
     try {
-      _store = await SharedPreferences.getInstance();
+      // Never longer than a blink: the first frame waits for this.
+      _store = await SharedPreferences.getInstance().timeout(const Duration(seconds: 2));
     } on Exception catch (error) {
       debugPrint('The choices on this phone could not be read: $error');
     }

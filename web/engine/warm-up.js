@@ -8,9 +8,19 @@ import { sampleDetails } from './sample.js';
 import { REVEALS } from './vocabulary.js';
 
 const NOW = Date.UTC(2027, 0, 1);
-const EVERYTHING = {
-  family1: 'Asha and Ravi', family2: 'Kavita and Arun', headline: '', story: 'One.\n\nTwo.', dressCode: 'Ivory and gold', nearby: 'Lake, Fort', film: 'https://youtu.be/abcdefghijk',
-  hashtag: '#AshaRavi', contactName: 'Asha', contactPhone: '+919800000000', photos: ['a', 'b'], cover: 'c', tz: 'Asia/Dubai',
+const EVERYTHING = { headline: '', film: 'https://youtu.be/abcdefghijk', contactPhone: '+919800000000', photos: ['a', 'b'], cover: 'c' };
+// Hindi letters and English letters go different ways through the engine: patterns are compiled for each, and only Hindi
+// needs the letter splitter. So every text is written once in each, and one of the two pages is abroad.
+const WORDS = {
+  en: {
+    family1: 'Asha and Ravi', family2: 'Kavita and Arun', blessing: 'With blessings', welcome: 'Please join us.', story: 'One.\n\nTwo.', venueName: 'Lake Garden',
+    venueQuery: 'Lake Garden, Jaipur', dressCode: 'Ivory and gold', nearby: 'Lake, Fort', hashtag: '#AshaRavi', contactName: 'Asha', tz: 'Asia/Dubai', extra: { request: 'Dance' },
+  },
+  hi: {
+    name1: 'अनन्या', name2: 'रोहन', family1: 'श्री राजेश शर्मा', family2: 'श्री विक्रम मेहरा', blessing: 'बड़ों के आशीर्वाद से', welcome: 'आप सादर आमंत्रित हैं।', story: 'पहले।\n\nफिर।',
+    venueName: 'सूर्या गार्डन', venueQuery: 'सूर्या गार्डन, जयपुर', dressCode: 'केसरिया और सुनहरा', nearby: 'हवा महल, आमेर', hashtag: '#अनन्यारोहन', contactName: 'कविता',
+    extra: { request: 'नाचिए' }, events: [{ title: 'शुभ विवाह', time: '17:30', venue: 'मुख्य लॉन', dress: 'लाल' }],
+  },
 };
 
 /** A small layout that uses a little of everything. */
@@ -31,16 +41,21 @@ export const WARM_LAYOUT = {
   },
 };
 
-// Reading a layout is the slowest step of all, and becomes faster with practice.
+// Reading a layout is the slowest step of all, and becomes faster with practice. A layout with words in Hindi is read by
+// other compiled code than one without.
 const ROUNDS = 10;
-const practice = { html: WARM_LAYOUT.layout.html.repeat(4), css: WARM_LAYOUT.layout.css.repeat(10) };
+const plain = { html: WARM_LAYOUT.layout.html.repeat(4), css: WARM_LAYOUT.layout.css.repeat(10) };
+const practice = [plain, { html: `${plain.html}<p>शुभ</p>`, css: `${plain.css}/* शुभ */` }];
 
 /** Draws one page of each entrance and one layout, in both languages. For servers only, once. */
 export function warmUp() {
-  for (let i = 0; i < ROUNDS; i += 1) compileLayout(practice);
+  for (let i = 0; i < ROUNDS; i += 1) compileLayout(practice[i % 2]);
   const samples = [...REVEALS.map(({ id }) => CATALOG.find((spec) => spec.reveal === id)).filter(Boolean), WARM_LAYOUT];
-  samples.forEach((spec, i) => renderPage({
-    template: spec, details: { ...sampleDetails(spec.occasions[0], spec, NOW), ...EVERYTHING, language: i % 2 ? 'en' : 'hi', extra: { request: 'Dance' } },
-    slug: 'warm-up', assetBase: '/_a', nonce: 'only-while-starting', photoUrl: (id) => id, rsvpUrl: 'rsvp', canonicalUrl: 'https://ovidsi.com/', now: NOW,
-  }));
+  samples.forEach((spec, i) => {
+    const language = i % 2 ? 'en' : 'hi';
+    renderPage({
+      template: spec, details: { ...sampleDetails(spec.occasions[0], spec, NOW), ...EVERYTHING, ...WORDS[language], language },
+      slug: 'warm-up', assetBase: '/_a', nonce: 'only-while-starting', photoUrl: (id) => id, rsvpUrl: 'rsvp', canonicalUrl: 'https://ovidsi.com/', now: NOW,
+    });
+  });
 }

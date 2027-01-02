@@ -4,19 +4,17 @@ import { wellFormed } from '../text.js';
 
 const LONGEST_QUERY = 1900;
 
+/** The start of an encoded text, at most max long, that ends between two letters: not inside %XX, and not before a byte that continues a letter. */
+function whole(encoded, max) {
+  let end = Math.min(max, encoded.length);
+  const inside = () => encoded[end - 1] === '%' || encoded[end - 2] === '%' || (encoded[end] === '%' && '89AB'.includes(encoded[end + 1]));
+  while (end > 0 && inside()) end -= 1;
+  return encoded.slice(0, end);
+}
+
 /** Google Maps needs no key for search links; they may be at most 2048 characters once encoded. */
 export function mapUrl(query) {
-  const words = wellFormed(query);
-  let encoded = encodeURIComponent(words);
-  if (encoded.length > LONGEST_QUERY) {
-    encoded = '';
-    for (const letter of words) {
-      const next = encodeURIComponent(letter);
-      if (encoded.length + next.length > LONGEST_QUERY) break;
-      encoded += next;
-    }
-  }
-  return `https://www.google.com/maps/search/?api=1&query=${encoded}`;
+  return `https://www.google.com/maps/search/?api=1&query=${whole(encodeURIComponent(wellFormed(query)), LONGEST_QUERY)}`;
 }
 
 /** Digits for tel: and wa.me. A bare ten digit number is taken as Indian. */

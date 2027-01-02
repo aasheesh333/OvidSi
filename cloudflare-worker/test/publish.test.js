@@ -310,3 +310,26 @@ describe('templates from the admin panel', () => {
   });
 });
 
+
+describe('a layout made in the admin panel', () => {
+  const custom = (html, css) => ({
+    name: 'Ours', tier: 'free', kind: 'custom', status: 'live', layout: { html, css },
+    palette: { ink: '#111111', accent: '#222222', surface: '#FFFFFF', wash: '#333333', deep: '#000000', onDeep: '#FFFFFF' },
+    art: { layers: [{ src: 'blush_peony/back.webp', depth: 0, anim: 'none' }] },
+  });
+
+  it('goes live while it is small enough to be drawn inside the free 10 ms, and is refused kindly beyond that', async () => {
+    const { LAYOUT } = await import('../src/limits.js');
+    expect(LAYOUT.bytes).toBe(30 * 1024);
+    const [fits, heavy] = [unique('fits'), unique('heavy')];
+    const html = '<p>{{names}}</p>';
+    await put(db.template(fits), custom(html, 'p{}'.padEnd(LAYOUT.bytes - html.length, ' ')));
+    // One letter of Hindi is three bytes, and bytes are what is read.
+    await put(db.template(heavy), custom(html, 'p{}'.padEnd(LAYOUT.bytes - html.length - 2, ' ') + 'अ'));
+
+    expect((await publish(await invitation({ templateId: fits }))).status).toBe(200);
+    const answer = await startPublish(await invitation({ templateId: heavy }));
+    expect([answer.status, answer.body.error.code]).toEqual([422, 'template_too_large']);
+    expect(answer.body.error.message).toBe('This design is too large to open quickly for your guests. Please choose another.');
+  });
+});

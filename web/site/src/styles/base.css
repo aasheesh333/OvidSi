@@ -89,8 +89,8 @@ button { cursor: pointer; }
 
 .foot { padding: 56px var(--edge) calc(40px + env(safe-area-inset-bottom)); color: var(--soft); font-size: 15px; }
 .foot-in { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; justify-content: space-between; }
-.foot nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
-.foot nav a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--soft); text-decoration: none; }
+.foot nav { display: flex; flex-wrap: wrap; margin: 0 -12px; }
+.foot nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--soft); text-decoration: none; }
 .foot nav a:hover { color: var(--gold-soft); text-decoration: underline; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.985); } }
@@ -98,7 +98,8 @@ button { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  /* Not a very short transition: a script that measures right after a change would still read the old value. */
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass { background: #4a1020; -webkit-backdrop-filter: none; backdrop-filter: none; }

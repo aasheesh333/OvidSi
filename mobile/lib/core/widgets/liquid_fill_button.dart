@@ -135,27 +135,28 @@ class _LiquidFillButtonState extends State<LiquidFillButton> with TickerProvider
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !_working && !widget.done;
-    final face = LayoutBuilder(
-      builder: (context, constraints) => AnimatedBuilder(
-        animation: Listenable.merge([_level, _gather, _check, _waves]),
-        builder: (context, _) {
-          final g = _gather.value.clamp(0, 1.15).toDouble();
-          final full = constraints.maxWidth;
-          final solid = GlassSettings.tierOf(context) == GlassTier.solid;
-          final painter = _LiquidPainter(
-            level: _level.value.clamp(0, 1).toDouble(),
-            phase: _waves.value,
-            waving: _waves.isAnimating,
-            width: ui.lerpDouble(full, widget.height, g)!,
-            enabled: widget.onPressed != null || _working || widget.done,
-            solid: solid,
-          );
-          final words = 1 - (g * 2.2).clamp(0, 1).toDouble();
-          return CustomPaint(
-            painter: painter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: widget.height, minWidth: full),
-              child: Stack(
+    final solid = GlassSettings.tierOf(context) == GlassTier.solid;
+    final painter = _LiquidPainter(
+      level: _level,
+      gather: _gather,
+      waves: _waves,
+      drop: widget.height,
+      enabled: widget.onPressed != null || _working || widget.done,
+      solid: solid,
+    );
+    // The liquid moves for as long as publishing takes: in a layer of its own, and drawn from the animations
+    // themselves, so that nothing is built again while it waves. Only the end, when the words give way to the check,
+    // builds.
+    final face = RepaintBoundary(
+      child: CustomPaint(
+        painter: painter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: widget.height, minWidth: double.infinity),
+          child: AnimatedBuilder(
+            animation: Listenable.merge([_gather, _check]),
+            builder: (context, _) {
+              final words = 1 - (_gather.value.clamp(0, 1.15) * 2.2).clamp(0, 1).toDouble();
+              return Stack(
                 alignment: Alignment.center,
                 children: [
                   if (words > 0) ...[
@@ -171,10 +172,10 @@ class _LiquidFillButtonState extends State<LiquidFillButton> with TickerProvider
                       progress: Curves.easeOutCubic.transform(_check.value),
                     ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ),
       ),
     );
     if (enabled) {
@@ -218,27 +219,35 @@ class _LiquidFillButtonState extends State<LiquidFillButton> with TickerProvider
 }
 
 class _LiquidPainter extends CustomPainter {
-  const _LiquidPainter({
+  _LiquidPainter({
     required this.level,
-    required this.phase,
-    required this.waving,
-    required this.width,
+    required this.gather,
+    required this.waves,
+    required this.drop,
     required this.enabled,
     required this.solid,
-  });
+  }) : super(repaint: Listenable.merge([level, gather, waves]));
 
-  final double level, phase, width;
-  final bool waving, enabled, solid;
+  final SpringValue level, gather;
+  final AnimationController waves;
+
+  /// Width of the round drop it gathers into.
+  final double drop;
+  final bool enabled, solid;
 
   static const _shape = GlassShape.pill;
 
-  Rect _body(Size size) => Rect.fromCenter(center: size.center(Offset.zero), width: width, height: size.height);
+  double get _level => level.value.clamp(0, 1).toDouble();
+  double _width(Size size) => ui.lerpDouble(size.width, drop, gather.value.clamp(0, 1.15).toDouble())!;
+
+  Rect _body(Size size) => Rect.fromCenter(center: size.center(Offset.zero), width: _width(size), height: size.height);
 
   /// The liquid up to its wavy front. [behind] shifts the wave for the paler sheet of liquid at the back.
   Path liquid(Size size, {bool behind = false}) {
     final body = _body(size);
+    final level = _level, phase = waves.value;
     if (level >= 1) return Path()..addRect(body.inflate(2));
-    final swell = waving || phase > 0 ? math.min(1.0, math.min(level, 1 - level) * 12) : 0.0;
+    final swell = waves.isAnimating || phase > 0 ? math.min(1.0, math.min(level, 1 - level) * 12) : 0.0;
     final front = body.left + body.width * level + (behind ? 7 * swell : 0);
     final turn = phase * math.pi * 2 + (behind ? 1.1 : 0);
     final path = Path()
@@ -260,6 +269,7 @@ class _LiquidPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final body = _body(size);
+    final level = _level;
     const amber = GlassRecipe.amber;
     if (!enabled) {
       solid
@@ -298,7 +308,7 @@ class _LiquidPainter extends CustomPainter {
       }
     }
     canvas.restore();
-    final round = 1 - ((width - size.height) / 90).clamp(0, 1).toDouble();
+    final round = 1 - ((_width(size) - size.height) / 90).clamp(0, 1).toDouble();
     if (round > 0 && !solid) paintSpecular(canvas, body, opacity: .85 * round, round: true);
   }
 
@@ -312,22 +322,18 @@ class _LiquidPainter extends CustomPainter {
   );
 
   @override
-  bool shouldRepaint(_LiquidPainter old) =>
-      old.level != level ||
-      old.phase != phase ||
-      old.width != width ||
-      old.enabled != enabled ||
-      old.solid != solid ||
-      old.waving != waving;
+  bool shouldRepaint(_LiquidPainter old) => old.drop != drop || old.enabled != enabled || old.solid != solid;
 }
 
+/// The words in the colour of the liquid, cut off at its front. The words fill the width of the button, so the front
+/// is at the same place for both.
 class _LiquidClip extends CustomClipper<Path> {
-  const _LiquidClip(this.painter);
+  _LiquidClip(this.painter) : super(reclip: Listenable.merge([painter.level, painter.gather, painter.waves]));
   final _LiquidPainter painter;
 
   @override
   Path getClip(Size size) => painter.liquid(size);
 
   @override
-  bool shouldReclip(_LiquidClip old) => old.painter != painter;
+  bool shouldReclip(_LiquidClip old) => old.painter.drop != painter.drop;
 }

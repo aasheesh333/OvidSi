@@ -17,7 +17,7 @@ export const fullFooter = (files) =>
 export const bareFooter = () => `<footer class="foot"><div class="foot-in"><nav aria-label="More">${links(LEGAL)}</nav></div></footer>`;
 
 /**
- * files: name -> address of a built file. page: { path, title, description, body, style, script, head, css, index, cls, light }
+ * files: name -> address of a built file. page: { path, title, description, body, style, script, head, index, cls, light }
  */
 export function document(files, page) {
   const address = `https://ovidsi.com${page.path}`;
@@ -41,7 +41,7 @@ ${page.index === false ? '<meta name="robots" content="noindex">' : `<link rel="
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fonts/playfair-600-latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/_a/fonts/jakarta-400-latin.woff2">
 ${page.head ?? ''}<link rel="stylesheet" href="${files[page.style]}">
-${page.css ? `<style>${page.css}</style>\n` : ''}${page.script ? `<script type="module" src="${files[page.script]}"></script>\n` : ''}</head>
+${page.script ? `<script type="module" src="${files[page.script]}"></script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 ${page.body}

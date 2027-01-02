@@ -85,10 +85,7 @@ class _AuthSceneState extends ConsumerState<AuthScene> {
                   shown: widget.showBrand && roomy && keyboard == 0,
                   child: const Padding(padding: EdgeInsets.only(bottom: 26), child: _Brand()),
                 ),
-                OvColumn(
-                  maxWidth: 460,
-                  child: card,
-                ),
+                OvColumn(maxWidth: 460, child: card),
               ],
             ),
           ),
@@ -110,7 +107,10 @@ class _AuthSceneState extends ConsumerState<AuthScene> {
             child: Align(
               alignment: const Alignment(0, .12),
               // Between the pillars.
-              child: ConstrainedBox(constraints: BoxConstraints(maxWidth: left * .37), child: const _Brand()),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: left * .37),
+                child: const _Brand(),
+              ),
             ),
           ),
         ),
@@ -152,7 +152,9 @@ class _Painting extends StatelessWidget {
       left: w * x,
       top: h * y,
       // Each on a layer of its own, or the card would be painted again with them.
-      child: RepaintBoundary(child: WaterDrop(size: size * unit, phase: phase)),
+      child: RepaintBoundary(
+        child: WaterDrop(size: size * unit, phase: phase),
+      ),
     );
     return GlassStill(
       image: AuthScene._blur,
@@ -237,12 +239,13 @@ class _Collapsing extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder(
     tween: Tween(end: shown ? 1.0 : 0.0),
-    duration: reducedMotionOf(context) ? Duration.zero : const Duration(milliseconds: 380),
-    curve: Curves.easeOutCubic,
-    builder: (context, t, child) => t == 0
+    // On the same spring as the card below it, so that the two move as one.
+    duration: reducedMotionOf(context) ? Duration.zero : AuthStepSwitcher._time,
+    curve: AuthStepSwitcher._spring,
+    builder: (context, t, child) => t <= 0
         ? const SizedBox.shrink()
         : Opacity(
-            opacity: t,
+            opacity: t.clamp(0, 1),
             child: ClipRect(
               clipBehavior: t < 1 ? Clip.hardEdge : Clip.none,
               child: Align(alignment: Alignment.bottomCenter, heightFactor: t, child: child),

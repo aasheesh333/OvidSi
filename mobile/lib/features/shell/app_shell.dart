@@ -72,7 +72,8 @@ class AppShell extends StatelessWidget {
     ScrollableState? list;
     void look(Element element) {
       if (list != null) return;
-      if (element case StatefulElement(state: final ScrollableState state) when state.axisDirection == AxisDirection.down) {
+      if (element case StatefulElement(state: final ScrollableState state)
+          when state.axisDirection == AxisDirection.down) {
         list = state;
       } else {
         element.visitChildElements(look);
@@ -85,7 +86,7 @@ class AppShell extends StatelessWidget {
     if (reducedMotionOf(list!.context)) {
       position.jumpTo(0);
     } else {
-      position.animateTo(0, duration: const Duration(milliseconds: 520), curve: Curves.easeOutCubic);
+      position.animateTo(0, duration: const Duration(milliseconds: 800), curve: SpringCurve.sheet);
     }
   }
 }

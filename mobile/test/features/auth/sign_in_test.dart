@@ -66,10 +66,7 @@ void main() {
     signedIn: false,
     window: window,
     textScale: textScale,
-    overrides: [
-      authRepositoryProvider.overrideWithValue(auth),
-      emailConfirmationProvider.overrideWithValue(mail),
-    ],
+    overrides: [authRepositoryProvider.overrideWithValue(auth), emailConfirmationProvider.overrideWithValue(mail)],
   );
 
   Future<void> press(WidgetTester t, String label) async {
@@ -137,7 +134,8 @@ void main() {
     await type(t, 'Email', 'farah@example.com');
     await type(t, 'Password', 'mango-tree');
     await press(t, 'Sign in');
-    expect(find.text(AppFailure.dailyLimit.message), findsOneWidget);
+    expect(find.textContaining('OvidSi is full for today'), findsOneWidget);
+    expect(find.textContaining('safe on this phone'), findsNothing, reason: 'a password is never kept');
     expect(typed(t, 'Email'), 'farah@example.com');
     expect(typed(t, 'Password'), 'mango-tree');
     expect(auth.asked, hasLength(1), reason: 'nothing tries again by itself');
@@ -271,6 +269,26 @@ void main() {
     await settle(t, 6000);
   });
 
+  testWidgets('led to that page later, it calls nothing sent, and sends only when asked', (t) async {
+    await openApp(t, at: AppRoutes.confirmEmail, overrides: [emailConfirmationProvider.overrideWithValue(mail)]);
+    expect(find.byType(ConfirmEmailScreen), findsOneWidget);
+    expect(find.text('Confirm your email'), findsOneWidget);
+    expect(find.textContaining('We sent'), findsNothing);
+    expect(mail.sent, 0);
+    await press(t, 'Send it again');
+    expect(mail.sent, 1);
+    expect(find.textContaining('We sent a link to ananya@example.com'), findsOneWidget);
+    await settle(t, 6000);
+  });
+
+  testWidgets('led to that page with an address that is confirmed already, it moves on at once', (t) async {
+    mail.confirmed = true;
+    await openApp(t, at: AppRoutes.confirmEmail, overrides: [emailConfirmationProvider.overrideWithValue(mail)]);
+    expect(find.byType(GalleryScreen), findsOneWidget);
+    expect(find.byType(ConfirmEmailScreen), findsNothing);
+    await settle(t, 6000);
+  });
+
   testWidgets('the message could not be sent: said so, and the way on is open', (t) async {
     mail.failure = AppFailure.offline;
     await open(t);
@@ -381,7 +399,12 @@ void main() {
     expect(t.widget<EditableText>(field('Password')).autofillHints, [AutofillHints.newPassword]);
   });
 
-  for (final (window, scale) in [(Window.small, 2.0), (Window.small, 1.0), (Window.sideways, 1.3), (Window.phone, 2.0)]) {
+  for (final (window, scale) in [
+    (Window.small, 2.0),
+    (Window.small, 1.0),
+    (Window.sideways, 1.3),
+    (Window.phone, 2.0),
+  ]) {
     testWidgets('everything can be reached at $window, text at $scale', (t) async {
       await open(t, window: window, textScale: scale);
       await press(t, 'Use email');
@@ -402,9 +425,7 @@ void main() {
     await open(t);
     await expectLater(t, meetsGuideline(androidTapTargetGuideline));
     await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
-    final order = [
-      for (final node in t.semantics.simulatedAccessibilityTraversal()) node.label,
-    ];
+    final order = [for (final node in t.semantics.simulatedAccessibilityTraversal()) node.label];
     final wanted = ['OvidSi,', 'Invitations worth keeping', 'Fill in', 'Continue with Google', 'Use email', 'Terms'];
     final at = [for (final w in wanted) order.indexWhere((label) => label.startsWith(w))];
     expect(at, isNot(contains(-1)), reason: '$order');

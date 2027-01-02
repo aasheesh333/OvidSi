@@ -49,6 +49,13 @@ inputs.forEach((input, i) => input.addEventListener('change', () => choose(i)));
 const phone = {
   frame: null,
   hide() { this.frame?.remove(); this.frame = null; },
+  /** The invitation is laid out 390 wide, like on a phone, and scaled to the screen it stands in. */
+  fit() {
+    if (!this.frame) return;
+    const screen = $('screen');
+    const scale = screen.clientWidth / 390;
+    Object.assign(this.frame.style, { width: '390px', height: `${screen.clientHeight / scale}px`, transform: `scale(${scale})`, transformOrigin: '0 0' });
+  },
   async show(key) {
     const screen = $('screen');
     if (!wide.matches || navigator.connection?.saveData) return;
@@ -57,9 +64,8 @@ const phone = {
     this.hide();
     const frame = document.createElement('iframe');
     this.frame = frame;
-    const scale = screen.clientWidth / 390;
     Object.assign(frame, { title: `Sample invitation: ${inputs[chosen].dataset.name}`, srcdoc: html });
-    Object.assign(frame.style, { width: '390px', height: `${screen.clientHeight / scale}px`, transform: `scale(${scale})`, transformOrigin: '0 0' });
+    this.fit();
     frame.addEventListener('load', () => {
       const page = frame.contentWindow.OvidSi;
       if (!page || this.frame !== frame) return;
@@ -72,6 +78,7 @@ const phone = {
   },
 };
 wide.addEventListener('change', () => (wide.matches ? phone.show(inputs[chosen].value) : phone.hide()));
+new ResizeObserver(() => phone.fit()).observe($('screen'));
 addEventListener('load', () => setTimeout(() => phone.show(inputs[chosen].value), 300));
 
 // The names a visitor types

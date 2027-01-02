@@ -19,10 +19,7 @@ extension TemplateArtwork on TemplateSpec {
 
   /// The picture or pictures that make up the poster, lowest first.
   List<ImageProvider> posterImages(TemplateRepository pictures) => [
-    if (posterAsset case final asset?)
-      AssetImage(asset)
-    else
-      for (final layer in layers) layerImage(layer, pictures),
+    if (posterAsset case final asset?) AssetImage(asset) else for (final layer in layers) layerImage(layer, pictures),
   ];
 
   static ImageProvider layerImage(ArtLayer layer, TemplateRepository pictures) => switch (layer.assetId) {

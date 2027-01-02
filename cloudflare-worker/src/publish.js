@@ -9,7 +9,8 @@ import { checkDetails } from './details.js';
 import { hasPro } from './entitlement.js';
 import { liveUrl, reachableUrl } from './hosts.js';
 import { occupied, refusal } from './slugs.js';
-import { chooseTemplate } from './templates.js';
+import { chooseTemplate, layoutBytes } from './templates.js';
+import { LAYOUT } from './limits.js';
 import { forgetPage } from './page-cache.js';
 
 const INTENT_LIFE = 60 * 60_000;
@@ -54,6 +55,7 @@ async function plan(db, uid, invitationId, now) {
   const before = sites.filter((other) => other.data.invitationId === invitationId);
   const chosen = chooseTemplate({ id: templateId, doc: templateDoc, live: before[0] });
   if (!chosen) throw new ApiError(422, 'template_not_found', 'This template is no longer available. Please choose another.');
+  if (layoutBytes(chosen.spec) > LAYOUT.bytes) throw new ApiError(422, 'template_too_large', 'This design is too large to open quickly for your guests. Please choose another.');
   const pro = hasPro({ invitation: invitation.data, user: user?.data, templateId });
   if (chosen.spec.tier === 'pro' && !pro) throw new ApiError(403, 'pro_required', 'This template is available for OvidSi Pro accounts.');
 

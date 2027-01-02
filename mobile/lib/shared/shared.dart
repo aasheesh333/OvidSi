@@ -1,4 +1,14 @@
-/// What several screens need, in one import. Screens also import `core/core.dart` and `data/data.dart`.
+/// What several screens need, in one import. Screens also import `core/core.dart` and `data/data.dart`, and
+/// `app/routes.dart` to move between screens.
+///
+/// - The ground of a screen: [ArtPage], with [PageBar] on full screens and [ScreenTitle] on tabs; [SectionHeading].
+/// - A design: [TemplateCard] and [TemplateCard.hero], [TemplatePoster], [TierMark], [LockedNote],
+///   [TemplateCardSkeleton], and the pictures and light of a design in [TemplateArtwork].
+/// - What a screen shows when it has nothing else: [LoadingView], [StateView], [StateView.failure], [AsyncView], and
+///   [StateNote] above content that could not be refreshed.
+/// - Doing things: [SaveIndicator], [askFirst], [attempt], [shareInvitation], [copyLink], [openWeb].
+/// - The rest: [BrandMark], [KeptImage] for pictures from the server, [StoredChoices] and [glassLevelProvider], and
+///   [BrokenPart], which main() shows where a part of a screen failed to build.
 library;
 
 export 'actions.dart';

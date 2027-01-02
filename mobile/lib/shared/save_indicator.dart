@@ -50,8 +50,7 @@ class SaveIndicator extends StatelessWidget {
           );
     final shown = AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
-      layoutBuilder: (current, previous) =>
-          Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
       child: line,
     );
     if (!failed || onRetry == null) return shown;

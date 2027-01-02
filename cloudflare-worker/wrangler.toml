@@ -9,8 +9,9 @@ upload_source_maps = true
 
 # api, beta and cdn.ovidsi.com belong to other services. Each needs a route of its own with no Worker, or their visitors
 # use up our 100,000 requests a day. That cannot be written here: it is made once in the dashboard (README, step 1).
-# When the day's requests are used up, Cloudflare answers with its own error page ("fail closed", the default, which
-# also cannot be written here). Keep it: letting requests through would send guests to 192.0.2.1, where there is no server.
+# When the day's requests are used up, Cloudflare answers with its own error page. That is "Fail closed", a switch of each
+# route in the dashboard which cannot be written here either. Keep it: "Fail open" would let requests pass the Worker by
+# to 192.0.2.1, where there is no server, so guests would wait a long time for a fault instead of seeing one at once.
 routes = [
   { pattern = "ovidsi.com/*", zone_name = "ovidsi.com" },
   { pattern = "*.ovidsi.com/*", zone_name = "ovidsi.com" }
@@ -67,8 +68,11 @@ name = "VIEW_LIMIT"
 namespace_id = "1003"
 simple = { limit = 1, period = 60 }
 
-# The free plan keeps 500 MB of logs a day for a week. At 100,000 requests that is 5 KB for each, and one is about 2 to 4 KB,
-# so every request is kept. Beyond the limit Cloudflare stops writing until the next day; nothing fails and nothing costs.
+# Logs. The free plan takes in 500 MB a day for the whole account and keeps it a week; past that it stops writing until
+# 00:00 UTC, and nothing else fails. Every request is kept (rate 1): Cloudflare's line for one request is about 5 KB, we
+# are told and could not measure, so the 500 MB run out at about the same time as the day's 100,000 requests, not on a
+# normal day. Half the requests would also be half the faults, and those we want to see. If the dashboard (Observability,
+# Usage) shows the log full on ordinary days, lower the rate, for example to 0.5.
 [observability]
 enabled = true
 head_sampling_rate = 1
